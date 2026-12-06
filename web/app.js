@@ -222,14 +222,14 @@ function abreClase(){
     d.innerHTML=`<h2 id="t-clase">Mi clase</h2>
     <p class="sub">Si tu profe te ha dado una ficha con un código personal, escríbelo aquí para guardar tu progreso y sumar puntos. Sin código, étymos funciona igual y todo se queda en este dispositivo.</p>
     <form id="frmClase" novalidate>
-      <label for="clCod">Tu código (8 letras y números)</label>
-      <input id="clCod" class="cl-cod" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" maxlength="14" placeholder="K7M2PQ9X" required>
+      <label for="clCod">Tu código (6 letras y números)</label>
+      <input id="clCod" class="cl-cod" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" maxlength="7" placeholder="K7M 2PQ" required>
       <p class="dlg-msg" id="clMsg" aria-live="polite"></p>
       <div class="acciones"><button class="btn prim" type="submit">Entrar</button><button class="btn" type="button" id="clCerrar">Cerrar</button></div>
     </form>
     <p class="sub"><a href="profe/">Soy profe: crear una clase</a></p>`;
     $('#clCerrar').onclick=()=>d.close();
-    const cc=$('#clCod');cc.oninput=()=>{const p=cc.selectionStart;cc.value=cc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);try{cc.setSelectionRange(p,p)}catch(e){}};
+    const cc=$('#clCod');cc.oninput=ev=>{const borra=ev&&ev.inputType&&ev.inputType.indexOf('delete')===0;const l=cc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);cc.value=l.length>3?l.slice(0,3)+' '+l.slice(3):(l.length===3&&!borra?l+' ':l)};
     $('#frmClase').onsubmit=async ev=>{
       ev.preventDefault();const m=$('#clMsg'),v=$('#clCod').value.trim();
       if(!v){m.className='dlg-msg mal';m.textContent='Escribe tu código.';return}

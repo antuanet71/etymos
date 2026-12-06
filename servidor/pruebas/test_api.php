@@ -39,7 +39,7 @@ T('crear clase: 30 tarjetas con alias distintos y códigos válidos', function (
     [$s, $r] = api('clase_crear', ['nombre' => '1º ESO A', 'curso' => 1, 'n' => 30]); eq($s, 200);
     $tok = $r['token']; $tarj = $r['tarjetas'];
     eq(count($tarj), 30); eq(count(array_unique(array_column($tarj, 'alias'))), 30); eq(count(array_unique(array_column($tarj, 'codigo'))), 30);
-    foreach ($tarj as $t) ok(preg_match('/^[A-HJ-NP-Z2-9]{8}$/', $t['codigo']) === 1, $t['codigo']); ok(isset($t['id']) && $t['id'] > 0, 'falta el id');
+    foreach ($tarj as $t) ok(preg_match('/^[A-HJ-NP-Z2-9]{6}$/', $t['codigo']) === 1, $t['codigo']); ok(isset($t['id']) && $t['id'] > 0, 'falta el id');
     ok(strlen($tok) >= 30); eq($r['caduca'], '2027-08-31');
 });
 T('en la base no queda ni el código ni la clave en claro', function () use ($tok, $tarj) {
@@ -48,15 +48,15 @@ T('en la base no queda ni el código ni la clave en claro', function () use ($to
     ok(strpos(json_encode(filas('PRAGMA table_info(alumnos)')), 'nombre') === false, 'hay columna de nombre');
 });
 $s1 = ''; 
-T('entrar: código incorrecto', function () { [$s, $r] = api('entrar', ['codigo' => 'AAAAAAAA']); eq($s, 401); });
+T('entrar: código incorrecto', function () { [$s, $r] = api('entrar', ['codigo' => 'AAAAAA']); eq($s, 401); });
 T('entrar: formato raro no rompe', function () { foreach (["", "'; DROP TABLE alumnos;--", str_repeat('a', 5000), "ñandú-ABCDEF"] as $c) eq(api('entrar', ['codigo' => $c])[0], 401); ok((int)fila('SELECT COUNT(*) n FROM alumnos')['n'] === 30); });
 T('entrar: límite de intentos fallidos (429) y se levanta con otra IP', function () use ($tarj) {
-    $s = 0; for ($i = 0; $i < 12; $i++) $s = api('entrar', ['codigo' => 'ZZZZZZ2' . ($i % 8 + 2)])[0];
+    $s = 0; for ($i = 0; $i < 30; $i++) $s = api('entrar', ['codigo' => 'ZZZZ2' . ($i % 8 + 2)])[0];
     eq(api('entrar', ['codigo' => $tarj[0]['codigo']])[0], 429, 'tras muchos fallos bloquea incluso el código bueno');
     nuevo_ip('10.0.0.2');
 });
 T('entrar: código bueno (en minúsculas y con espacio) y bono del primer día', function () use ($tarj, &$s1) {
-    $c = strtolower(substr($tarj[0]['codigo'], 0, 4) . ' - ' . substr($tarj[0]['codigo'], 4));
+    $c = strtolower(substr($tarj[0]['codigo'], 0, 3) . ' - ' . substr($tarj[0]['codigo'], 3));
     [$s, $r] = api('entrar', ['codigo' => $c]); eq($s, 200, json_encode($r));
     eq($r['alias'], $tarj[0]['alias']); eq($r['bono'], 2); eq($r['racha'], 1); eq($r['puntos'], 2); $s1 = $r['sesion'];
 });

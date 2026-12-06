@@ -132,10 +132,10 @@ function datos_juego(): array {
 
 /* ---------- códigos de alumno ---------- */
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function sufijo(int $n = 8): string { $s = ''; for ($i = 0; $i < $n; $i++) $s .= ALFABETO[random_int(0, 31)]; return $s; }
+function sufijo(int $n = 6): string { $s = ''; for ($i = 0; $i < $n; $i++) $s .= ALFABETO[random_int(0, 31)]; return $s; }
 function normaliza_codigo(string $c): ?string {
     $c = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $c));
-    return preg_match('/^[A-HJ-NP-Z2-9]{8}$/', $c) ? $c : null;
+    return preg_match('/^[A-HJ-NP-Z2-9]{6}$/', $c) ? $c : null;
 }
 
 function crear_alumnos(int $clase_id, int $n): array {
@@ -250,7 +250,7 @@ function a_clase_crear(array $in): array {
 }
 
 function a_entrar(array $in): array {
-    if (!limite_ok('entrar', 12, 600)) throw new ApiError(429, 'Demasiados intentos. Espera unos minutos.');
+    if (!limite_ok('entrar', 30, 600)) throw new ApiError(429, 'Demasiados intentos. Espera unos minutos.');
     $cod = normaliza_codigo((string)($in['codigo'] ?? ''));
     $a = $cod ? fila('SELECT * FROM alumnos WHERE codigo_hash=?', [hmac('c|' . $cod)]) : null;
     if (!$a) { limite_sumar('entrar', 600); throw new ApiError(401, 'Ese código no es correcto'); }

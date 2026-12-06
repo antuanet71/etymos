@@ -19,6 +19,7 @@
     (kids == null ? [] : [].concat(kids)).forEach(function (c) { if (c != null && c !== false) e.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c))); });
     return e;
   }
+  function fmt(c) { return String(c).replace(/^(.{3})(.+)$/, '$1 $2'); }
   function limpia() { while (APP.firstChild) APP.removeChild(APP.firstChild); }
   function lee(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -48,7 +49,7 @@
     return h('div', { class: 'pf-fichas' }, lista.map(function (t) {
       return h('div', { class: 'pf-ficha' }, [
         h('div', { class: 'nom' }, t.nombre || ' '),
-        h('div', { class: 'cod' }, t.codigo),
+        h('div', { class: 'cod' }, fmt(t.codigo)),
         h('div', { class: 'ali' }, 'Tu pieza al empezar: ' + t.alias),
         h('div', { class: 'url' }, 'Entra en ' + location.origin + location.pathname.replace(/profe\/?$/, '') + ' → 🎒 Mi clase')
       ]);
@@ -56,7 +57,7 @@
   }
   function bloqueFichas(titulo, lista, nombreClase) {
     var csv = function () {
-      var filas = [['Nombre', 'Código', 'Pieza inicial']].concat(lista.map(function (t) { return [t.nombre || '', t.codigo, t.alias]; }));
+      var filas = [['Nombre', 'Código', 'Pieza inicial']].concat(lista.map(function (t) { return [t.nombre || '', fmt(t.codigo), t.alias]; }));
       descarga('fichas ' + nombreClase.replace(/[^\wáéíóúñü ]/gi, '') + '.csv', '﻿' + filas.map(function (f) { return f.map(csvCelda).join(';'); }).join('\r\n'), 'text/csv;charset=utf-8');
     };
     return h('section', { class: 'pf-caja' }, [
@@ -96,7 +97,7 @@
     var guardadas = lee(KG, []);
     APP.appendChild(h('section', { class: 'pf-caja' }, [
       h('h2', null, 'Crear una clase'),
-      h('p', null, 'Cada alumno recibe una ficha con un código personal de 8 letras y números. Al entrar elige su «pieza» (una raíz de palabra, como cardio o aero), que es el alias que ves en el panel. En el servidor no se guarda ningún nombre ni correo: solo el alias y su progreso.'),
+      h('p', null, 'Cada alumno recibe una ficha con un código personal de 6 letras y números. Al entrar elige su «pieza» (una raíz de palabra, como cardio o aero), que es el alias que ves en el panel. En el servidor no se guarda ningún nombre ni correo: solo el alias y su progreso.'),
       h('label', { for: 'cNom' }, 'Nombre de la clase'), nom,
       h('label', { for: 'cCur' }, 'Curso'), cur,
       h('label', { for: 'cNombres' }, 'Nombres del alumnado (opcional, uno por línea)'), nombres,
