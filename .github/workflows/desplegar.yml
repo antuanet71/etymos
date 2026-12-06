@@ -32,6 +32,24 @@ jobs:
       - name: Marcar la versión de la caché (para que los móviles se actualicen)
         run: sed -i "s/etymos-v1/etymos-${GITHUB_SHA::8}/" web/sw.js
 
+      - name: Comprobar que los secretos FTP están bien pegados (no muestra su valor)
+        if: env.HAY_FTP == 'true'
+        env:
+          S1: ${{ secrets.FTP_SERVIDOR }}
+          S2: ${{ secrets.FTP_USUARIO }}
+          S3: ${{ secrets.FTP_CLAVE }}
+          S4: ${{ secrets.FTP_CARPETA }}
+        run: |
+          fallo=0
+          for n in S1:FTP_SERVIDOR S2:FTP_USUARIO S3:FTP_CLAVE S4:FTP_CARPETA; do
+            var="${n%%:*}"; nombre="${n##*:}"; v="${!var}"
+            if [ -z "$v" ]; then echo "::error::$nombre está vacío"; fallo=1; continue; fi
+            if [ "$(printf '%s' "$v" | wc -l)" -gt 0 ]; then echo "::error::$nombre tiene varias líneas: pega solo el valor, en una línea"; fallo=1; fi
+            if [ "$v" != "$(printf '%s' "$v" | tr -d '[:space:]')" ] && [ "$nombre" != "FTP_CLAVE" ]; then echo "::error::$nombre tiene espacios o saltos de línea"; fallo=1; fi
+          done
+          [ "$fallo" = 0 ] && echo "Secretos con buen formato"
+          exit $fallo
+
       - name: Subir por FTPS
         if: env.HAY_FTP == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
