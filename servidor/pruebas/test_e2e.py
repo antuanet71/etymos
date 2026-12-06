@@ -24,13 +24,13 @@ try:
         fich = prof.eval_on_selector_all('.pf-ficha', "els=>els.map(e=>({n:e.querySelector('.nom').textContent,a:e.querySelector('.ali').textContent.replace('Tu pieza al empezar: ',''),c:e.querySelector('.cod').textContent}))")
         ok(len(fich) == 3 and fich[1]['n'] == 'Luis <b>Pérez</b>', 'tres fichas con los nombres (texto escapado, sin HTML)')
         ok(prof.locator('.pf-ficha b').count() == 0, 'el nombre con etiquetas no se interpreta como HTML')
-        ok(all(re.match(r'^[A-HJ-NP-Z2-9]{3} [A-HJ-NP-Z2-9]{3}$', f['c']) for f in fich), 'códigos con el formato esperado')
+        ok(all(re.match(r'^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$', f['c']) for f in fich), 'códigos con el formato esperado')
         # el servidor no tiene nombres
         con = subprocess.run(['php', '-r', "define('ETYMOS',1);require '%s/web/api/nucleo.php';echo json_encode(filas('SELECT * FROM alumnos')).json_encode(filas('SELECT * FROM clases'));" % RAIZ], env=env, capture_output=True, text=True).stdout
         ok('Ana' not in con and 'Pérez' not in con and token not in con, 'en la base de datos no hay nombres ni la clave en claro')
         # alumno
         al = ctx.new_page(); al.on('pageerror', lambda e: errores.append(str(e))); al.goto(B)
-        al.wait_for_selector('.ladrillo[data-i]'); al.click('#btnClase'); al.type('#clCod', fich[0]['c'].lower().replace(' ', '')); ok(al.input_value('#clCod') == fich[0]['c'], 'el código se pasa a mayúsculas al escribir'); al.click('#frmClase button[type=submit]')
+        al.wait_for_selector('.ladrillo[data-i]'); al.click('#btnClase'); al.type('#clCod', fich[0]['c'].lower().replace('-', '')); ok(al.input_value('#clCod') == fich[0]['c'], 'el código se pasa a mayúsculas al escribir'); al.click('#frmClase button[type=submit]')
         al.wait_for_selector('.cl-pz', timeout=8000); ok(True, 'al entrar se ofrece elegir pieza')
         nueva = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)")[3]; al.click('.cl-pz[data-a="%s"]' % nueva); al.wait_for_timeout(500); fich[0]['nueva'] = nueva
         al.wait_for_selector('#btnClase:has-text("pts")', timeout=8000)

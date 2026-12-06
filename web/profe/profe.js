@@ -19,7 +19,7 @@
     (kids == null ? [] : [].concat(kids)).forEach(function (c) { if (c != null && c !== false) e.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c))); });
     return e;
   }
-  function fmt(c) { return String(c).replace(/^(.{3})(.+)$/, '$1 $2'); }
+  function fmt(c) { return String(c).replace(/^(.{3})(.+)$/, '$1-$2'); }
   function limpia() { while (APP.firstChild) APP.removeChild(APP.firstChild); }
   function lee(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
