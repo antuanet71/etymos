@@ -96,6 +96,11 @@ T('elegir pieza: lista de libres, cambiar, no repetir, no inventar', function ()
     $id = fila('SELECT id FROM alumnos WHERE alias=?', [$libre])['id']; ok((int)$id === (int)$tarj[0]['id'], 'el id fijo no cambia al cambiar de pieza');
     eq(api('elegir_alias', ['alias' => $tarj[0]['alias']], $s1)[1]['alias'], $tarj[0]['alias'], 'vuelve a la original');
 });
+T('la base impide dos piezas iguales en una clase (carrera entre dos alumnos)', function () use ($tarj) {
+    $a = fila('SELECT id, clase_id FROM alumnos WHERE alias=?', [$tarj[0]['alias']]); $otra = $tarj[1]['alias'];
+    $cod = null; try { q('UPDATE alumnos SET alias=? WHERE id=?', [$otra, $a['id']]); } catch (PDOException $e) { $cod = $e->getCode(); }
+    ok($cod === '23000' || $cod === 23000, 'la base debería rechazar la pieza repetida, código: ' . json_encode($cod));
+});
 T('racha: al día siguiente sube a 2 con bono 3; saltando un día vuelve a 1', function () use (&$s1) {
     $GLOBALS['ETYMOS_AHORA'] += 86400; [$s, $r] = api('yo', [], $s1); eq($r['racha'], 2); eq($r['bono'], 3); eq($r['hoy'], 0);
     $GLOBALS['ETYMOS_AHORA'] += 3 * 86400; [$s, $r] = api('yo', [], $s1); eq($r['racha'], 1); eq($r['mejor'], 2);

@@ -31,7 +31,9 @@ try:
         # alumno
         al = ctx.new_page(); al.on('pageerror', lambda e: errores.append(str(e))); al.goto(B)
         al.wait_for_selector('.ladrillo[data-i]'); al.click('#btnClase'); al.type('#clCod', fich[0]['c'].lower().replace('-', '')); ok(al.input_value('#clCod') == fich[0]['c'], 'el código se pasa a mayúsculas al escribir'); al.click('#frmClase button[type=submit]')
-        al.wait_for_selector('.cl-pz', timeout=8000); ok(True, 'al entrar se ofrece elegir pieza')
+        al.wait_for_selector('.cl-pz', timeout=8000); ok(al.locator('.cl-pz').count() == 7, 'se ofrecen siete piezas, no todas')
+        antes = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)"); al.click('#clOtras'); al.wait_for_timeout(600)
+        desp = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)"); ok(len(desp) == 7 and not set(antes) & set(desp), 'Ver otras 7 trae siete distintas')
         nueva = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)")[3]; al.click('.cl-pz[data-a="%s"]' % nueva); al.wait_for_timeout(500); fich[0]['nueva'] = nueva
         al.wait_for_selector('#btnClase:has-text("pts")', timeout=8000)
         ok('pts' in al.inner_text('#btnClase'), 'el alumno entra y ve sus puntos en el botón')

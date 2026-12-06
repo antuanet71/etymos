@@ -453,7 +453,8 @@ function a_elegir_alias(?string $bearer, array $in): array {
         $a = carga_bloqueada((int)$a0['id']);
         if ($a['alias'] !== $nuevo) {
             if (fila('SELECT id FROM alumnos WHERE clase_id=? AND alias=?', [$a['clase_id'], $nuevo])) throw new ApiError(409, 'Esa pieza ya la tiene otra persona de tu clase');
-            q('UPDATE alumnos SET alias=? WHERE id=?', [$nuevo, $a['id']]);
+            try { q('UPDATE alumnos SET alias=? WHERE id=?', [$nuevo, $a['id']]); }
+            catch (PDOException $e) { throw new ApiError(409, 'Esa pieza acaba de elegirla otra persona de tu clase'); } // dos a la vez: gana el primero
             $a['alias'] = $nuevo;
         }
         return progreso($a);

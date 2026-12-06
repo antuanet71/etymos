@@ -1052,19 +1052,34 @@ function pintaClase(){
   }
 }
 
-async function abreElegir(){
+async function abreElegir(aviso){
   const d=$('#dlgClase');
-  d.innerHTML='<h2 id="t-clase">Elige tu pieza</h2><p class="sub">Será tu nombre en el juego: tu profe solo verá esta pieza. Puedes cambiarla cuando quieras.</p><p class="dlg-msg" id="clMsg" aria-live="polite">Cargando…</p><div class="cl-piezas" id="clLista"></div><div class="acciones"><button class="btn" id="clCerrar">Cerrar</button></div>';
+  d.innerHTML='<h2 id="t-clase">Elige tu pieza</h2><p class="sub">Será tu nombre en el juego: tu profe solo verá esta pieza. Puedes cambiarla cuando quieras.</p><p class="dlg-msg" id="clMsg" aria-live="polite">Cargando…</p><div class="cl-piezas" id="clLista"></div><div class="acciones"><button class="btn" id="clOtras" disabled>Ver otras 7</button><button class="btn prim" id="clCerrar">Cerrar</button></div>';
   $('#clCerrar').onclick=()=>d.close();
   if(!d.open)d.showModal();
-  let r;
-  try{r=await Clase.api('alias_libres',{})}catch(e){$('#clMsg').className='dlg-msg mal';$('#clMsg').textContent=e.red?'No hay conexión.':(e.message||'No se ha podido cargar.');return}
-  const m=$('#clMsg');m.textContent='Ahora eres «'+r.actual+'». Toca otra pieza para cambiarla.';
-  $('#clLista').innerHTML=[r.actual].concat(r.libres.filter(x=>x!==r.actual)).map(x=>`<button type="button" class="cl-pz" data-a="${x}" aria-pressed="${x===r.actual}">${x}</button>`).join('');
-  $$('.cl-pz',d).forEach(b=>b.onclick=async()=>{
-    try{const p=await Clase.api('elegir_alias',{alias:b.dataset.a});Clase.fija(p);d.close();pintaClase()}
-    catch(e){m.className='dlg-msg mal';m.textContent=e.message||'No se ha podido cambiar.'}
-  });
+  let mostradas=[];
+  const mezcla=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  async function carga(msg){
+    const m=$('#clMsg');
+    let r;
+    try{r=await Clase.api('alias_libres',{})}catch(e){m.className='dlg-msg mal';m.textContent=e.red?'No hay conexión.':(e.message||'No se ha podido cargar.');return}
+    const libres=r.libres.filter(x=>x!==r.actual);
+    let otras=libres.filter(x=>!mostradas.includes(x));
+    if(otras.length<7){mostradas=[];otras=libres}
+    const siete=mezcla(otras).slice(0,7);
+    mostradas=mostradas.concat(siete);
+    m.className='dlg-msg'+(msg?' mal':'');
+    m.textContent=msg||'Ahora eres «'+r.actual+'». Toca una pieza para quedártela.';
+    $('#clLista').innerHTML=siete.map(x=>`<button type="button" class="cl-pz" data-a="${x}">${x}</button>`).join('');
+    $('#clOtras').disabled=libres.length<=7;
+    $$('.cl-pz',d).forEach(b=>b.onclick=async()=>{
+      $$('.cl-pz',d).forEach(x=>x.disabled=true);
+      try{const p=await Clase.api('elegir_alias',{alias:b.dataset.a});Clase.fija(p);d.close();pintaClase()}
+      catch(e){mostradas=[];carga(e.estado===409?'Esa pieza acaba de elegirla otra persona. Prueba con otra.':(e.red?'No hay conexión.':(e.message||'No se ha podido cambiar.')))}
+    });
+  }
+  $('#clOtras').onclick=()=>carga();
+  carga(aviso);
 }
 function abreClase(){
   const d=$('#dlgClase'),p=Clase.progreso();
