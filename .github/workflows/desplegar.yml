@@ -1,0 +1,44 @@
+name: Desplegar en acercate.pro/apps/etymos
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'fuente/**', 'scripts/**', '.github/workflows/desplegar.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desplegar
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    env:
+      # Solo se despliega si ya has guardado la clave FTP en Settings → Secrets and variables → Actions
+      HAY_FTP: ${{ secrets.FTP_CLAVE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reconstruir web/ desde fuente/
+        run: python3 scripts/build_publica.py
+
+      - name: Comprobar que no hay nada externo ni secretos en web/
+        run: python3 scripts/comprobar_web.py
+
+      - name: Marcar la versión de la caché (para que los móviles se actualicen)
+        run: sed -i "s/etymos-v1/etymos-${GITHUB_SHA::8}/" web/sw.js
+
+      - name: Subir por FTPS
+        if: env.HAY_FTP == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVIDOR }}
+          username: ${{ secrets.FTP_USUARIO }}
+          password: ${{ secrets.FTP_CLAVE }}
+          protocol: ftps
+          local-dir: ./web/
+          server-dir: ${{ secrets.FTP_CARPETA }}
+          dangerous-clean-slate: false

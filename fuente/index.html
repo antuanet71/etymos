@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>etymos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Lexend:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Idea: un scriptorium medieval. Pergamino de día, luz de vela de noche.
+   Griego y latín se distinguen por forma de sello y por etiqueta, además de por color (paleta Okabe-Ito). */
+:root{
+  --bg:#efe4c6; --card:#fbf5e3; --card2:#f3e8c9; --tinta:#2a1a0c; --tinta2:#5a4128; --suave:#7a6340;
+  --lacre:#a8381d; --borde:#b09a68; --borde2:#dccfa5; --quemado:rgba(122,72,20,.16);
+  --ok:#006b50; --mal:#a3261b; --griego:#0072B2; --latin:#D55E00; --mixto:#CC79A7;
+  --f-display:'Atkinson Hyperlegible','Verdana',sans-serif;
+  --f-body:'Atkinson Hyperlegible','Verdana',sans-serif;
+  --ls:0; --ws:0; --lh:1.6; --bw:1px;
+  --textura:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .24  0 0 0 0 .08  0 0 0 .13 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>");
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-eff]):not([data-theme="light"]){
+    --bg:#170f08; --card:#2a1d10; --card2:#35261a; --tinta:#f3e6c4; --tinta2:#d2bf97;
+    --lacre:#ecaa84; --borde:#a58247; --borde2:#4f3b22; --quemado:rgba(0,0,0,.65);
+    --ok:#62d3ab; --mal:#ff9f88; --suave:#b8a67f; color-scheme:dark;
+  }
+}
+:root[data-eff="noche"]{
+  --bg:#170f08; --card:#2a1d10; --card2:#35261a; --tinta:#f3e6c4; --tinta2:#d2bf97;
+  --lacre:#ecaa84; --borde:#a58247; --borde2:#4f3b22; --quemado:rgba(0,0,0,.65);
+  --ok:#62d3ab; --mal:#ff9f88; --suave:#b8a67f; color-scheme:dark;
+}
+:root[data-eff="dia"]{color-scheme:light}
+:root[data-hc="on"]{--suave:#1b1208;--tinta:#000;--tinta2:#1b1208;--card:#fffdf3;--card2:#f6e9bf;--borde:#000;--borde2:#4a3a1c;--lacre:#6d1606;--bw:2px}
+:root[data-hc="on"][data-eff="noche"]{--suave:#fff;--tinta:#fff;--tinta2:#fff;--card:#000;--card2:#140d06;--borde:#fff;--borde2:#d9c7a0;--lacre:#ffc9a8;--bg:#000}
+:root[data-dys="on"]{--f-display:'Lexend','Verdana',sans-serif;--f-body:'Lexend','Verdana',sans-serif;--ls:.045em;--ws:.16em;--lh:1.85}
+:root[data-esp="on"]{--ls:.045em;--ws:.16em;--lh:1.95}
+:root[data-rm="on"] *,:root[data-rm="on"] *::before,:root[data-rm="on"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;min-height:100%;background-color:var(--bg);color:var(--tinta);font-family:var(--f-body);line-height:var(--lh);letter-spacing:var(--ls);word-spacing:var(--ws);
+  background-image:var(--textura),radial-gradient(ellipse at 50% 30%,transparent 50%,var(--quemado) 125%);background-attachment:fixed;-webkit-text-size-adjust:100%}
+:root[data-tex="off"] body{background-image:none}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0}
+p{margin:0}
+button,input,select{font:inherit;letter-spacing:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lacre);outline-offset:3px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;background:var(--card);padding:.6rem 1rem;z-index:50}
+.skip:focus{left:8px;top:8px}
+
+.aviso{font-size:.8rem;text-align:center;padding:.35rem .75rem;background:var(--tinta);color:var(--card);line-height:1.35}
+.cab{max-width:960px;margin:0 auto;padding:1rem 1rem .4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.marca{display:flex;align-items:center;gap:.8rem;min-width:0}
+.marca svg{flex:none;width:2.7rem;height:2.7rem;color:var(--lacre)}
+.marca h1{font-size:2rem;line-height:1.05;font-weight:600}
+.marca p{font-size:.95rem;color:var(--suave)}
+.pts{font-size:.85rem;color:var(--suave);font-weight:700}
+.btn-aa{flex:none;min-width:3rem;height:3rem;padding:0 .8rem;border-radius:999px;border:calc(var(--bw)*2) solid var(--borde);background:var(--card);font-family:var(--f-body);font-weight:700;font-size:1.25rem}
+
+.tabs{max-width:960px;margin:0 auto;padding:.2rem 1rem .6rem;display:flex;flex-wrap:wrap;gap:.5rem}
+.tabs a{display:flex;align-items:center;gap:.5rem;padding:.55rem 1.1rem;text-decoration:none;color:var(--tinta2);font-size:1.05rem;font-weight:700;border:var(--bw) solid var(--borde2);border-radius:999px;min-height:2.9rem;background:transparent}
+.tabs a svg{width:1.25rem;height:1.25rem;flex:none}
+.tabs a[aria-current="page"]{background:var(--tinta);color:var(--card);border-color:var(--tinta)}
+.tabs a:hover{color:var(--tinta)}
+.tabs a[aria-current="page"]:hover{color:var(--card)}
+main{max-width:960px;margin:0 auto;padding:1.2rem 1rem 3rem;outline:0}
+.card{background:var(--card);border:var(--bw) solid var(--borde2);border-radius:18px;box-shadow:0 10px 28px -16px rgba(80,50,10,.45);padding:1.4rem}
+.titulo-sec{font-size:1.7rem;margin-bottom:.3rem}
+.sub{color:var(--tinta2);margin-bottom:1rem}
+
+/* palabra del día */
+.pergamino{margin:1.1rem 0;padding:2rem 1.4rem 1.6rem}
+.etq{color:var(--suave);font-size:1.05rem;text-align:center}
+.palabra-grande{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:.2em;margin:.4rem 0 .2rem;font-size:clamp(2.6rem,11vw,5.6rem);line-height:1.1;text-align:center}
+.bar-sep{color:var(--lacre);font-weight:700;margin:0 .03em}
+.significados{font-family:var(--f-display);font-size:clamp(1.3rem,5vw,2rem);text-align:center;color:var(--tinta2)}
+.origen-linea{display:flex;align-items:center;justify-content:center;gap:.6rem;font-family:var(--f-display);font-size:1.2rem}
+.raices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.2rem 0}
+.raiz{background:var(--card2);border:var(--bw) solid var(--borde2);border-radius:12px;padding:1.1rem 1.2rem;display:grid;gap:.6rem;align-content:start;justify-items:start}
+.raiz-linea{font-size:2rem;line-height:1.2}
+.raiz-t{font-family:var(--f-display);font-size:2.3rem}
+.raiz-sig{font-weight:700}
+.origen{display:inline-block;font-size:1rem;line-height:1.3;color:var(--suave)}
+.lit{font-size:1.45rem;text-align:center;margin-top:.4rem}
+.lit em{font-size:1.2em}
+.uso{text-align:center;margin:.5rem auto 0;max-width:42rem;font-size:1.2rem}
+.donde{text-align:center;font-size:.9rem;color:var(--tinta2);margin-top:.5rem}
+.acciones{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;margin-top:1.2rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.9rem;padding:.55rem 1.3rem;border-radius:999px;border:calc(var(--bw)*2) solid var(--borde);background:var(--card);text-decoration:none;font-weight:700;color:var(--tinta)}
+.btn.prim{background:var(--lacre);border-color:var(--lacre);color:var(--card)}
+:root[data-eff="noche"] .btn.prim{color:#1a0e04}
+.btn.ghost{border-style:dashed;font-weight:400;font-size:.9rem}
+.btn:hover{filter:brightness(1.07)}
+.progreso{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+meter{width:min(18rem,100%);height:1rem;flex:1 1 10rem}
+
+/* sellos */
+.lacre-ok{width:2rem;height:2rem;border-radius:50%;background:var(--ok);color:var(--card);display:grid;place-items:center}
+.lacre-ok svg{width:1.2rem;height:1.2rem}
+
+/* diccionario */
+.filtros{display:grid;gap:.8rem;margin-bottom:1rem}
+.buscar{width:100%;min-height:3rem;padding:.5rem 1rem;border-radius:12px;border:calc(var(--bw)*2) solid var(--borde);background:var(--card);}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.chip{min-height:2.7rem;padding:.3rem .95rem;border-radius:999px;border:calc(var(--bw)*2) solid var(--borde);background:transparent;display:inline-flex;align-items:center;gap:.45rem}
+.chip[aria-pressed="true"]{background:var(--tinta);color:var(--card);border-color:var(--tinta)}
+.sel{min-height:2.7rem;padding:.3rem .8rem;border-radius:12px;border:calc(var(--bw)*2) solid var(--borde);background:var(--card);max-width:100%}
+.fichas{display:grid;gap:.6rem}
+.ficha{background:var(--card);border:var(--bw) solid var(--borde);border-radius:12px}
+.ficha summary{list-style:none;display:flex;align-items:center;gap:.8rem;padding:.75rem 1rem;min-height:3.4rem;cursor:pointer}
+.ficha summary::-webkit-details-marker{display:none}
+.ficha summary::after{content:"+";margin-left:auto;font-size:1.6rem;line-height:1;color:var(--lacre);font-weight:700}
+.ficha[open] summary::after{content:"\2212"}
+.f-pal{font-family:var(--f-display);font-size:2rem;line-height:1.1}
+.f-lit{color:var(--tinta2);font-size:1.2rem}
+.ficha summary .origen{margin-left:auto}
+.ficha summary::after{margin-left:.3rem!important}
+.ficha-fb{margin-top:.7rem}.ficha-fb .ficha-sum{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;padding:.75rem 1rem;min-height:3.4rem}.ficha-fb .ficha-sum .origen{margin-left:auto}.ficha-fb .f-main{flex:1 1 11rem}
+.ficha-fb .ficha-cuerpo{padding-top:0}.ficha-fb .expl{margin:0}.fb-tb{margin:.7rem 0 .2rem;color:var(--tinta2)}
+.f-main{display:grid;gap:.1rem;min-width:0}
+.ficha-cuerpo{padding:0 1rem 1rem;display:grid;gap:.7rem}
+.aprend{display:inline-flex;align-items:center;gap:.3rem;font-size:.85rem;color:var(--ok);font-weight:700}
+.aprend svg{width:1rem;height:1rem}
+.vacio{padding:1.5rem;text-align:center;color:var(--tinta2)}
+
+/* preguntas y corta */
+.meta{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;color:var(--tinta2);margin-bottom:.8rem}
+.barra{height:.6rem;border-radius:99px;background:var(--card2);border:var(--bw) solid var(--borde2);overflow:hidden;margin-bottom:1.1rem}
+.barra i{display:block;height:100%;background:var(--lacre);transition:width .3s}
+.enun{font-size:1.65rem;font-family:var(--f-display);line-height:1.3;margin-bottom:1rem}
+.opts{display:grid;gap:.65rem}
+.opt{display:flex;align-items:center;gap:.8rem;text-align:left;min-height:3.6rem;font-size:1.25rem;padding:.6rem 1rem;border-radius:12px;border:calc(var(--bw)*2) solid var(--borde);background:var(--card2)}
+.opt:hover:not(:disabled){border-color:var(--lacre)}
+.opt .letra{flex:none;width:2rem;height:2rem;border-radius:50%;border:var(--bw) solid currentColor;display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.opt .est{margin-left:auto;display:flex;align-items:center;gap:.3rem;font-weight:700;font-size:.9rem}
+.opt .est svg{width:1.2rem;height:1.2rem}
+.opt.bien{border-color:var(--ok);color:var(--ok);background:var(--card)}
+.opt.mal{border-color:var(--mal);color:var(--mal);text-decoration:line-through;text-decoration-thickness:1px;background:var(--card)}
+.opt:disabled{cursor:default}
+.opt:disabled:not(.bien):not(.mal){opacity:.6}
+.fb{margin-top:1rem;padding:1rem;border-radius:12px;background:var(--card2);border-left:.4rem solid var(--borde)}
+.fb.bien{border-left-color:var(--ok)}.fb.mal{border-left-color:var(--mal)}
+.fb h3{font-size:1.3rem;display:flex;align-items:center;gap:.5rem}
+.fb.bien h3{color:var(--ok)}.fb.mal h3{color:var(--mal)}
+.fb h3 svg{width:1.4rem;height:1.4rem}
+.fb .raices{margin:.8rem 0 0}
+.grande{font-size:2.6rem;line-height:1.1;text-align:center;font-family:var(--f-display);margin:.4rem 0}
+.centro{text-align:center}
+.lacres{display:flex;justify-content:center;gap:.4rem;margin:.8rem 0}
+
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.3rem;font-size:clamp(1.6rem,7vw,2.6rem);margin:1rem auto .6rem;padding:.8rem .6rem;max-width:100%;touch-action:none;user-select:none;cursor:ew-resize;border-radius:8px;border:var(--bw) dashed var(--borde2)}
+.tile{display:grid;place-items:center;width:1.05em;height:1.5em;background:var(--card2);border:var(--bw) solid var(--borde);border-radius:4px;font-family:var(--f-display);text-transform:lowercase;flex:none}
+.cortebar{flex:none;width:.2em;height:1.9em;margin:0 .12em;border-radius:3px;background:var(--lacre);transform:skewX(-16deg);pointer-events:none;box-shadow:0 0 0 2px var(--card)}
+.mando{display:flex;gap:.7rem;justify-content:center;margin-top:.4rem}
+.mando .btn{min-width:3.6rem}
+.mando svg{width:1.4rem;height:1.4rem}
+.partes2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:.8rem}
+.grupo{background:var(--card2);border:var(--bw) solid var(--borde2);border-radius:12px;padding:.9rem}
+.grupo .grande{font-size:2.6rem}
+.grupo .opts{margin-top:.6rem;grid-template-columns:minmax(0,1fr)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.msg{min-height:1.6rem;text-align:center;font-weight:700}
+
+/* panel accesibilidad */
+.velo{position:fixed;inset:0;background:rgba(20,10,0,.55);display:none;z-index:40}
+.velo.abierto{display:block}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(25rem,100%);background:var(--card);border-left:calc(var(--bw)*2) solid var(--borde);padding:1.2rem;overflow-y:auto;z-index:41;display:none}
+.panel.abierto{display:block}
+.panel h2{font-size:1.6rem;margin-bottom:.2rem}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 0;border-bottom:var(--bw) solid var(--borde2)}
+.fila small{display:block;color:var(--tinta2);line-height:1.35}
+.sw{flex:none;width:3.4rem;height:2rem;border-radius:99px;border:calc(var(--bw)*2) solid var(--borde);background:var(--card2);position:relative;padding:0}
+.sw span{position:absolute;top:.17rem;left:.2rem;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--tinta2);transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
+.sw[aria-checked="true"] span{transform:translateX(1.35rem);background:var(--card)}
+.tam{display:grid;gap:.6rem;padding:.8rem 0;border-bottom:var(--bw) solid var(--borde2)}
+.tam-fila{display:flex;align-items:center;gap:.7rem}
+.tam-fila button{flex:none;width:3rem;height:3rem;border-radius:50%;border:calc(var(--bw)*2) solid var(--borde);background:var(--card2);font-weight:700}
+.tam-fila input{flex:1;min-width:0;accent-color:var(--lacre);height:2rem}
+.muestra{padding:.7rem 1rem;border:var(--bw) dashed var(--borde);border-radius:12px;background:var(--card2)}
+.cerrar{position:absolute;top:.8rem;right:.8rem;width:3rem;height:3rem;border-radius:50%;border:calc(var(--bw)*2) solid var(--borde);background:var(--card2);font-size:1.4rem;line-height:1}
+.seg{display:grid;gap:.5rem;padding:.8rem 0;border-bottom:var(--bw) solid var(--borde2)}
+.seg .chips{gap:.4rem}
+
+footer{max-width:960px;margin:0 auto;padding:0 1rem 2rem;color:var(--tinta2);font-size:.85rem;text-align:center}
+
+@media (max-width:719px){
+  .cab{padding-top:.7rem}
+  .marca h1{font-size:1.7rem}
+  .marca p{display:none}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:none;margin:0;padding:.3rem .4rem calc(.3rem + env(safe-area-inset-bottom));gap:0;background:var(--card);border-top:var(--bw) solid var(--borde2);border-bottom:0;justify-content:space-around;flex-wrap:nowrap}
+  .tabs a{flex:1;justify-content:center;flex-direction:column;gap:.1rem;padding:.35rem .2rem;font-size:.78rem;border-radius:12px;min-height:3.4rem;text-align:center;font-weight:700;border:0;background:transparent}
+  .tabs a[aria-current="page"]{background:var(--card2);color:var(--lacre)}
+  .tabs a[aria-current="page"]:hover{color:var(--lacre)}
+  main{padding-bottom:6.5rem}
+  footer{padding-bottom:5.5rem}
+  .raices,.partes2{grid-template-columns:1fr}
+  .pergamino{padding:1.8rem 1rem 1.3rem}
+  .panel{top:auto;max-height:88%;width:100%;border-left:0;border-top:calc(var(--bw)*2) solid var(--borde);border-radius:14px 14px 0 0}
+}
+.conoces{text-align:center;margin:.8rem 0}
+.conoces .c-pal{font-family:var(--f-display);font-size:clamp(1.8rem,7vw,2.6rem);line-height:1.15;margin:.1rem 0}
+.conoces .c-sig{font-size:1.2rem;margin:0}
+.opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts .opt{min-width:0;font-size:1.15rem}
+@media (max-width:599px){.opts{gap:.5rem;padding-inline:.4rem}.opts .opt{padding-inline:1.2rem;gap:.5rem;font-size:1rem;min-height:3.4rem}.opts .opt .letra{width:1.6rem;height:1.6rem;font-size:.8rem}.opts .opt{flex-wrap:wrap}.opts .opt>span:nth-child(2){flex:1 1 0;min-width:0}.opts .opt .est{flex:1 0 100%;margin-left:0;font-size:.8rem}.opts .opt .est:empty{display:none}}
+.fila-q{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.4rem 1.6rem;margin:1rem 0 1.2rem}
+.fila-q .etq{font-family:var(--f-display);font-style:italic;font-weight:400;font-size:1.3rem;line-height:1.3;color:var(--tinta);text-transform:none;letter-spacing:0;margin:.1rem 0 .1rem .4rem;text-align:left}
+.fila-q .raices{margin:.2rem 0;justify-content:flex-start}
+.fila-q .enun{font-style:italic;font-weight:400;font-size:1.3rem;line-height:1.3;color:var(--tinta);margin:.1rem 0 .1rem .4rem}
+.fila-q .pedir-b{margin-left:auto;align-self:flex-start}
+@media (max-width:719px){.fila-q{gap:.4rem 1rem}.fila-q .pedir-b{margin-left:0}}
+.conoces .par{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem .9rem}.conoces .par .raices{margin:.3rem 0;flex:0 1 auto}
+.conoces .c-lit{color:var(--suave);margin:.2rem 0 0}
+.pista{background:var(--card);border:1px dashed var(--borde);border-radius:12px;padding:.6rem .9rem;margin:.5rem 0}
+.rz-t{margin:0;color:var(--suave);font-size:.95rem}
+.rz-ej{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+.rz-ej li{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem}
+.rz-w{font-family:var(--f-display);font-size:1.5rem;line-height:1.2}
+.rz-g{color:var(--tinta2);font-size:1rem}
+.rz-link{font:inherit;color:inherit;background:none;border:0;padding:0 .04em;cursor:pointer;text-decoration:underline dotted var(--lacre);text-underline-offset:.2em;text-decoration-thickness:2px}
+.rz-link:hover{color:var(--lacre)}
+.rz-act{font-weight:700}
+
+/* ---------- fichas: piezas en paralelogramo que encajan unas con otras ---------- */
+:root{--sk:-19deg;--sel:#84643a;--on:#fff}
+:root[data-eff="noche"]{--sel:var(--tinta);--on:var(--bg)}
+:root[data-hc="on"]{--sel:#000;--on:#fff}
+:root[data-hc="on"][data-eff="noche"]{--sel:#fff;--on:#000}
+@media (prefers-color-scheme:dark){:root:not([data-eff]):not([data-theme="light"]){--sel:var(--tinta);--on:var(--bg)}}
+.btn,.chip,.btn-aa,.opt,.tabs a{position:relative;isolation:isolate;border:0;background:none;border-radius:0;padding-inline:1.7rem;--fi:var(--card);--fib:var(--borde2)}
+.btn::before,.chip::before,.btn-aa::before,.opt::before,.tabs a::before,.raiz::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fi);border:calc(var(--bw)*var(--fbw,1)) solid var(--fib);border-radius:1.15rem .35rem 1.15rem .35rem;transform:skewX(var(--sk))}
+.btn:focus-visible,.chip:focus-visible,.btn-aa:focus-visible,.opt:focus-visible,.tabs a:focus-visible{outline:none}
+.btn:focus-visible::before,.chip:focus-visible::before,.btn-aa:focus-visible::before,.opt:focus-visible::before,.tabs a:focus-visible::before{outline:3px solid var(--lacre);outline-offset:3px}
+.btn:hover{filter:none}.btn:hover:not(:disabled)::before,.chip:hover::before,.btn-aa:hover::before,.tabs a:hover::before{filter:brightness(.96)}
+.btn.prim{background:none;--fi:var(--lacre);--fib:var(--lacre);color:#fff}
+.btn.ghost{border:0;--fib:var(--borde)}
+.btn.ghost::before{border-style:dashed}
+.btn-aa{padding-inline:1.2rem;min-width:3.4rem}
+.chip{--fbw:2;--fib:var(--borde)}
+.chip[aria-pressed="true"]{background:none;--fi:var(--sel);--fib:var(--sel);color:var(--on)}
+.opt{--fi:var(--card2);--fib:var(--borde);--fbw:2;padding-inline:1.9rem}
+.opt:hover:not(:disabled){border:0;--fib:var(--lacre)}
+.opt.bien{border:0;background:none;--fi:var(--card);--fib:var(--ok)}
+.opt.mal{border:0;background:none;--fi:var(--card);--fib:var(--mal)}
+@media (min-width:720px){
+  .tabs a{padding-inline:1.25rem;font-size:1rem}
+  .tabs{gap:.35rem}
+  .tabs a[aria-current="page"]{background:none;--fi:var(--sel);--fib:var(--sel);color:var(--on)}
+  .tabs a[aria-current="page"]:hover{color:var(--on)}
+}
+@media (max-width:719px){
+  .tabs a{padding-inline:.2rem;--fi:transparent;--fib:transparent}
+  .tabs a::before{display:none}
+  .tabs a[aria-current="page"]{background:var(--card2);color:var(--lacre)}
+  .btn-aa{padding-inline:1rem}
+}
+.raices{display:flex;align-items:stretch;justify-content:center;gap:0;margin:1.4rem 0}
+.raiz{position:relative;isolation:isolate;flex:1 1 0;min-width:0;max-width:21rem;border:0;background:none;border-radius:0;padding:1.3rem 2.2rem 1rem;display:grid;grid-template-columns:1fr auto;grid-template-areas:"t t" "s o";column-gap:.8rem;row-gap:.1rem;align-items:end;justify-items:start;--fi:var(--card)}
+.raiz::before{border-radius:2.6rem .8rem 2.6rem .8rem;--fib:var(--borde2)}
+.raiz-t{grid-area:t;font-family:var(--f-display);font-style:italic;font-weight:400;font-size:clamp(1.7rem,7vw,3.6rem);line-height:1.05;word-break:break-word;color:var(--tinta)}
+.raiz-s{grid-area:s;color:var(--tinta2);font-size:clamp(1rem,3.4vw,1.5rem);line-height:1.2}
+.raiz-o{grid-area:o;color:var(--suave);font-size:.85rem;align-self:end}
+.rz-barra{flex:none;width:.8rem;margin:-.5rem 1.1rem;border-radius:99px;background:var(--lacre);transform:skewX(var(--sk))}
+.raices.peq .raiz{padding:.8rem 1.6rem .7rem}.raices.peq .raiz-t{font-size:clamp(1.4rem,6vw,2.4rem)}.raices.peq .rz-barra{width:.6rem;margin:-.3rem .8rem}
+.pergamino{background:var(--card2);border:3px solid var(--sel);box-shadow:none}
+.marca h1{font-weight:700;letter-spacing:.01em}
+.marca svg{width:3.6rem;height:2.3rem;color:inherit}
+.marca p{text-transform:lowercase}
+.conoces{background:transparent;border:0;box-shadow:none;padding:.4rem 0}
+.conoces .c-lit{margin-top:.2rem}
+@media (max-width:719px){.raiz{padding:1rem 1.6rem .8rem}.rz-barra{margin:-.3rem .8rem;width:.6rem}}
+.fichas,.ficha-cuerpo{grid-template-columns:minmax(0,1fr)}
+.opts{padding-inline:.8rem}
+.raices{max-width:100%}
+.raiz{grid-template-columns:1fr;grid-template-areas:"o" "t" "s";row-gap:0;align-items:start;justify-items:start;text-align:left}
+.raiz.izq{justify-items:end;text-align:right}
+.raiz-o{align-self:start;margin-bottom:.15rem}
+.rz-barra{margin:-.5rem .3rem}
+.raices.peq .rz-barra{margin:-.3rem .25rem}
+@media (max-width:719px){.rz-barra{margin:-.3rem .2rem}}
+.expl{margin:1rem auto 0;max-width:42rem;text-align:left}
+.expl p{margin:.35rem 0;font-family:var(--f-body);font-size:1.15rem;font-weight:400;font-style:normal;line-height:1.5}
+.rz-barra{margin:-.5rem .6rem}
+.raices:not(.peq) .raiz.izq{padding-right:1.8rem}
+.raices:not(.peq) .raiz:not(.izq){padding-left:1.8rem}
+.raices.peq .rz-barra{margin:-.3rem .5rem}
+@media (max-width:719px){.rz-barra{margin:-.3rem .45rem}}
+.bar-sep{font-weight:400}
+.raiz{flex:0 1 auto;max-width:none}
+.raiz-o{justify-self:end}
+.raiz.izq .raiz-o{justify-self:start}
+.btn::before,.chip::before,.btn-aa::before,.opt::before,.tabs a::before{border-radius:.85rem .3rem .85rem .3rem}
+.raiz{font-style:italic}
+.raiz::before{border-radius:1rem .4rem 1rem .4rem}
+.raiz-t,.raiz-s,.raiz-o{font-style:italic}
+.raices .raiz.izq{padding:1rem 1.15rem .8rem 1.8rem}
+.raices .raiz:not(.izq){padding:1rem 1.8rem .8rem 1.15rem}
+.raices.peq .raiz.izq{padding:.7rem 1rem .6rem 1.5rem}
+.raices.peq .raiz:not(.izq){padding:.7rem 1.5rem .6rem 1rem}
+.rz-barra{border-radius:0;width:.55rem;margin:-.55rem .4rem}
+.raices.peq .rz-barra{width:.45rem;margin:-.4rem .35rem}
+@media (max-width:719px){.raices .raiz.izq{padding:.8rem 1rem .7rem 1.5rem}.raices .raiz:not(.izq){padding:.8rem 1.5rem .7rem 1rem}.rz-barra{width:.45rem;margin:-.4rem .3rem}}
+.rz-barra{margin:-.55rem .6rem}
+.raices.peq .rz-barra{margin:-.4rem .5rem}
+@media (max-width:719px){.rz-barra{margin:-.4rem .45rem}}
+.btn::before,.chip::before,.btn-aa::before,.opt::before,.tabs a::before{border-radius:.8rem}
+.raiz::before{border-radius:.95rem}
+.raiz.izq{justify-items:start;text-align:left}
+.raiz-s{margin-left:-.45rem}
+.raices .raiz.izq{padding:1rem 1.15rem .8rem 1.6rem}
+.raices .raiz:not(.izq){padding:1rem 1.6rem .8rem 1.15rem}
+.raices.peq .raiz.izq{padding:.7rem 1rem .6rem 1.4rem}
+.raices.peq .raiz:not(.izq){padding:.7rem 1.4rem .6rem 1rem}
+@media (max-width:719px){.raices .raiz.izq{padding:.8rem 1rem .7rem 1.4rem}.raices .raiz:not(.izq){padding:.8rem 1.4rem .7rem 1rem}}
+.raiz,.raiz.izq{grid-template-columns:1fr;grid-template-areas:"t" "s";justify-items:start;text-align:left}
+.raiz-s{display:flex;align-items:baseline;gap:.3rem;margin-left:-.35rem}
+.raiz-o{grid-area:auto;justify-self:auto;align-self:auto;margin:0;font-size:.62em;color:var(--suave);white-space:nowrap}
+.raices .raiz.izq,.raices .raiz:not(.izq){padding:.7rem 1.4rem .6rem}
+.raices.peq .raiz.izq,.raices.peq .raiz:not(.izq){padding:.5rem 1.2rem .45rem}
+.rz-barra{width:.6rem}
+@media (max-width:719px){.raices .raiz.izq,.raices .raiz:not(.izq){padding:.6rem 1.1rem .5rem}.rz-barra{width:.5rem}}
+
+/* mazo */
+.ladrillo{position:relative;isolation:isolate;border:0;background:none;border-radius:0;display:grid;place-items:center;text-align:center;min-height:3rem;padding:.55rem .9rem;font-family:var(--f-display);font-style:italic;font-size:1.1rem;line-height:1.15;color:var(--tinta);white-space:nowrap;flex:0 0 auto;cursor:pointer;--fi:var(--card)}
+.ladrillo::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fi);border:calc(var(--bw)*var(--fbw,1)) solid var(--borde2);border-radius:.7rem;transform:skewX(var(--sk))}
+.ladrillo:hover::before{filter:brightness(.95)}
+.ladrillo:focus-visible{outline:none}.ladrillo:focus-visible::before{outline:3px solid var(--lacre);outline-offset:3px}
+.ladrillo.hueco{cursor:default}.ladrillo.hueco::before{background:transparent;border-style:dashed;border-color:var(--borde)}
+.muro{margin:1.4rem 0 .5rem}
+
+.caja{margin:1rem 0 .4rem;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.caja-vacia{min-height:12rem;display:flex;flex-direction:column;justify-content:center}
+.mz-vacio{text-align:center;color:var(--suave);margin:.4rem 0}
+.mz-ayuda{font-size:.85rem;color:var(--suave);text-align:center;margin:.8rem 0 0}
+.mz-aviso{min-height:1.5rem;text-align:center;color:var(--ok);font-weight:700;margin:.2rem 0}
+.mz-cuenta{margin:.6rem 0 0}
+.mz-ind{position:absolute;top:1rem;padding:.15rem .7rem;border:3px solid;border-radius:8px;font-weight:700;opacity:0;background:var(--card);pointer-events:none}
+.mz-ind.ok{right:1rem;color:var(--ok);border-color:var(--ok)}
+.mz-ind.no{left:1rem;color:var(--suave);border-color:var(--suave)}
+.ico-c{width:1.3rem;height:1.3rem;flex:none}
+.btn.prim .ico-c{margin-right:.4rem}
+@media (max-width:719px){.ladrillo{font-size:1rem;padding:.5rem .8rem}}
+.muro{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem .5rem}.ladrillo.hueco span{visibility:hidden}
+.raiz-vacia::before{background:transparent!important;border-style:dashed!important;border-color:var(--borde)!important}
+.raiz-vacia .raiz-t,.raiz-vacia .raiz-s{visibility:hidden}.raiz-vacia{min-height:5.6rem}
+
+/* logo */
+.marca{flex-direction:column;align-items:flex-start;gap:.15rem}.marca h1{margin:0;line-height:0}
+.logo-img{display:block;height:2.7rem;width:auto}
+@media (max-width:719px){.logo-img{height:2.2rem}}
+:root[data-eff="noche"] .logo-img{filter:brightness(1.45) saturate(.9)}
+:root[data-hc="on"] .logo-img{filter:grayscale(1) brightness(.35) contrast(1.6)}
+:root[data-hc="on"][data-eff="noche"] .logo-img{filter:grayscale(1) brightness(2.2)}
+/* curso y envío */
+.cursos-m{margin:.8rem 0 1rem}.cursos-m .sub{margin:0 0 .4rem}
+.cab-btns{display:flex;gap:.5rem;align-items:center}
+.pergamino.caja{margin:.6rem 0 .3rem;padding:.8rem 1rem 1rem}
+.caja .raices{margin:.5rem 0}
+.caja .expl{margin:.5rem auto 0}
+.caja .acciones{margin-top:.8rem;flex-wrap:nowrap}
+.caja .btn{padding-inline:1rem;white-space:nowrap}
+.caja-vacia{min-height:6.5rem}
+.mz-aviso{min-height:1.2rem;margin:0}
+.muro{margin:.8rem 0 .5rem}
+.ladrillo[aria-pressed="true"]{color:#fff}.ladrillo[aria-pressed="true"]::before{background:var(--sel);border-color:var(--sel)}
+.abc{margin:.2rem 0 1rem}
+.abc-top{display:flex;align-items:baseline;gap:.8rem;margin:0 .2rem .1rem}
+.abc-l{font-family:var(--f-display);font-style:italic;font-size:2.6rem;line-height:1;color:var(--lacre);min-width:2rem}
+.abc-n{color:var(--tinta2);font-size:1.05rem}
+.abc input[type=range]{-webkit-appearance:none;appearance:none;display:block;position:relative;z-index:1;width:100%;height:2.3rem;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+.abc input[type=range]::-webkit-slider-runnable-track{height:2.3rem;background:transparent}
+.abc input[type=range]::-moz-range-track{height:2.3rem;background:transparent}
+.abc input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:.55rem;height:2.3rem;margin-top:0;background:var(--lacre);border-radius:.1rem;transform:skewX(-19deg);border:0}
+.abc input[type=range]::-moz-range-thumb{width:.55rem;height:2.3rem;background:var(--lacre);border-radius:.1rem;border:0}
+.abc input[type=range]:focus-visible{outline:3px solid var(--lacre);outline-offset:3px;border-radius:.4rem}
+.abc-m{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 .05rem;height:.45rem;margin-top:-1.375rem;pointer-events:none}
+.abc-m::before{content:"";position:absolute;left:0;right:0;top:50%;height:.3rem;margin-top:-.15rem;border-radius:.2rem;background:var(--borde2)}
+.abc-m i,.abc-m i.on{position:relative;width:.45rem;height:.45rem;border-radius:50%;background:var(--sel);opacity:1}
+.abc-ext{display:flex;justify-content:space-between;padding:0 .05rem;margin-top:.95rem!important;color:var(--tinta2);font-weight:700;font-size:.9rem;margin-top:.1rem}
+.dic-barra{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0 .9rem}
+.dic-barra .buscar{flex:1 1 11rem;min-height:2.5rem;padding:.3rem .9rem}
+.dic-barra .chips{display:flex;gap:.5rem;flex-wrap:wrap}
+.dic-barra .chip{min-height:2.5rem;font-size:.9rem;padding-inline:.9rem}
+@media (max-width:719px){.dic-barra .chips{flex:1 1 100%;flex-wrap:nowrap}.dic-barra .chip{flex:1 1 auto;padding-inline:.5rem;justify-content:center;font-size:.85rem}}
+@media (min-width:700px){.fichas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.ladrillo.mas::before{background:transparent;border-style:dashed;border-color:var(--borde)}.ladrillo.mas{font-style:normal;font-family:var(--f-body);font-weight:700;font-size:1rem}
+dialog.dlg{border:3px solid var(--sel);border-radius:1.2rem;background:var(--card2);color:var(--tinta);width:min(32rem,calc(100% - 2rem));max-height:calc(100% - 2rem);overflow:auto;padding:1.3rem;text-align:left}
+.raiz.enl{cursor:pointer}.raiz.enl:hover .raiz-t,.raiz.enl:focus-visible .raiz-t{color:var(--lacre)}.raiz.enl:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+dialog#dlgPieza .pz-o{margin:0 0 .5rem}dialog#dlgPieza .pz-t{font-family:var(--f-display);font-style:italic;font-weight:400;font-size:2.4rem;line-height:1.05;margin:0}
+dialog#dlgPieza .pz-s{margin:.2rem 0 .9rem;color:var(--tinta2);font-size:1.1rem}
+dialog#dlgPieza .rz-ej{margin-bottom:1rem}dialog#dlgPieza .acciones{display:flex;gap:.6rem;flex-wrap:wrap}
+dialog.dlg::backdrop{background:rgba(20,10,0,.55)}
+dialog.dlg h2{margin:0 0 .4rem;font-size:1.4rem}
+dialog.dlg label{display:block;font-weight:700;margin:.9rem 0 .25rem}
+dialog.dlg input,dialog.dlg textarea{width:100%;min-height:3rem;padding:.5rem .9rem;border-radius:12px;border:calc(var(--bw)*2) solid var(--borde);background:var(--card);font:inherit;color:inherit}
+dialog.dlg textarea{min-height:5rem}
+.dlg-msg{min-height:1.6rem;margin:.6rem 0 0;font-weight:700}.dlg-msg.mal{color:var(--lacre)}.dlg-msg.bien{color:var(--ok)}
+.dlg .acciones{justify-content:flex-start;margin-top:1rem}
+#fichasR{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){#fichasR{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#fichasR .ficha summary .origen{display:none}
+#fichasR .ficha summary::after{margin-left:auto!important}
+#fichasR .ficha summary{padding-inline:.8rem;gap:.4rem}
+#fichasR .f-pal{font-size:1.7rem;overflow-wrap:anywhere}
+#fichasR .f-lit{font-size:1.05rem}
+.opts .opt{padding-left:.9rem}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<div class="aviso" role="note">Muestra de diseño con <span id="nPal">58</span> palabras de prueba. Las etimologías están pendientes de revisión.</div>
+
+<header class="cab">
+  <div class="marca"><h1><img class="logo-img" src="data:image/png;base64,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" alt="étymos"></h1><p>las palabras de la ciencia, partidas en sus raíces</p><span class="pts" id="pts" hidden></span></div>
+  </div>
+  <div class="cab-btns"><button class="btn-aa" id="btnEnv" aria-label="Enviar una palabra" title="Enviar una palabra"><span aria-hidden="true">➕</span></button><button class="btn-aa" id="btnAcc" aria-haspopup="dialog" aria-controls="panelAcc" title="Tamaño de letra y accesibilidad"><span aria-hidden="true">Aa</span><span class="sr">Tamaño de letra y accesibilidad</span></button></div>
+</header>
+
+<nav class="tabs" aria-label="Secciones">
+  <a href="#mazo" data-v="mazo"><span>Aprende</span></a>
+  <a href="#preguntas" data-v="preguntas"><span>Quiz</span></a>
+  <a href="#corta" data-v="corta"><span>Corta</span></a>
+  <a href="#raices" data-v="raices"><span>Piezas</span></a>
+  <a href="#diccionario" data-v="diccionario"><span>Diccionario</span></a>
+</nav>
+
+<main id="main" tabindex="-1">
+  <section id="v-hoy" hidden aria-label="Palabra del día"></section>
+  <div id="mzLive" class="sr" aria-live="polite"></div>
+  <section id="v-mazo" hidden aria-labelledby="t-mazo"></section>
+
+  <section id="v-diccionario" hidden aria-labelledby="t-dic">
+    <h2 class="sr" id="t-dic">Diccionario</h2>
+    <div class="dic-barra">
+      <label class="sr" for="q">Buscar una palabra</label>
+      <input class="buscar" id="q" type="search" placeholder="Busca una palabra o un significado" autocomplete="off">
+      <div class="chips" role="group" aria-label="Qué palabras ver">
+        <button class="chip" id="dicMi" aria-pressed="true">mi diccionario</button>
+        <button class="chip" id="dicTodas" aria-pressed="false">todas las palabras</button>
+      </div>
+    </div>
+    <div class="abc" id="abcD" hidden><div class="abc-top"><span class="abc-l" aria-hidden="true"></span><span class="abc-n" aria-hidden="true"></span></div>
+      <input type="range" min="0" max="25" step="1" value="0" aria-label="Letra del alfabeto"><div class="abc-m" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="abc-ext" aria-hidden="true"><span>a</span><span>z</span></div></div>
+    <p class="sr" id="cuenta" aria-live="polite"></p>
+    <div class="fichas" id="fichas"></div>
+  </section>
+
+  <section id="v-raices" hidden aria-labelledby="t-raz">
+    <h2 class="sr" id="t-raz">Piezas</h2>
+    <div class="dic-barra">
+      <label class="sr" for="qR">Buscar un prefijo, un sufijo o un significado</label>
+      <input class="buscar" id="qR" type="search" placeholder="Busca una pieza o un significado" autocomplete="off">
+    </div>
+    <div class="abc" id="abcR" hidden><div class="abc-top"><span class="abc-l" aria-hidden="true"></span><span class="abc-n" aria-hidden="true"></span></div>
+      <input type="range" min="0" max="25" step="1" value="0" aria-label="Letra del alfabeto"><div class="abc-m" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="abc-ext" aria-hidden="true"><span>a</span><span>z</span></div></div>
+    <p class="sr" id="cuentaR" aria-live="polite"></p>
+    <div class="fichas" id="fichasR"></div>
+  </section>
+
+  <section id="v-preguntas" hidden aria-labelledby="t-pre"><h2 class="sr" id="t-pre">Quiz</h2><div class="card" id="quiz"></div></section>
+  <section id="v-corta" hidden aria-labelledby="t-cor"><h2 class="sr" id="t-cor">Corta</h2><div class="card" id="corta"></div></section>
+</main>
+
+
+
+<div class="velo" id="velo"></div>
+<dialog class="dlg" id="dlgPieza" aria-labelledby="t-pieza"></dialog>
+<dialog class="dlg" id="dlgEnviar" aria-labelledby="t-env"></dialog>
+<dialog class="dlg" id="dlgIntro" aria-labelledby="t-intro">
+  <h2 id="t-intro">cómo funciona</h2>
+  <p>Toca una ficha para partirla en sus raíces.</p>
+  <p>Si te suena y la entiendes, pulsa «me la guardo» o desliza la ficha a la derecha. Si no, «no me suena» o desliza a la izquierda.</p>
+  <p>Con «cambiar» eliges las fichas del mazo que quieres sustituir por otras.</p>
+  <div class="acciones"><button class="btn prim" id="introOk">entendido</button></div>
+</dialog>
+<div class="panel" id="panelAcc" role="dialog" aria-modal="true" aria-labelledby="t-acc">
+  <button class="cerrar" id="cerrarAcc" aria-label="Cerrar">&times;</button>
+  <h2 id="t-acc">Leer cómodo</h2>
+  <p class="sub">Tus ajustes se guardan en este navegador.</p>
+  <div class="tam">
+    <label for="rango"><strong>Tamaño de letra</strong> <span id="tamVal">100%</span></label>
+    <div class="tam-fila">
+      <button id="menos" aria-label="Letra más pequeña">A&minus;</button>
+      <input id="rango" type="range" min="85" max="180" step="5" value="100">
+      <button id="mas" aria-label="Letra más grande">A+</button>
+    </div>
+    <p class="muestra">Biosfera: esfera de la vida</p>
+  </div>
+  <div class="fila"><span id="l-dys"><strong>Letra para dislexia</strong><small>Tipografía Lexend y más espacio entre letras</small></span><button class="sw" role="switch" aria-checked="false" aria-labelledby="l-dys" data-k="dys"><span></span></button></div>
+  <div class="fila"><span id="l-esp"><strong>Más espacio entre líneas</strong><small>Interlineado y palabras más separadas</small></span><button class="sw" role="switch" aria-checked="false" aria-labelledby="l-esp" data-k="esp"><span></span></button></div>
+  <div class="fila"><span id="l-hc"><strong>Contraste alto</strong><small>Tinta negra y bordes marcados</small></span><button class="sw" role="switch" aria-checked="false" aria-labelledby="l-hc" data-k="hc"><span></span></button></div>
+  <div class="fila"><span id="l-tex"><strong>Textura de pergamino</strong><small>Desactívala para un fondo liso</small></span><button class="sw" role="switch" aria-checked="true" aria-labelledby="l-tex" data-k="tex"><span></span></button></div>
+  <div class="fila"><span id="l-rm"><strong>Reducir animaciones</strong><small>Sin movimientos ni sacudidas</small></span><button class="sw" role="switch" aria-checked="false" aria-labelledby="l-rm" data-k="rm"><span></span></button></div>
+  <div class="seg">
+    <strong id="l-tema">Luz</strong>
+    <div class="chips" role="group" aria-labelledby="l-tema">
+      <button class="chip" data-tema="auto" aria-pressed="true">Como mi dispositivo</button>
+      <button class="chip" data-tema="dia" aria-pressed="false">Pergamino de día</button>
+      <button class="chip" data-tema="noche" aria-pressed="false">Luz de vela</button>
+    </div>
+  </div>
+  <div class="acciones"><button class="btn" id="reset">Restablecer</button></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const root=document.documentElement;
+
+/* ---------- datos ---------- */
+const P=(t,s,l)=>({t,r:'',tr:'',s,l});
+const g=(t,r,tr,s)=>({t,r,tr,s,l:'g'});
+const l=(t,r,s)=>({t,r,tr:'',s,l:'l'});
+const SFERA=g('sfera','σφαῖρα','sphaîra','esfera, bola');
+const BIO=g('bio','βίος','bíos','vida');
+const PODO=g('podo','πούς, ποδός','poús, podós','pie');
+const TIPO=g('tipo','τύπος','týpos','marca, modelo');
+const CARIOTA=g('cariota','κάρυον','káryon','núcleo');
+const TROFO=g('trofo','τροφή','trophḗ','alimento');
+const CELULAR=l('celular','cellula','celdilla, célula');
+const FORME=l('forme','forma','forma, figura');
+const CIGO=g('cigótico','ζυγωτός','zygōtós','unido');
+const URO=g('uro','οὐρά','ourá','cola');
+const CORDA=g('corda','χορδή','chordḗ','cuerda');
+const ANFI=g('anfi','ἀμφί','amphí','a ambos lados');
+const ICTIO=(t)=>g(t,'ἰχθύς','ichthýs','pez');
+const T1='Tema 1 · Un planeta muy diverso', T2='Tema 2 · Un mundo lleno de vida', T3='Tema 3 · Animales invertebrados', T4='Tema 4 · Animales vertebrados', T5='Tema 5 · La Tierra y sus esferas', TH='Herencia · Las leyes de la herencia';
+const KEEP=new Set(['síntesis','cigótico','foliación','fracción','ficación','logía']);
+const clean=t=>KEEP.has(t)?t:norm(t);
+
+const RAW=[
+[T5,[BIO,SFERA],'esfera de la vida','Conjunto de todos los seres vivos y de los lugares de la Tierra donde viven.'],
+[T5,[g('geo','γῆ','gê','Tierra'),SFERA],'esfera de la Tierra','Parte sólida del planeta: rocas, minerales y su interior.'],
+[T5,[g('hidro','ὕδωρ','hýdōr','agua'),SFERA],'esfera del agua','Toda el agua del planeta: mares, ríos, hielo y aguas subterráneas.'],
+[T5,[g('atmó','ἀτμός','atmós','vapor, aire'),SFERA],'esfera de vapor','Capa de gases que rodea la Tierra.'],
+[T5,[g('tropo','τρόπος','trópos','giro, cambio'),SFERA],'esfera del cambio','Capa más baja de la atmósfera, donde ocurren los fenómenos meteorológicos.'],
+[T5,[l('estrato','stratum','capa'),SFERA],'esfera en capas','Capa de la atmósfera donde está el ozono.'],
+[T5,[g('meso','μέσος','mésos','medio'),SFERA],'esfera intermedia','Capa de la atmósfera donde se ven las estrellas fugaces.'],
+[T5,[g('termo','θερμός','thermós','calor'),SFERA],'esfera del calor','Capa donde la temperatura sube mucho; allí vemos auroras y orbita la Estación Espacial.'],
+[T5,[g('exo','ἔξω','éxō','fuera'),SFERA],'esfera exterior','Capa más externa de la atmósfera, donde orbitan los satélites.'],
+[T5,[g('liti','λίθος','líthos','piedra'),l('ficación','-ficare, facere','hacer')],'hacer piedra','Proceso por el que los sedimentos se convierten en roca.'],
+[T5,[l('geli','gelare','helar'),l('fracción','fractio, frangere','romper')],'romper con hielo','Rotura de las rocas cuando el agua de sus grietas se congela.'],
+[T5,[l('ex','ex','fuera, separar'),l('foliación','folium','hoja')],'separar en hojas','Forma en que algunos minerales se rompen en láminas.'],
+[T1,[g('pro','πρό','pró','antes'),CARIOTA],'antes del núcleo','Célula sin núcleo: su ADN está suelto en el citoplasma.'],
+[T1,[g('eu','εὖ','eû','verdadero'),CARIOTA],'núcleo verdadero','Célula con el ADN protegido dentro de un núcleo.'],
+[T1,[l('uni','ūnus','uno'),CELULAR],'de una célula','Ser vivo formado por una sola célula.'],
+[T1,[l('pluri','plus, pluris','varios, más'),CELULAR],'de muchas células','Ser vivo formado por muchas células.'],
+[T1,[g('heteró','ἕτερος','héteros','otro'),TROFO],'alimento de otro','Ser vivo que obtiene sus nutrientes de otros seres vivos.'],
+[T1,[g('autó','αὐτός','autós','uno mismo'),TROFO],'alimento propio','Ser vivo que fabrica sus propios nutrientes.'],
+[T1,[g('proto','πρῶτος','prôtos','primero'),g('zoo','ζῷον','zôion','animal')],'primer animal','Organismo unicelular que se mueve y se alimenta como un animal.'],
+[T1,[g('pseudó','ψευδής','pseudḗs','falso'),PODO],'pie falso','Prolongación con la que se mueven las amebas.'],
+[T1,[g('tripano','τρύπανον','trýpanon','barrena'),g('soma','σῶμα','sôma','cuerpo')],'cuerpo en forma de barrena','Protozoo con flagelo que vive como parásito.'],
+[T1,[g('bacterió','βακτήριον','baktḗrion','bastoncillo'),g('fago','φαγεῖν','phageîn','comer')],'comedor de bacterias','Virus que infecta bacterias.'],
+[T1,[g('estafilo','σταφυλή','staphylḗ','racimo'),g('coco','κόκκος','kókkos','grano')],'grano en racimo','Bacteria redonda que se agrupa en racimos.'],
+[T1,[g('mico','μύκης','mýkēs','hongo'),g('logía','λόγος','lógos','estudio')],'estudio de los hongos','Ciencia que estudia las setas, los mohos y las levaduras.'],
+[T1,[l('bi','bis','dos'),l('nomial','nomen','nombre')],'de dos nombres','Nombre científico formado por género y especie, como Homo sapiens.'],
+[T2,[g('mito','μίτος','mítos','hilo'),g('condria','χονδρίον','chondríon','grano')],'granos en forma de hilo','Orgánulo donde se realiza la respiración celular.'],
+[T2,[g('cloro','χλωρός','chlōrós','verde'),g('plasto','πλαστός','plastós','formado')],'formación verde','Orgánulo verde donde se realiza la fotosíntesis.'],
+[T2,[g('foto','φῶς, φωτός','phôs, phōtós','luz'),g('síntesis','σύνθεσις','sýnthesis','unión')],'unión con luz','Proceso en el que las plantas fabrican sus nutrientes con la energía del sol.'],
+[T3,[g('cnido','κνίδη','knídē','ortiga'),g('cito','κύτος','kýtos','célula')],'célula de ortiga','Célula urticante de medusas y pólipos.'],
+[T3,[g('equino','ἐχῖνος','echînos','erizo'),g('dermo','δέρμα','dérma','piel')],'piel de erizo','Animal de piel con espinas, como la estrella, el erizo y el pepino de mar.'],
+[T3,[g('artró','ἄρθρον','árthron','articulación'),PODO],'pie articulado','Animal con patas articuladas.'],
+[T3,[g('gasteró','γαστήρ','gastḗr','vientre'),PODO],'pie en el vientre','Molusco que se arrastra sobre su vientre, como el caracol.'],
+[T3,[g('cefaló','κεφαλή','kephalḗ','cabeza'),PODO],'pies en la cabeza','Molusco con tentáculos alrededor de la cabeza, como el pulpo.'],
+[T3,[l('bi','bis','dos'),l('valvo','valva','tapa, hoja de puerta')],'dos tapas','Molusco con la concha formada por dos piezas.'],
+[T3,[l('porí','porus','poro'),l('fero','-fer, ferre','llevar')],'que lleva poros','Esponja: animal con el cuerpo lleno de poros.'],
+[T3,[g('dipló','διπλόος','diplóos','doble'),PODO],'doble pie','Animal con dos pares de patas en cada segmento, como el milpiés.'],
+[T3,[g('lepidó','λεπίς, λεπίδος','lepís, lepídos','escama'),g('ptero','πτερόν','pterón','ala')],'alas de escamas','Insecto con las alas cubiertas de escamas: mariposas y polillas.'],
+[T3,[g('meta','μετά','metá','cambio'),g('morfosis','μορφή','morphḗ','forma')],'cambio de forma','Cambios de forma de un animal durante su desarrollo.'],
+[T4,[g('cefalo','κεφαλή','kephalḗ','cabeza'),g('cordado','χορδή','chordḗ','cuerda')],'cuerda hasta la cabeza','Cordado cuya cuerda dorsal llega hasta la cabeza.'],
+[T4,[g('a','ἀ-','a-','sin'),g('gnato','γνάθος','gnáthos','mandíbula')],'sin mandíbula','Pez sin mandíbulas, como la lamprea.'],
+[T4,[g('gnató','γνάθος','gnáthos','mandíbula'),g('stomo','στόμα','stóma','boca')],'boca con mandíbula','Vertebrado con mandíbulas.'],
+[T4,[g('tetrá','τετρα-','tetra-','cuatro'),PODO],'cuatro pies','Vertebrado con cuatro extremidades.'],
+[T4,[ANFI,BIO],'doble vida','Animal que de joven vive en el agua y de adulto vive en tierra.'],
+[T4,[g('condr','χόνδρος','chóndros','cartílago'),ICTIO('ictio')],'pez de cartílago','Pez con el esqueleto de cartílago, como el tiburón y la raya.'],
+[T4,[g('oste','ὀστέον','ostéon','hueso'),ICTIO('íctio')],'pez de hueso','Pez con el esqueleto de hueso, como la sardina y el salmón.'],
+[T4,[g('an','ἀν-','an-','sin'),URO],'sin cola','Anfibio sin cola de adulto, como la rana y el sapo.'],
+[T4,[URO,g('delo','δῆλος','dêlos','visible')],'cola visible','Anfibio que conserva la cola, como la salamandra y el tritón.'],
+[T4,[g('mono','μόνος','mónos','uno'),g('trema','τρῆμα','trêma','agujero')],'un solo agujero','Mamífero que pone huevos, como el ornitorrinco.'],
+[T4,[ANFI,g('oxo','ὀξύς','oxýs','puntiagudo')],'puntiagudo por los dos lados','Pequeño cordado marino sin mandíbulas ni columna.'],
+[T4,[g('noto','νῶτον','nôton','espalda'),CORDA],'cuerda de la espalda','Cuerda dorsal que sostiene el cuerpo de los cordados.'],
+[T4,[g('arque','ἀρχή','arkhḗ','origen'),TIPO],'modelo original','Primer modelo del que derivan otros.'],
+[T4,[l('anseri','anser','ganso'),FORME],'con forma de ganso','Ave como el pato y el ganso.'],
+[T4,[l('galli','gallus','gallo'),FORME],'con forma de gallo','Ave como la gallina y la perdiz.'],
+[T4,[l('ciconi','ciconia','cigüeña'),FORME],'con forma de cigüeña','Ave de patas largas, como la cigüeña.'],
+[TH,[g('feno','φαινόμενον','phainómenon','lo que se muestra'),TIPO],'marca que se muestra','Características que se pueden observar en un individuo.'],
+[TH,[g('geno','γένος','génos','linaje'),TIPO],'marca de origen','Conjunto de genes que tiene un individuo.'],
+[TH,[g('homo','ὁμός','homós','igual'),CIGO],'unido a igual','Individuo con los dos alelos de un gen iguales.'],
+[TH,[g('hetero','ἕτερος','héteros','distinto'),CIGO],'unido a distinto','Individuo con dos alelos diferentes en un gen.'],
+/* ---- ejemplos de prefijos y sufijos + física, química, matemáticas y geografía: PENDIENTES DE REVISIÓN ---- */
+["Prefijos y sufijos",[P("á","sin, falta de",'g'),P("podo","pie",'g')],"sin pies","Animal que no tiene patas, como la serpiente o la lombriz."],
+["Prefijos y sufijos",[P("an","sin, falta de",'g'),P("aerobio","que vive con aire",'g')],"sin aire","Ser vivo que vive y respira sin necesitar oxígeno."],
+["Prefijos y sufijos",[P("a","sin, falta de",'g'),P("fonía","sonido, voz",'g')],"sin voz","Pérdida de la voz, por ejemplo cuando tienes una laringitis."],
+["Prefijos y sufijos",[P("a","sin, falta de",'g'),P("céfalo","cabeza",'g')],"sin cabeza","Que no tiene cabeza o que carece de jefe."],
+["Prefijos y sufijos",[P("á","sin, falta de",'g'),P("tomo","cortar",'g')],"que no se puede cortar","Partícula muy pequeña de la que está hecha toda la materia."],
+["Prefijos y sufijos",[P("a","sin, falta de",'g'),P("trofia","alimento, nutrición",'g')],"sin alimento","Disminución del tamaño de un órgano o músculo por no usarse."],
+["Prefijos y sufijos",[P("mono","uno, solo",'g'),P("ciclo","círculo, rueda",'g')],"una rueda","Vehículo de una sola rueda, como el de los acróbatas."],
+["Prefijos y sufijos",[P("monó","uno, solo",'g'),P("gamo","unión, boda",'g')],"un solo matrimonio","Animal o persona que tiene una sola pareja."],
+["Prefijos y sufijos",[P("mono","uno, solo",'g'),P("cotiledónea","cavidad, hueco",'g')],"una sola hojita de la semilla","Planta cuya semilla tiene un solo cotiledón, como el trigo o el maíz."],
+["Prefijos y sufijos",[P("mono","uno, solo",'g'),P("sacárido","azúcar",'g')],"un solo azúcar","Azúcar sencillo, como la glucosa, que no se puede dividir en otros más pequeños."],
+["Prefijos y sufijos",[P("mono","uno, solo",'g'),P("lito","piedra",'g')],"una sola piedra","Monumento hecho de un único bloque de piedra."],
+["Prefijos y sufijos",[P("monó","uno, solo",'g'),P("mero","parte",'g')],"una sola parte","Molécula sencilla que, unida a otras, forma un polímero."],
+["Prefijos y sufijos",[P("bi","dos",'l'),P("cicleta","círculo, rueda",'g')],"dos ruedas","Vehículo de dos ruedas que se mueve con pedales."],
+["Prefijos y sufijos",[P("bí","dos",'l'),P("pedo","pie",'l')],"dos pies","Animal que camina sobre dos patas, como las aves y las personas."],
+["Prefijos y sufijos",[P("bi","dos",'l'),P("lateral","lado",'l')],"dos lados","Que afecta o se refiere a los dos lados."],
+["Prefijos y sufijos",[P("di","dos",'g'),P("óxido","ácido, agudo",'g')],"dos de ácido","Compuesto con dos átomos de oxígeno, como el dióxido de carbono."],
+["Prefijos y sufijos",[P("di","dos",'g'),P("cotiledónea","cavidad, hueco",'g')],"dos hojitas de la semilla","Planta cuya semilla tiene dos cotiledones, como el garbanzo o la judía."],
+["Prefijos y sufijos",[P("dí","dos",'g'),P("ptero","ala",'g')],"dos alas","Insecto con dos alas, como la mosca o el mosquito."],
+["Prefijos y sufijos",[P("di","dos",'g'),P("sacárido","azúcar",'g')],"dos azúcares","Azúcar formado por dos azúcares sencillos, como la sacarosa."],
+["Prefijos y sufijos",[P("tri","tres",'l'),P("ciclo","círculo, rueda",'g')],"tres ruedas","Vehículo de tres ruedas, como el de los niños pequeños."],
+["Prefijos y sufijos",[P("tri","tres",'l'),P("ángulo","esquina, ángulo",'l')],"tres ángulos","Figura plana con tres lados y tres ángulos."],
+["Prefijos y sufijos",[P("tri","tres",'l'),P("logía","palabra, estudio",'g')],"tres obras","Conjunto de tres obras relacionadas entre sí."],
+["Prefijos y sufijos",[P("cuadrú","cuatro",'l'),P("pedo","pie",'l')],"cuatro pies","Animal que camina con cuatro patas, como el perro."],
+["Prefijos y sufijos",[P("cuadri","cuatro",'l'),P("látero","lado",'l')],"cuatro lados","Figura plana de cuatro lados, como el cuadrado."],
+["Prefijos y sufijos",[P("tetra","cuatro",'g'),P("edro","cara, base",'g')],"cuatro caras","Cuerpo geométrico de cuatro caras triangulares."],
+["Prefijos y sufijos",[P("tetra","cuatro",'g'),P("plejia","parálisis",'g')],"cuatro parálisis","Parálisis de los brazos y las piernas."],
+["Prefijos y sufijos",[P("pentá","cinco",'g'),P("gono","ángulo",'g')],"cinco ángulos","Figura plana de cinco lados y cinco ángulos."],
+["Prefijos y sufijos",[P("penta","cinco",'g'),P("dáctilo","dedo",'g')],"cinco dedos","Con cinco dedos en cada extremidad, como la mano humana."],
+["Prefijos y sufijos",[P("hexá","seis",'g'),P("gono","ángulo",'g')],"seis ángulos","Figura plana de seis lados, como las celdas de un panal."],
+["Prefijos y sufijos",[P("hexá","seis",'g'),P("podo","pie",'g')],"seis pies","Animal de seis patas, como los insectos."],
+["Prefijos y sufijos",[P("hexa","seis",'g'),P("edro","cara, base",'g')],"seis caras","Cuerpo geométrico de seis caras; el cubo es un hexaedro."],
+["Prefijos y sufijos",[P("octó","ocho",'l'),P("gono","ángulo",'g')],"ocho ángulos","Figura plana de ocho lados, como una señal de stop."],
+["Prefijos y sufijos",[P("octó","ocho",'l'),P("podo","pie",'g')],"ocho pies","Animal de ocho brazos, como el pulpo."],
+["Prefijos y sufijos",[P("decá","diez",'g'),P("podo","pie",'g')],"diez pies","Crustáceo de diez patas, como el cangrejo o la gamba."],
+["Prefijos y sufijos",[P("decá","diez",'g'),P("logo","palabra, estudio",'g')],"diez palabras","Conjunto de diez normas o consejos."],
+["Prefijos y sufijos",[P("polí","muchos",'g'),P("gono","ángulo",'g')],"muchos ángulos","Figura plana cerrada formada por varios lados rectos."],
+["Prefijos y sufijos",[P("poli","muchos",'g'),P("edro","cara, base",'g')],"muchas caras","Cuerpo geométrico limitado por caras planas."],
+["Prefijos y sufijos",[P("poli","muchos",'g'),P("sacárido","azúcar",'g')],"muchos azúcares","Molécula formada por muchos azúcares, como el almidón."],
+["Prefijos y sufijos",[P("polí","muchos",'g'),P("mero","parte",'g')],"muchas partes","Molécula grande formada por la unión de muchas moléculas pequeñas."],
+["Prefijos y sufijos",[P("poli","muchos",'g'),P("gamia","unión, boda",'g')],"muchos matrimonios","Costumbre de tener varias parejas a la vez."],
+["Prefijos y sufijos",[P("hemi","mitad",'g'),P("sferio","esfera, bola",'g')],"mitad de esfera","Cada una de las dos mitades de la Tierra o del cerebro."],
+["Prefijos y sufijos",[P("hemi","mitad",'g'),P("ciclo","círculo, rueda",'g')],"mitad de círculo","Espacio en forma de semicírculo, como el del Congreso."],
+["Prefijos y sufijos",[P("hemi","mitad",'g'),P("plejia","parálisis",'g')],"mitad de parálisis","Parálisis de una mitad del cuerpo."],
+["Prefijos y sufijos",[P("semi","medio, a medias",'l'),P("círculo","círculo, aro",'l')],"medio círculo","Cada una de las dos mitades de un círculo."],
+["Prefijos y sufijos",[P("semi","medio, a medias",'l'),P("árido","seco",'l')],"medio seco","Clima o lugar con pocas lluvias, pero no un desierto."],
+["Prefijos y sufijos",[P("uni","uno",'l'),P("forme","forma",'l')],"una sola forma","Que tiene siempre la misma forma o aspecto."],
+["Prefijos y sufijos",[P("uni","uno",'l'),P("lateral","lado",'l')],"un solo lado","Que se hace o se ve desde un solo lado."],
+["Prefijos y sufijos",[P("pluri","varios, más de uno",'l'),P("lingüe","lengua",'l')],"varias lenguas","Que habla o usa varias lenguas."],
+["Prefijos y sufijos",[P("multi","muchos",'l'),P("celular","celdilla, célula",'l')],"muchas células","Ser vivo formado por muchas células."],
+["Prefijos y sufijos",[P("multi","muchos",'l'),P("color","color",'l')],"muchos colores","Que tiene muchos colores."],
+["Prefijos y sufijos",[P("multi","muchos",'l'),P("forme","forma",'l')],"muchas formas","Que puede tener muchas formas distintas."],
+["Prefijos y sufijos",[P("omní","todo",'l'),P("voro","que come",'l')],"que come de todo","Animal que se alimenta de plantas y de animales."],
+["Prefijos y sufijos",[P("omni","todo",'l'),P("potente","que puede",'l')],"que lo puede todo","Que tiene un poder sin límites."],
+["Prefijos y sufijos",[P("hiper","por encima, en exceso",'g'),P("tensión","estiramiento",'l')],"tensión por encima","Presión de la sangre más alta de lo normal."],
+["Prefijos y sufijos",[P("hiper","por encima, en exceso",'g'),P("termia","calor",'g')],"calor en exceso","Temperatura del cuerpo demasiado alta."],
+["Prefijos y sufijos",[P("hipo","por debajo, poco",'g'),P("tensión","estiramiento",'l')],"tensión por debajo","Presión de la sangre más baja de lo normal."],
+["Prefijos y sufijos",[P("hipo","por debajo, poco",'g'),P("dérmico","piel",'g')],"bajo la piel","Que está o se inyecta bajo la piel."],
+["Prefijos y sufijos",[P("hipo","por debajo, poco",'g'),P("termia","calor",'g')],"poco calor","Temperatura del cuerpo peligrosamente baja."],
+["Prefijos y sufijos",[P("isó","igual",'g'),P("topo","lugar",'g')],"mismo lugar","Átomos del mismo elemento con distinto número de neutrones, que ocupan el mismo lugar en la tabla periódica."],
+["Prefijos y sufijos",[P("iso","igual",'g'),P("tónico","tensión, tono",'g')],"misma tensión","Líquido con la misma concentración de sales que el cuerpo, como las bebidas de los deportistas."],
+["Prefijos y sufijos",[P("isó","igual",'g'),P("mero","parte",'g')],"mismas partes","Compuesto con los mismos átomos que otro, pero ordenados de otra forma."],
+["Prefijos y sufijos",[P("homo","igual, mismo",'g'),P("géneo","origen, que produce",'g')],"del mismo género","Que está formado por elementos iguales o muy parecidos."],
+["Prefijos y sufijos",[P("homó","igual, mismo",'g'),P("fono","sonido, voz",'g')],"mismo sonido","Palabra que suena igual que otra pero se escribe distinto, como «hola» y «ola»."],
+["Prefijos y sufijos",[P("hetero","otro, distinto",'g'),P("géneo","origen, que produce",'g')],"de género distinto","Formado por elementos distintos."],
+["Prefijos y sufijos",[P("auto","uno mismo, por sí mismo",'g'),P("inmune","libre, exento",'l')],"inmune a sí mismo","Enfermedad en la que las defensas atacan al propio cuerpo."],
+["Prefijos y sufijos",[P("auto","uno mismo, por sí mismo",'g'),P("móvil","que se mueve",'l')],"que se mueve por sí mismo","Vehículo con motor propio."],
+["Prefijos y sufijos",[P("auto","uno mismo, por sí mismo",'g'),P("nomía","ley, regla",'g')],"ley propia","Capacidad de decidir y actuar por uno mismo."],
+["Prefijos y sufijos",[P("endo","dentro",'g'),P("esqueleto","seco, desecado",'g')],"esqueleto de dentro","Esqueleto interno, como el de los vertebrados."],
+["Prefijos y sufijos",[P("endo","dentro",'g'),P("dermo","piel",'g')],"piel de dentro","Capa más interna de las que forman el embrión."],
+["Prefijos y sufijos",[P("endo","dentro",'g'),P("parásito","que come a la mesa de otro",'g')],"parásito de dentro","Parásito que vive dentro del cuerpo de otro ser vivo, como la tenia."],
+["Prefijos y sufijos",[P("exo","fuera",'g'),P("esqueleto","seco, desecado",'g')],"esqueleto de fuera","Esqueleto externo, como el caparazón de los insectos."],
+["Prefijos y sufijos",[P("exo","fuera",'g'),P("térmico","calor",'g')],"calor hacia fuera","Que desprende calor, como una reacción de combustión."],
+["Prefijos y sufijos",[P("ecto","por fuera",'g'),P("dermo","piel",'g')],"piel de fuera","Capa más externa de las que forman el embrión."],
+["Prefijos y sufijos",[P("ecto","por fuera",'g'),P("parásito","que come a la mesa de otro",'g')],"parásito de fuera","Parásito que vive fuera del cuerpo de otro, como la pulga."],
+["Prefijos y sufijos",[P("ecto","por fuera",'g'),P("termo","calor",'g')],"calor de fuera","Animal que depende del calor del ambiente para regular su temperatura."],
+["Prefijos y sufijos",[P("meso","medio",'g'),P("dermo","piel",'g')],"piel intermedia","Capa intermedia de las que forman el embrión."],
+["Prefijos y sufijos",[P("mesó","medio",'g'),P("filo","hoja",'g')],"hoja del medio","Tejido interno de la hoja, entre la epidermis de arriba y la de abajo."],
+["Prefijos y sufijos",[P("peri","alrededor",'g'),P("cardio","corazón",'g')],"alrededor del corazón","Membrana que envuelve el corazón."],
+["Prefijos y sufijos",[P("perí","alrededor",'g'),P("metro","medida",'g')],"medida alrededor","Longitud del borde de una figura."],
+["Prefijos y sufijos",[P("epi","sobre, encima",'g'),P("dermis","piel",'g')],"encima de la piel","Capa más externa de la piel."],
+["Prefijos y sufijos",[P("epi","sobre, encima",'g'),P("centro","centro, punta del compás",'g')],"sobre el centro","Punto de la superficie justo encima de donde empieza un terremoto."],
+["Prefijos y sufijos",[P("epí","sobre, encima",'g'),P("fito","planta",'g')],"planta que crece encima","Planta que vive sobre otra sin quitarle alimento, como algunas orquídeas."],
+["Prefijos y sufijos",[P("sub","debajo",'l'),P("cutáneo","piel",'l')],"bajo la piel","Que está justo debajo de la piel."],
+["Prefijos y sufijos",[P("sub","debajo",'l'),P("marino","mar",'l')],"bajo el mar","Que está o se mueve bajo el mar."],
+["Prefijos y sufijos",[P("sub","debajo",'l'),P("suelo","suelo, tierra",'l')],"bajo el suelo","Capa del terreno que está debajo de la superficie."],
+["Prefijos y sufijos",[P("inter","entre",'l'),P("celular","celdilla, célula",'l')],"entre las células","Que está o se produce entre las células."],
+["Prefijos y sufijos",[P("inter","entre",'l'),P("específico","de una especie, de una clase",'l')],"entre especies","Relación entre individuos de especies distintas."],
+["Prefijos y sufijos",[P("intra","dentro de",'l'),P("celular","celdilla, célula",'l')],"dentro de la célula","Que ocurre o está dentro de la célula."],
+["Prefijos y sufijos",[P("intra","dentro de",'l'),P("venoso","vena",'l')],"dentro de la vena","Que se pone directamente en una vena."],
+["Prefijos y sufijos",[P("extra","fuera de",'l'),P("celular","celdilla, célula",'l')],"fuera de la célula","Que está o se produce fuera de la célula."],
+["Prefijos y sufijos",[P("extra","fuera de",'l'),P("terrestre","de la tierra",'l')],"fuera de la Tierra","Que viene de fuera de nuestro planeta."],
+["Prefijos y sufijos",[P("pre","antes",'l'),P("historia","investigación, relato",'g')],"antes de la historia","Época anterior a la escritura."],
+["Prefijos y sufijos",[P("pre","antes",'l'),P("natal","nacer, nacimiento",'l')],"antes del nacimiento","Que ocurre antes de nacer."],
+["Prefijos y sufijos",[P("post","después",'l'),P("natal","nacer, nacimiento",'l')],"después del nacimiento","Que ocurre después de nacer."],
+["Prefijos y sufijos",[P("post","después",'l'),P("operatorio","trabajo, obra",'l')],"después de la operación","Período de recuperación tras una operación."],
+["Prefijos y sufijos",[P("anti","contra",'g'),P("biótico","vida",'g')],"contra la vida","Medicamento que mata o frena a las bacterias."],
+["Prefijos y sufijos",[P("anti","contra",'g'),P("séptico","que pudre",'g')],"contra lo que pudre","Sustancia que evita las infecciones al limpiar una herida."],
+["Prefijos y sufijos",[P("anti","contra",'g'),P("cuerpo","cuerpo",'l')],"contra el cuerpo extraño","Proteína que fabrica el cuerpo para defenderse de gérmenes."],
+["Prefijos y sufijos",[P("pro","antes, delante",'g'),P("fase","aparición, etapa",'g')],"fase de antes","Primera fase de la división de una célula."],
+["Prefijos y sufijos",[P("pró","antes, delante",'g'),P("logo","palabra, estudio",'g')],"palabra de antes","Texto que va antes de una obra."],
+["Prefijos y sufijos",[P("eu","bueno, verdadero",'g'),P("fonía","sonido, voz",'g')],"buen sonido","Sonido agradable de las palabras al pronunciarlas."],
+["Prefijos y sufijos",[P("eu","bueno, verdadero",'g'),P("trofización","alimento, nutrición",'g')],"buena alimentación","Exceso de nutrientes en el agua que llena de algas un lago o un río."],
+["Prefijos y sufijos",[P("dis","mal, con dificultad",'g'),P("lexia","palabra, lectura",'g')],"dificultad con las palabras","Dificultad para leer y escribir."],
+["Prefijos y sufijos",[P("dis","mal, con dificultad",'g'),P("nea","respiración",'g')],"dificultad para respirar","Sensación de falta de aire."],
+["Prefijos y sufijos",[P("dis","mal, con dificultad",'g'),P("fonía","sonido, voz",'g')],"mala voz","Alteración de la voz, como la ronquera."],
+["Prefijos y sufijos",[P("ana","hacia arriba, de nuevo",'g'),P("bolismo","lanzar, cambio",'g')],"lanzar hacia arriba","Parte del metabolismo en la que se construyen moléculas grandes."],
+["Prefijos y sufijos",[P("ana","hacia arriba, de nuevo",'g'),P("fase","aparición, etapa",'g')],"fase hacia arriba","Fase de la división celular en la que los cromosomas se separan hacia los polos."],
+["Prefijos y sufijos",[P("cata","hacia abajo",'g'),P("bolismo","lanzar, cambio",'g')],"lanzar hacia abajo","Parte del metabolismo en la que se rompen moléculas grandes para obtener energía."],
+["Prefijos y sufijos",[P("meta","más allá, después",'g'),P("fase","aparición, etapa",'g')],"fase intermedia","Fase de la división celular en la que los cromosomas se alinean en el centro."],
+["Prefijos y sufijos",[P("meta","más allá, después",'g'),P("bolismo","lanzar, cambio",'g')],"cambio más allá","Conjunto de reacciones químicas que ocurren en el cuerpo para vivir."],
+["Prefijos y sufijos",[P("sim","junto, con",'g'),P("biosis","vida",'g')],"vida juntos","Relación de ayuda entre dos seres vivos de distinta especie."],
+["Prefijos y sufijos",[P("sin","junto, con",'g'),P("apsis","unión, contacto",'g')],"unión con","Punto de contacto por el que se comunican dos neuronas."],
+["Prefijos y sufijos",[P("sín","junto, con",'g'),P("tesis","colocación, puesta",'g')],"colocación junta","Unión de partes para formar algo nuevo, como la síntesis de proteínas."],
+["Prefijos y sufijos",[P("macro","grande",'g'),P("molécula","masa pequeña",'l')],"molécula grande","Molécula de gran tamaño, como las proteínas."],
+["Prefijos y sufijos",[P("macro","grande",'g'),P("scópico","ver, observar",'g')],"que se ve en grande","Que se puede ver a simple vista."],
+["Prefijos y sufijos",[P("micro","pequeño",'g'),P("scopio","ver, observar",'g')],"ver lo pequeño","Aparato que agranda las cosas diminutas para poder verlas."],
+["Prefijos y sufijos",[P("micro","pequeño",'g'),P("bio","vida",'g')],"vida pequeña","Ser vivo tan pequeño que solo se ve con microscopio."],
+["Prefijos y sufijos",[P("micro","pequeño",'g'),P("organismo","herramienta, órgano",'g')],"organismo pequeño","Ser vivo microscópico, como una bacteria."],
+["Prefijos y sufijos",[P("micró","pequeño",'g'),P("fono","sonido, voz",'g')],"sonido pequeño","Aparato que recoge el sonido para grabarlo o amplificarlo."],
+["Prefijos y sufijos",[P("mega","enorme",'g'),P("lito","piedra",'g')],"piedra enorme","Gran piedra usada en construcciones muy antiguas, como los dólmenes."],
+["Prefijos y sufijos",[P("megá","enorme",'g'),P("fono","sonido, voz",'g')],"sonido enorme","Aparato con forma de cono que aumenta el volumen de la voz."],
+["Prefijos y sufijos",[P("equi","igual",'l'),P("látero","lado",'l')],"lados iguales","Triángulo con los tres lados iguales."],
+["Prefijos y sufijos",[P("equi","igual",'l'),P("distante","que está lejos",'l')],"igual de lejos","Que está a la misma distancia de dos puntos."],
+["Prefijos y sufijos",[P("neo","nuevo",'g'),P("lítico","piedra",'g')],"piedra nueva","Período de la prehistoria en el que aparecen la agricultura y la ganadería."],
+["Prefijos y sufijos",[P("neo","nuevo",'g'),P("nato","nacer, nacimiento",'l')],"recién nacido","Bebé de menos de un mes."],
+["Prefijos y sufijos",[P("paleo","antiguo",'g'),P("lítico","piedra",'g')],"piedra antigua","Primer período de la prehistoria, el más largo."],
+["Prefijos y sufijos",[P("pale","antiguo",'g'),P("ontología","ser, lo que existe",'g')],"estudio de los seres antiguos","Ciencia que estudia los fósiles."],
+["Prefijos y sufijos",[P("pseudo","falso",'g'),P("ciencia","saber, conocimiento",'l')],"ciencia falsa","Conjunto de ideas que parecen ciencia pero no lo son."],
+["Prefijos y sufijos",[P("proto","primero",'g'),P("tipo","marca, modelo",'g')],"primer modelo","Primer ejemplar de algo, que sirve de modelo."],
+["Prefijos y sufijos",[P("proto","primero",'g'),P("plasma","cosa moldeada, formada",'g')],"primera sustancia moldeable","Contenido vivo de la célula."],
+["Prefijos y sufijos",[P("leuco","blanco",'g'),P("cito","célula",'g')],"célula blanca","Glóbulo blanco de la sangre, que defiende al cuerpo."],
+["Prefijos y sufijos",[P("eritro","rojo",'g'),P("cito","célula",'g')],"célula roja","Glóbulo rojo de la sangre, que transporta el oxígeno."],
+["Prefijos y sufijos",[P("taqui","rápido",'g'),P("cardia","corazón",'g')],"corazón rápido","Latido del corazón más rápido de lo normal."],
+["Prefijos y sufijos",[P("bradi","lento",'g'),P("cardia","corazón",'g')],"corazón lento","Latido del corazón más lento de lo normal."],
+["Prefijos y sufijos",[P("tele","lejos",'g'),P("scopio","ver, observar",'g')],"ver de lejos","Aparato para ver objetos muy lejanos, como las estrellas."],
+["Prefijos y sufijos",[P("telé","lejos",'g'),P("fono","sonido, voz",'g')],"sonido de lejos","Aparato para hablar con alguien que está lejos."],
+["Prefijos y sufijos",[P("fungi","hongo",'l'),P("cida","que mata",'l')],"que mata hongos","Producto que elimina los hongos."],
+["Prefijos y sufijos",[P("carní","carne",'l'),P("voro","que come",'l')],"que come carne","Animal que se alimenta de otros animales."],
+["Prefijos y sufijos",[P("herbí","hierba",'l'),P("voro","que come",'l')],"que come hierba","Animal que se alimenta de plantas."],
+["Prefijos y sufijos",[P("herbi","hierba",'l'),P("cida","que mata",'l')],"que mata hierbas","Producto que elimina las malas hierbas."],
+["Prefijos y sufijos",[P("bio","vida",'g'),P("logía","palabra, estudio",'g')],"estudio de la vida","Ciencia que estudia los seres vivos."],
+["Prefijos y sufijos",[P("bio","vida",'g'),P("diversidad","variedad, diferencia",'l')],"vida diversa","Variedad de seres vivos que hay en un lugar."],
+["Prefijos y sufijos",[P("bio","vida",'g'),P("grafía","escribir, dibujar",'g')],"escritura de la vida","Relato de la vida de una persona."],
+["Prefijos y sufijos",[P("geo","Tierra",'g'),P("logía","palabra, estudio",'g')],"estudio de la Tierra","Ciencia que estudia las rocas y la historia de la Tierra."],
+["Prefijos y sufijos",[P("zoo","animal",'g'),P("logía","palabra, estudio",'g')],"estudio de los animales","Ciencia que estudia los animales."],
+["Prefijos y sufijos",[P("eco","casa, entorno",'g'),P("logía","palabra, estudio",'g')],"estudio de la casa","Ciencia que estudia cómo se relacionan los seres vivos con su entorno."],
+["Prefijos y sufijos",[P("cito","célula",'g'),P("logía","palabra, estudio",'g')],"estudio de las células","Ciencia que estudia las células."],
+["Prefijos y sufijos",[P("cardio","corazón",'g'),P("logía","palabra, estudio",'g')],"estudio del corazón","Rama de la medicina que trata el corazón."],
+["Prefijos y sufijos",[P("ornito","ave",'g'),P("logía","palabra, estudio",'g')],"estudio de las aves","Ciencia que estudia las aves."],
+["Prefijos y sufijos",[P("ictio","pez",'g'),P("logía","palabra, estudio",'g')],"estudio de los peces","Ciencia que estudia los peces."],
+["Prefijos y sufijos",[P("neuro","nervio",'g'),P("logía","palabra, estudio",'g')],"estudio de los nervios","Rama de la medicina que trata el sistema nervioso."],
+["Prefijos y sufijos",[P("geo","Tierra",'g'),P("grafía","escribir, dibujar",'g')],"descripción de la Tierra","Ciencia que describe y estudia la superficie de la Tierra."],
+["Prefijos y sufijos",[P("geo","Tierra",'g'),P("metría","medida",'g')],"medida de la Tierra","Parte de las matemáticas que estudia las figuras y sus medidas."],
+["Prefijos y sufijos",[P("foto","luz",'g'),P("grafía","escribir, dibujar",'g')],"escritura con luz","Imagen obtenida con una cámara gracias a la luz."],
+["Prefijos y sufijos",[P("foto","luz",'g'),P("tropismo","giro, dirección",'g')],"giro hacia la luz","Movimiento de una planta hacia la luz."],
+["Prefijos y sufijos",[P("zoo","animal",'g'),P("lógico","palabra, estudio",'g')],"relativo a los animales","Parque donde se muestran animales vivos."],
+["Prefijos y sufijos",[P("fito","planta",'g'),P("plancton","errante, a la deriva",'g')],"planta que flota a la deriva","Conjunto de algas microscópicas que flotan en el agua."],
+["Prefijos y sufijos",[P("cito","célula",'g'),P("plasma","cosa moldeada, formada",'g')],"sustancia de la célula","Interior de la célula, entre la membrana y el núcleo."],
+["Prefijos y sufijos",[P("hemo","sangre",'g'),P("globina","bola",'l')],"bola de sangre","Proteína de los glóbulos rojos que transporta el oxígeno."],
+["Prefijos y sufijos",[P("hemo","sangre",'g'),P("rragia","que brota",'g')],"sangre que brota","Salida de sangre de los vasos."],
+["Prefijos y sufijos",[P("neur","nervio",'g'),P("algia","dolor",'g')],"dolor del nervio","Dolor intenso a lo largo de un nervio."],
+["Prefijos y sufijos",[P("osteo","hueso",'g'),P("porosis","paso, agujero",'g')],"huesos con agujeros","Enfermedad en la que los huesos se vuelven frágiles."],
+["Prefijos y sufijos",[P("dermat","piel",'g'),P("itis","inflamación",'g')],"inflamación de la piel","Irritación o inflamación de la piel."],
+["Prefijos y sufijos",[P("dermato","piel",'g'),P("logía","palabra, estudio",'g')],"estudio de la piel","Rama de la medicina que trata la piel."],
+["Prefijos y sufijos",[P("gastr","estómago, vientre",'g'),P("itis","inflamación",'g')],"inflamación del estómago","Inflamación de la mucosa del estómago."],
+["Prefijos y sufijos",[P("hidro","agua",'g'),P("cefalia","cabeza",'g')],"agua en la cabeza","Acumulación de líquido dentro del cráneo."],
+["Prefijos y sufijos",[P("en","dentro",'g'),P("céfalo","cabeza",'g')],"dentro de la cabeza","Conjunto del cerebro, el cerebelo y el tronco encefálico."],
+["Prefijos y sufijos",[P("nefr","riñón",'g'),P("itis","inflamación",'g')],"inflamación del riñón","Inflamación de los riñones."],
+["Prefijos y sufijos",[P("neumon","pulmón",'g'),P("ía","cualidad, estado",'g')],"enfermedad del pulmón","Infección de los pulmones."],
+["Prefijos y sufijos",[P("neumo","pulmón",'g'),P("logía","palabra, estudio",'g')],"estudio del pulmón","Rama de la medicina que trata los pulmones."],
+["Prefijos y sufijos",[P("hepat","hígado",'g'),P("itis","inflamación",'g')],"inflamación del hígado","Inflamación del hígado."],
+["Prefijos y sufijos",[P("rino","nariz",'g'),P("ceronte","cuerno",'g')],"nariz con cuerno","Mamífero grande con uno o dos cuernos sobre la nariz."],
+["Prefijos y sufijos",[P("rin","nariz",'g'),P("itis","inflamación",'g')],"inflamación de la nariz","Inflamación de la mucosa de la nariz, como en un resfriado."],
+["Prefijos y sufijos",[P("odonto","diente",'g'),P("logía","palabra, estudio",'g')],"estudio de los dientes","Rama de la medicina que trata los dientes."],
+["Prefijos y sufijos",[P("oftalmo","ojo",'g'),P("logía","palabra, estudio",'g')],"estudio de los ojos","Rama de la medicina que trata los ojos."],
+["Prefijos y sufijos",[P("artr","articulación",'g'),P("itis","inflamación",'g')],"inflamación de las articulaciones","Inflamación dolorosa de las articulaciones."],
+["Prefijos y sufijos",[P("bronqu","tráquea, tubo del aire",'g'),P("itis","inflamación",'g')],"inflamación de los bronquios","Inflamación de los conductos que llevan el aire a los pulmones."],
+["Prefijos y sufijos",[P("termó","calor",'g'),P("metro","medida",'g')],"medida del calor","Aparato para medir la temperatura."],
+["Prefijos y sufijos",[P("cronó","tiempo",'g'),P("metro","medida",'g')],"medida del tiempo","Reloj que mide el tiempo con precisión."],
+["Prefijos y sufijos",[P("crono","tiempo",'g'),P("logía","palabra, estudio",'g')],"estudio del tiempo","Orden en el que ocurren los hechos a lo largo del tiempo."],
+["Prefijos y sufijos",[P("hidró","agua",'g'),P("geno","origen, que produce",'g')],"que produce agua","Gas más ligero que existe; unido al oxígeno forma el agua."],
+["Prefijos y sufijos",[P("hidro","agua",'g'),P("fobia","miedo, rechazo",'g')],"miedo al agua","Rechazo o miedo al agua."],
+["Prefijos y sufijos",[P("pató","enfermedad, sufrimiento",'g'),P("geno","origen, que produce",'g')],"que produce enfermedad","Microbio capaz de causar una enfermedad."],
+["Prefijos y sufijos",[P("oxí","ácido, agudo",'g'),P("geno","origen, que produce",'g')],"que produce ácido","Gas del aire que necesitamos para respirar."],
+["Prefijos y sufijos",[P("pato","enfermedad, sufrimiento",'g'),P("logía","palabra, estudio",'g')],"estudio de la enfermedad","Estudio de las enfermedades y de sus causas."],
+["Prefijos y sufijos",[P("cardio","corazón",'g'),P("patía","enfermedad, sufrimiento",'g')],"enfermedad del corazón","Enfermedad del corazón."],
+["Prefijos y sufijos",[P("xeno","extranjero, extraño",'g'),P("fobia","miedo, rechazo",'g')],"miedo al extranjero","Rechazo hacia las personas de otros países."],
+["Prefijos y sufijos",[P("aracno","araña",'g'),P("fobia","miedo, rechazo",'g')],"miedo a las arañas","Miedo intenso a las arañas."],
+["Prefijos y sufijos",[P("cloro","verde",'g'),P("fila","hoja",'g')],"hoja verde","Pigmento verde de las plantas que capta la luz del Sol."],
+["Prefijos y sufijos",[P("insecti","insecto",'l'),P("cida","que mata",'l')],"que mata insectos","Producto que elimina insectos."],
+["Prefijos y sufijos",[P("fago","comer",'g'),P("cito","célula",'g')],"célula que come","Célula de defensa que se come a los gérmenes."],
+["Prefijos y sufijos",[P("ictió","pez",'g'),P("fago","comer",'g')],"que come peces","Animal que se alimenta de peces, como la foca."],
+["Prefijos y sufijos",[P("ornito","ave",'g'),P("rrinco","nariz, hocico",'g')],"nariz de ave","Mamífero australiano que tiene un pico como el de un pato."],
+["Prefijos y sufijos",[P("cromo","color",'g'),P("soma","cuerpo",'g')],"cuerpo de color","Estructura del núcleo que contiene los genes."],
+["Prefijos y sufijos",[P("somá","cuerpo",'g'),P("tico","relativo a",'g')],"relativo al cuerpo","Relativo al cuerpo, a diferencia de las células sexuales."],
+["Prefijos y sufijos",[P("lito","piedra",'g'),P("sfera","esfera, bola",'g')],"esfera de piedra","Capa rígida y externa de la Tierra, formada por la corteza y parte del manto."],
+["Prefijos y sufijos",[P("helicó","espiral",'g'),P("ptero","ala",'g')],"ala en espiral","Aeronave que vuela con una hélice sobre el techo."],
+["Prefijos y sufijos",[P("ptero","ala",'g'),P("dáctilo","dedo",'g')],"dedo con ala","Reptil volador prehistórico con un dedo alargado que sostenía el ala."],
+["Prefijos y sufijos",[P("mito","hilo",'g'),P("sis","acción, proceso",'g')],"hilo","División de una célula que da lugar a dos células iguales."],
+["Prefijos y sufijos",[P("meio","disminuir",'g'),P("sis","acción, proceso",'g')],"disminución","División de una célula que da lugar a células con la mitad de cromosomas."],
+["Prefijos y sufijos",[P("ana","hacia arriba, de nuevo",'g'),P("tomía","cortar",'g')],"corte hacia arriba","Ciencia que estudia cómo es el cuerpo por dentro."],
+["Prefijos y sufijos",[P("mi","músculo",'g'),P("algia","dolor",'g')],"dolor de músculo","Dolor muscular."],
+["Prefijos y sufijos",[P("astro","estrella",'g'),P("nomía","ley, regla",'g')],"ley de los astros","Ciencia que estudia los astros y el universo."],
+["Prefijos y sufijos",[P("eco","casa, entorno",'g'),P("nomía","ley, regla",'g')],"ley de la casa","Ciencia que estudia cómo se producen y reparten los bienes."],
+["Prefijos y sufijos",[P("astro","estrella",'g'),P("nauta","navegante",'g')],"navegante de las estrellas","Persona que viaja al espacio."],
+["Prefijos y sufijos",[P("aero","aire",'g'),P("puerto","puerta, paso",'l')],"puerta del aire","Lugar donde despegan y aterrizan los aviones."],
+["Prefijos y sufijos",[P("aero","aire",'g'),P("bio","vida",'g')],"que vive con aire","Ser vivo que necesita oxígeno para vivir."],
+["Prefijos y sufijos",[P("helio","Sol",'g'),P("centrismo","centro, punta del compás",'g')],"Sol en el centro","Idea de que la Tierra gira alrededor del Sol."],
+["Prefijos y sufijos",[P("acuá","agua",'l'),P("tico","relativo a",'g')],"relativo al agua","Que vive o se hace en el agua."],
+["Prefijos y sufijos",[P("acuí","agua",'l'),P("fero","llevar",'l')],"que lleva agua","Capa de roca que guarda agua subterránea."],
+["Prefijos y sufijos",[P("oví","huevo",'l'),P("paro","que pare",'l')],"que pone huevos","Animal que nace de un huevo puesto fuera de la madre."],
+["Prefijos y sufijos",[P("viví","vivo",'l'),P("paro","que pare",'l')],"que pare vivos","Animal que nace ya formado del cuerpo de la madre."],
+["Física",[P("termo","calor",'g'),P("dinámica","fuerza, movimiento",'g')],"fuerza del calor","Parte de la física que estudia el calor y cómo se transforma en energía."],
+["Física",[P("aero","aire",'g'),P("dinámica","fuerza, movimiento",'g')],"fuerza del aire","Estudio del movimiento del aire alrededor de los cuerpos, como un avión o un coche."],
+["Física",[P("baró","peso, presión",'g'),P("metro","medida",'g')],"medida de la presión","Aparato que mide la presión del aire."],
+["Física",[P("anemó","viento",'g'),P("metro","medida",'g')],"medida del viento","Aparato que mide la velocidad del viento."],
+["Física",[P("higró","húmedo",'g'),P("metro","medida",'g')],"medida de la humedad","Aparato que mide la humedad del aire."],
+["Física",[P("peri","alrededor",'g'),P("scopio","ver, observar",'g')],"ver alrededor","Tubo con espejos para ver por encima de un obstáculo, como en un submarino."],
+["Física",[P("electró","ámbar, electricidad",'g'),P("lisis","disolución, ruptura",'g')],"ruptura por electricidad","Descomposición de una sustancia al pasar por ella una corriente eléctrica."],
+["Física",[P("ultra","más allá",'l'),P("sonido","sonido",'l')],"sonido más allá","Sonido tan agudo que el oído humano no lo oye."],
+["Física",[P("ultra","más allá",'l'),P("violeta","violeta",'l')],"más allá del violeta","Luz invisible que broncea la piel y puede dañarla."],
+["Física",[P("iso","igual",'g'),P("bara","peso, presión",'g')],"igual presión","Línea de un mapa del tiempo que une puntos con la misma presión."],
+["Física",[P("iso","igual",'g'),P("terma","calor",'g')],"igual calor","Línea de un mapa que une puntos con la misma temperatura."],
+["Física",[P("micro","pequeño",'g'),P("ondas","onda",'l')],"ondas pequeñas","Ondas con las que se calientan los alimentos en el horno del mismo nombre."],
+["Física",[P("magneto","imán, piedra de Magnesia",'g'),P("sfera","esfera, bola",'g')],"esfera del imán","Región alrededor de la Tierra dominada por su campo magnético."],
+["Física",[P("iono","que va, que viaja",'g'),P("sfera","esfera, bola",'g')],"esfera de lo que viaja","Capa de la atmósfera con partículas cargadas eléctricamente."],
+["Física",[P("helio","Sol",'g'),P("sfera","esfera, bola",'g')],"esfera del Sol","Región del espacio dominada por el viento solar."],
+["Química",[P("hidr","agua",'g'),P("óxido","ácido, agudo",'g')],"agua y ácido","Compuesto formado por un metal y el grupo oxígeno-hidrógeno, como el hidróxido de sodio."],
+["Química",[P("per","a través, en exceso",'l'),P("óxido","ácido, agudo",'g')],"exceso de ácido","Compuesto con más oxígeno de lo habitual, como el agua oxigenada."],
+["Química",[P("aná","hacia arriba, de nuevo",'g'),P("lisis","disolución, ruptura",'g')],"ruptura hacia arriba","Descomposición de algo en sus partes para estudiarlas."],
+["Química",[P("hidró","agua",'g'),P("lisis","disolución, ruptura",'g')],"ruptura por agua","Rotura de una sustancia mediante agua."],
+["Química",[P("catá","hacia abajo",'g'),P("lisis","disolución, ruptura",'g')],"ruptura hacia abajo","Aceleración de una reacción química gracias a una sustancia que no se gasta."],
+["Química",[P("haló","sal",'g'),P("geno","origen, que produce",'g')],"que produce sal","Elemento como el cloro o el yodo, que forma sales al combinarse con metales."],
+["Química",[P("hidro","agua",'g'),P("carburo","carbón",'l')],"agua y carbón","Compuesto formado solo por hidrógeno y carbono, como el petróleo."],
+["Química",[P("carbo","carbón",'l'),P("hidrato","agua",'g')],"carbón y agua","Nutriente como el azúcar o el almidón, que da energía."],
+["Química",[P("an","sin, falta de",'g'),P("hidro","agua",'g')],"sin agua","Sustancia que no tiene agua."],
+["Química",[P("aló","otro, distinto",'g'),P("tropo","giro, dirección",'g')],"de otro modo","Forma distinta en que se presenta un mismo elemento, como el diamante y el grafito."],
+["Química",[P("hidró","agua",'g'),P("fobo","miedo, rechazo",'g')],"que teme al agua","Sustancia que rechaza el agua, como el aceite."],
+["Química",[P("electr","ámbar, electricidad",'g'),P("odo","camino",'g')],"camino de la electricidad","Pieza por la que entra o sale la corriente en una pila o una cuba."],
+["Química",[P("di","dos",'g'),P("atómico","cortar",'g')],"dos indivisibles","Molécula formada por dos átomos, como el oxígeno que respiramos."],
+["Química",[P("mono","uno, solo",'g'),P("atómico","cortar",'g')],"un solo indivisible","Formado por un solo átomo, como los gases nobles."],
+["Química",[P("endo","dentro",'g'),P("térmico","calor",'g')],"calor hacia dentro","Que absorbe calor, como una reacción que enfría."],
+["Química",[P("termo","calor",'g'),P("plástico","cosa moldeada, formada",'g')],"moldeable con calor","Material que se puede moldear al calentarlo."],
+["Matemáticas",[P("trigono","triángulo",'g'),P("metría","medida",'g')],"medida de triángulos","Parte de las matemáticas que estudia los triángulos y sus ángulos."],
+["Matemáticas",[P("isó","igual",'g'),P("sceles","pierna",'g')],"piernas iguales","Triángulo con dos lados iguales."],
+["Matemáticas",[P("paralelo","uno junto al otro",'g'),P("gramo","trazo, escrito",'g')],"líneas una junto a otra","Cuadrilátero con los lados opuestos paralelos."],
+["Matemáticas",[P("dia","a través de",'g'),P("grama","trazo, escrito",'g')],"trazo a través","Dibujo que muestra las partes de algo o cómo se relacionan."],
+["Matemáticas",[P("pro","antes, delante",'g'),P("grama","trazo, escrito",'g')],"escrito de antes","Lista ordenada de instrucciones o de actividades."],
+["Matemáticas",[P("tele","lejos",'g'),P("grama","trazo, escrito",'g')],"escrito a distancia","Mensaje enviado a distancia por medio de señales."],
+["Matemáticas",[P("rect","derecho",'l'),P("ángulo","esquina, ángulo",'l')],"ángulo derecho","Figura de cuatro lados con cuatro ángulos rectos."],
+["Matemáticas",[P("diá","a través de",'g'),P("metro","medida",'g')],"medida a través","Línea que cruza un círculo por su centro."],
+["Matemáticas",[P("hipo","por debajo, poco",'g'),P("tenusa","que se tensa, que se extiende",'g')],"que se tensa por debajo","Lado más largo de un triángulo rectángulo."],
+["Matemáticas",[P("iso","igual",'g'),P("métrico","medida",'g')],"de igual medida","Que conserva las mismas medidas."],
+["Matemáticas",[P("log","palabra, estudio",'g'),P("aritmo","número",'g')],"razón de números","Número al que hay que elevar una base para obtener otro número."],
+["Matemáticas",[P("centí","cien, centésima parte",'l'),P("metro","medida",'g')],"centésima parte del metro","Unidad de longitud: una centésima de metro."],
+["Matemáticas",[P("kiló","mil",'g'),P("metro","medida",'g')],"mil metros","Unidad de longitud que equivale a mil metros."],
+["Matemáticas",[P("milí","mil, milésima parte",'l'),P("metro","medida",'g')],"milésima parte del metro","Unidad de longitud: una milésima de metro."],
+["Matemáticas",[P("decí","diez, décima parte",'l'),P("metro","medida",'g')],"décima parte del metro","Unidad de longitud: una décima de metro."],
+["Matemáticas",[P("nanó","enano, muy pequeño",'g'),P("metro","medida",'g')],"metro enano","Unidad de longitud: una milmillonésima de metro."],
+["Matemáticas",[P("bi","dos",'l'),P("sectriz","que corta",'l')],"que corta en dos","Línea que divide un ángulo en dos partes iguales."],
+["Matemáticas",[P("equi","igual",'l'),P("valente","que vale",'l')],"que vale igual","Que tiene el mismo valor que otra cosa."],
+["Matemáticas",[P("in","no, sin",'l'),P("finito","con límite",'l')],"sin límite","Que no tiene fin ni límite."],
+["Matemáticas",[P("trans","a través, al otro lado",'l'),P("versal","que gira, que se vuelve",'l')],"que cruza de lado a lado","Línea que corta a otras líneas."],
+["Geografía",[P("meso","medio",'g'),P("potamia","río",'g')],"entre ríos","Región entre el Tigris y el Éufrates, donde nacieron las primeras ciudades."],
+["Geografía",[P("pen","casi",'l'),P("ínsula","isla",'l')],"casi una isla","Tierra rodeada de agua por todas partes menos por una."],
+["Geografía",[P("archi","principal, jefe",'g'),P("piélago","mar, alta mar",'g')],"mar principal","Grupo de islas cercanas, como las Canarias."],
+["Geografía",[P("ant","contra",'g'),P("ártida","del Norte, de la Osa",'g')],"opuesta al Norte","Continente helado del polo sur, opuesto al Ártico."],
+["Geografía",[P("topo","lugar",'g'),P("grafía","escribir, dibujar",'g')],"descripción del lugar","Representación del relieve de un terreno."],
+["Geografía",[P("topo","lugar",'g'),P("nimia","nombre",'g')],"nombres de lugares","Estudio de los nombres de los lugares."],
+["Geografía",[P("carto","papel, mapa",'g'),P("grafía","escribir, dibujar",'g')],"dibujo de mapas","Técnica de hacer mapas."],
+["Geografía",[P("demo","pueblo",'g'),P("grafía","escribir, dibujar",'g')],"descripción del pueblo","Estudio de la población: cuántos somos, dónde vivimos…"],
+["Geografía",[P("demo","pueblo",'g'),P("cracia","poder, gobierno",'g')],"poder del pueblo","Forma de gobierno en la que manda el pueblo."],
+["Geografía",[P("hidro","agua",'g'),P("grafía","escribir, dibujar",'g')],"descripción del agua","Estudio de los mares, ríos y lagos."],
+["Geografía",[P("oceano","océano, río que rodea el mundo",'g'),P("grafía","escribir, dibujar",'g')],"descripción del océano","Ciencia que estudia los océanos."],
+["Geografía",[P("meteoro","cosa elevada en el cielo",'g'),P("logía","palabra, estudio",'g')],"estudio de lo que hay en el cielo","Ciencia que estudia el tiempo y la atmósfera."],
+["Geografía",[P("anti","contra",'g'),P("ciclón","círculo, rueda",'g')],"contra el que gira","Zona de altas presiones que trae buen tiempo."],
+["Geografía",[P("sismo","sacudida, terremoto",'g'),P("logía","palabra, estudio",'g')],"estudio de los terremotos","Ciencia que estudia los terremotos."],
+["Geografía",[P("sismó","sacudida, terremoto",'g'),P("grafo","escribir, dibujar",'g')],"que escribe las sacudidas","Aparato que registra los terremotos."],
+["Geografía",[P("vulcano","Vulcano, dios del fuego",'l'),P("logía","palabra, estudio",'g')],"estudio de los volcanes","Ciencia que estudia los volcanes."]
+];
+const LANG={g:'griego',l:'latín',m:'griego y latín'};
+const CURSOS=['1º ESO','2º ESO','3º ESO','4º ESO','1º Bach.','2º Bach.'];
+const ALL=RAW.map(([guion,p,lit,uso,curso,ejemplo])=>{
+  const set=new Set(p.map(x=>x.l));
+  return {guion,p,lit,uso,curso:curso||0,ejemplo:!!ejemplo,palabra:p.map(x=>x.t).join(''),origen:set.size>1?'m':[...set][0]};
+});
+/* las marcadas como «ejemplo» solo salen en Prefijos y sufijos, no en el mazo, el diccionario ni las preguntas */
+const WORDS=ALL.filter(w=>!w.ejemplo);
+const ROOTS=[];{const seen=new Set();WORDS.forEach(w=>w.p.forEach(x=>{if(!seen.has(x.s)){seen.add(x.s);ROOTS.push(x)}}))}
+const GUIONES=[...new Set(WORDS.map(w=>w.guion))];
+const cap=s=>s;
+
+/* ---------- ajustes ---------- */
+const DEF={size:100,dys:false,esp:false,hc:false,tex:true,rm:false,tema:'auto'};
+let S={...DEF},guardado=false;
+try{const j=localStorage.getItem('scriptorium-ajustes');if(j){S={...DEF,...JSON.parse(j)};guardado=true}}catch(e){}
+if(!guardado&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)S.rm=true;
+const dark=window.matchMedia('(prefers-color-scheme: dark)');
+function efectivo(){
+  if(S.tema==='dia')return 'dia'; if(S.tema==='noche')return 'noche';
+  const t=root.dataset.theme; if(t==='dark')return 'noche'; if(t==='light')return 'dia';
+  return dark.matches?'noche':'dia';
+}
+function aplicar(){
+  root.style.fontSize=(17*S.size/100)+'px';
+  root.dataset.dys=S.dys?'on':'off'; root.dataset.esp=S.esp?'on':'off';
+  root.dataset.hc=S.hc?'on':'off'; root.dataset.tex=S.tex?'on':'off'; root.dataset.rm=S.rm?'on':'off';
+  root.dataset.eff=efectivo();
+  $('#rango').value=S.size; $('#tamVal').textContent=S.size+'%';
+  $$('.sw').forEach(b=>b.setAttribute('aria-checked',String(!!S[b.dataset.k])));
+  $$('[data-tema]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tema===S.tema)));
+  try{localStorage.setItem('scriptorium-ajustes',JSON.stringify(S))}catch(e){}
+}
+dark.addEventListener('change',aplicar);
+new MutationObserver(aplicar).observe(root,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- almacén: aquí se guarda lo del estudiante ----------
+   Hoy usa el navegador (localStorage). Al pasar a Apps Script, esta capa se
+   sustituye por llamadas a google.script.run (hoja de alumnado, por correo del cole);
+   el resto del juego solo habla con Store y no cambia. */
+const Store=(()=>{
+  const K='etymos-mazo';
+  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const leerK=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+  const leer=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return {}}};
+  const poner=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+  return {
+    hoy:()=>iso(new Date()),
+    manana:()=>{const d=new Date();d.setDate(d.getDate()+1);return iso(d)},
+    async cargar(){const o=leer();return {guardadas:o.guardadas||{},pospuestas:o.pospuestas||{},tam:o.tam===14?14:7,perfil:{curso:o.curso||null}}},
+    async guardar(id){const o=leer();o.guardadas=o.guardadas||{};o.guardadas[id]=this.hoy();if(o.pospuestas)delete o.pospuestas[id];poner(o)},
+    async posponer(id){const o=leer();o.pospuestas=o.pospuestas||{};o.pospuestas[id]=this.manana();poner(o)},
+    async enviar(o){const b=leerK('etymos-buzon',[]);b.push(Object.assign({fecha:new Date().toISOString()},o));try{localStorage.setItem('etymos-buzon',JSON.stringify(b))}catch(e){}},
+    enviadas(){return leerK('etymos-buzon',[])},
+    async ajustes(a){const o=Object.assign(leer(),a);poner(o)},
+    evento(){}
+  };
+})();
+
+/* ---------- mazo ---------- */
+const visible=w=>!M.curso||!w.curso||w.curso<=M.curso;
+const M={gua:{},pos:{},tam:7,curso:null,muro:[],sel:null,aviso:'',tAv:null,excl:new Set(),cam:null};
+const reduce=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function candidatas(){
+  const h=Store.hoy();
+  return WORDS.filter(w=>!M.gua[w.palabra]&&!(M.pos[w.palabra]&&M.pos[w.palabra]>h)&&visible(w)&&!M.muro.includes(w)&&!M.excl.has(w));
+}
+function rellena(){
+  M.muro=M.muro.filter(w=>!M.gua[w.palabra]&&visible(w));
+  while(M.muro.length>M.tam){const k=M.muro.length-1;if(M.muro[k]===M.sel)break;M.muro.pop()}
+  while(M.muro.length<M.tam){const c=candidatas();if(!c.length){if(M.excl.size){M.excl=new Set();continue}break}M.muro.push(c[Math.floor(Math.random()*c.length)])}
+}
+/* «cambiar»: eliges las fichas del mazo que quieres sustituir y se cambian por otras */
+function cambiar(){
+  if(!M.cam){M.cam=new Set();renderMazo();return}
+  if(M.cam.size){
+    M.excl=new Set(M.cam);M.muro=M.muro.filter(w=>!M.cam.has(w));M.cam=null;
+    renderMazo();M.excl=new Set();
+    const b=$('.ladrillo[data-i]');if(b)b.focus({preventScroll:true});
+  }else{M.cam=null;renderMazo()}
+}
+function avisa(t){
+  M.aviso=t;$('#mzLive').textContent=t;clearTimeout(M.tAv);
+  M.tAv=setTimeout(()=>{M.aviso='';const a=$('#mzAviso');if(a)a.textContent=''},3000);
+}
+function cajaHtml(){
+  const w=M.sel;
+  if(!w)return `<div class="card pergamino caja caja-vacia"><div class="raices" aria-hidden="true"><div class="raiz raiz-vacia"><span class="raiz-t">x</span><span class="raiz-s">x</span></div><span class="rz-barra"></span><div class="raiz raiz-vacia izq"><span class="raiz-t">x</span><span class="raiz-s">x</span></div></div></div>`;
+  return `<div class="card pergamino caja" id="cajaCard"><span class="mz-ind ok" id="indOk">me la guardo</span><span class="mz-ind no" id="indNo">no me suena</span>
+    
+    <h3 class="sr" id="cajaTit" tabindex="-1">${w.palabra}: ${w.p.map(x=>x.t).join(' y ')}</h3>
+    ${raicesHtml(w)}
+    <div class="expl"><p>Literalmente: ${w.lit}</p><p>Hoy: ${w.uso}</p></div>
+    <div class="acciones"><button class="btn" id="mzNo">no me suena</button><button class="btn prim" id="mzSi">me la guardo</button></div></div>`;
+}
+function renderMazo(){
+  rellena();
+  const el=$('#v-mazo'), vis=WORDS.filter(visible), tot=vis.length, g=vis.filter(w=>M.gua[w.palabra]).length;
+  const fin=!M.muro.length;
+  el.innerHTML=`<h2 class="titulo-sec" id="t-mazo">Aprende palabras</h2>
+  <div id="caja">${cajaHtml()}</div>
+  <p class="mz-aviso" id="mzAviso" aria-hidden="true">${M.aviso}</p>
+  <div class="muro">${M.muro.map((w,i)=>w===M.sel?`<span class="ladrillo hueco" aria-hidden="true"><span>${w.palabra}</span></span>`:`<button class="ladrillo" data-i="${i}"${M.cam?` aria-pressed="${M.cam.has(w)}"`:''}>${w.palabra}</button>`).join('')}${fin?'':(M.cam?`<button class="ladrillo mas" id="mzTodas">todas</button><button class="ladrillo mas" id="mzMas">${M.cam.size?'cambiar '+M.cam.size:'cancelar'}</button>`:'<button class="ladrillo mas" id="mzMas">cambiar</button>')}</div>
+  ${fin?`<p class="vacio card">${g===tot?'Has guardado todas las palabras.':'No quedan fichas por hoy. Las que dejaste para más tarde volverán mañana.'}</p>`:''}`;
+  $$('.ladrillo[data-i]',el).forEach(b=>b.onclick=()=>{if(M.cam){const w=M.muro[+b.dataset.i];M.cam.has(w)?M.cam.delete(w):M.cam.add(w);renderMazo();const n=$$('.ladrillo[data-i]')[+b.dataset.i];if(n)n.focus({preventScroll:true})}else elige(+b.dataset.i)});
+  const mas=$('#mzMas');if(mas)mas.onclick=cambiar;
+  const tod=$('#mzTodas');if(tod)tod.onclick=()=>{M.cam=new Set(M.muro.filter(w=>w!==M.sel));renderMazo()};
+  const si=$('#mzSi'),no=$('#mzNo');if(si){si.onclick=()=>resuelve(true);no.onclick=()=>resuelve(false);gestos()}
+}
+function elige(i){
+  M.cam=null;M.sel=M.muro[i];renderMazo();
+  const t=$('#cajaTit');if(t){$('#caja').scrollIntoView({block:'start',behavior:reduce()?'auto':'smooth'});t.focus({preventScroll:true})}
+}
+async function resuelve(guardar){
+  const w=M.sel;if(!w)return;M.cam=null;const id=w.palabra;
+  M.sel=null;M.muro=M.muro.filter(x=>x!==w);
+  if(guardar)M.gua[id]=Store.hoy();else M.pos[id]=Store.manana();
+  avisa(guardar?`Guardada en tu diccionario: ${id}`:`Volverá mañana: ${id}`);
+  renderMazo();const b=$('.ladrillo[data-i]');if(b)b.focus({preventScroll:true});
+  try{await (guardar?Store.guardar(id):Store.posponer(id))}catch(e){avisa('No se ha podido guardar. Inténtalo de nuevo.')}
+}
+function gestos(){
+  const c=$('#cajaCard');if(!c)return;let ini=null,ult=0;
+  c.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;ini={x:e.clientX,dx:0};c.style.transition='none';try{c.setPointerCapture(e.pointerId)}catch(_){}});
+  c.addEventListener('pointermove',e=>{if(!ini)return;ini.dx=e.clientX-ini.x;if(Math.abs(ini.dx)<8)return;c.style.transform=`translateX(${ini.dx}px) rotate(${ini.dx/40}deg)`;
+    $('#indOk').style.opacity=ini.dx>0?Math.min(1,ini.dx/90):0;$('#indNo').style.opacity=ini.dx<0?Math.min(1,-ini.dx/90):0});
+  const fin=()=>{if(!ini)return;const dx=ini.dx;ini=null;c.style.transition='';
+    if(dx>90)return resuelve(true);if(dx<-90)return resuelve(false);
+    c.style.transform='';$('#indOk').style.opacity=0;$('#indNo').style.opacity=0;
+    if(Math.abs(dx)<10){const t=Date.now();if(t-ult<350){ult=0;resuelve(true)}else ult=t}};
+  c.addEventListener('pointerup',fin);c.addEventListener('pointercancel',()=>{ini=null;c.style.transform=''});
+}
+
+/* aprendidas */
+let APR=new Set();
+try{APR=new Set(JSON.parse(localStorage.getItem('scriptorium-aprendidas')||'[]'))}catch(e){}
+function aprende(w){APR.add(w.palabra);try{localStorage.setItem('scriptorium-aprendidas',JSON.stringify([...APR]))}catch(e){}}
+
+/* ---------- piezas de interfaz ---------- */
+function seal(o){return `<span class="origen o-${o}">${LANG[o]}</span>`}
+const ICON={
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6"/></svg>',
+  no:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+function rootCard(x,w,lnk){
+  const k=lnk?kk(x.t):'',ok=k&&ELEM.has(k);
+  return `<div class="raiz${w.p[0]===x?' izq':''}${ok?' enl':''}"${ok?` role="button" tabindex="0" data-pz="${k}" aria-label="${clean(x.t)}: ver más palabras con esta pieza"`:''}><span class="raiz-t">${clean(x.t)}</span><span class="raiz-s"><span class="raiz-o" role="img" aria-label="${LANG[x.l]}">${x.l==='g'?'gr.':'lat.'}</span>${x.s.split(',')[0]}</span></div>`;
+}
+const raicesHtml=(w,peq,lnk)=>`<div class="raices${peq?' peq':''}">${w.p.map(x=>rootCard(x,w,lnk)).join('<span class="rz-barra" aria-hidden="true"></span>')}</div>`;
+const SEP='<span class="bar-sep">/</span>';
+const inline=w=>w.p.map(x=>x.t).join(SEP);
+const sig=w=>w.p.map(x=>x.s.split(',')[0]).join(SEP);
+
+/* ---------- enviar una palabra ---------- */
+function yaExiste(txt){
+  const n=norm(txt.trim());if(!n)return null;
+  const w=ALL.find(x=>norm(x.palabra)===n);if(w)return w.ejemplo?'ya aparece como ejemplo en Piezas.':'ya está entre las palabras de etymos.';
+  if(EJV.has(n))return 'ya aparece como ejemplo en Piezas.';
+  if(Store.enviadas().some(e=>norm(e.palabra)===n))return 'ya la has enviado y está pendiente de revisar.';
+  return null;
+}
+function abreEnviar(k){
+  const d=$('#dlgEnviar'),e=k?ELEM.get(k):null;
+  d.innerHTML=`<h2 id="t-env">${e?`Enviar un ejemplo de «${e.label}»`:'Enviar una palabra'}</h2>
+  <p class="sub">${e?`Una palabra que lleve «${e.label}» (${e.s}).`:'Una palabra de ciencias que te haya llamado la atención.'} Tu profe la revisará antes de añadirla.</p>
+  <form id="frmEnv" novalidate>
+    <label for="envPal">Palabra</label><input id="envPal" type="text" autocomplete="off" required>
+    <label for="envNota">¿Qué crees que significa? (si lo sabes)</label><textarea id="envNota"></textarea>
+    <p class="dlg-msg" id="envMsg" aria-live="polite"></p>
+    <div class="acciones"><button class="btn prim" type="submit">Enviar</button><button class="btn" type="button" id="envCerrar">Cerrar</button></div>
+  </form>`;
+  const msg=$('#envMsg'),pal=$('#envPal');
+  const mira=()=>{const m=yaExiste(pal.value);msg.className='dlg-msg'+(m?' mal':'');msg.textContent=m?`«${pal.value.trim()}» ${m}`:'';return m};
+  pal.oninput=mira;
+  $('#envCerrar').onclick=()=>d.close();
+  $('#frmEnv').onsubmit=async ev=>{
+    ev.preventDefault();const v=pal.value.trim();
+    if(!v){msg.className='dlg-msg mal';msg.textContent='Escribe la palabra.';pal.focus();return}
+    if(mira())return;
+    let r;
+    try{r=await Store.enviar({palabra:v,nota:$('#envNota').value.trim(),ejemploDe:k||''})}
+    catch(er){msg.className='dlg-msg mal';msg.textContent=(er&&er.message)||'No se ha podido enviar. Inténtalo de nuevo.';return}
+    if(r&&r.duplicada){msg.className='dlg-msg mal';msg.textContent=`«${v}» ${r.motivo}`;return}
+    msg.className='dlg-msg bien';msg.textContent=`Gracias. «${v}» queda enviada para que la revisen.`;
+    pal.value='';$('#envNota').value='';pal.focus();
+  };
+  d.showModal();pal.focus();
+}
+
+/* ---------- vistas ---------- */
+const VISTAS=['hoy','mazo','diccionario','raices','preguntas','corta'];
+let off=0;
+function hash(s){let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h}
+const ORDEN=[...WORDS].sort((a,b)=>hash(a.palabra)-hash(b.palabra));
+function palabraDelDia(){const d=new Date();const n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return ORDEN[(n+off)%ORDEN.length]}
+
+function renderHoy(){
+  const w=palabraDelDia();
+  const fecha=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+  $('#v-hoy').innerHTML=`
+  <div class="card pergamino">
+    <p class="etq">Palabra del día · <time>${fecha}</time></p>
+    <h2 class="sr">${w.palabra}: ${w.p.map(x=>x.t).join(' y ')}</h2>
+    ${raicesHtml(w)}
+    <div class="expl"><p>Literalmente: ${w.lit}</p><p>Hoy: ${w.uso}</p></div>
+    <div class="acciones">
+      <a class="btn prim" href="#preguntas">Practicar</a>
+      <a class="btn" href="#diccionario" id="verDic">Ver en el diccionario</a>
+      <button class="btn ghost" id="otra">Probar otra palabra (solo en la muestra)</button>
+    </div>
+  </div>
+  <div class="card progreso"><strong>Palabras aprendidas</strong><meter min="0" max="${WORDS.length}" value="${APR.size}" aria-label="Palabras aprendidas"></meter><span>${APR.size} de ${WORDS.length}</span></div>`;
+  $('#otra').onclick=()=>{off++;renderHoy();$('#otra').focus()};
+  $('#verDic').onclick=()=>{D.q=w.palabra;D.abrir=w.palabra;$('#q').value=w.palabra};
+}
+
+
+/* barra A–Z con deslizable (piezas y diccionario) */
+const ABC='abcdefghijklmnopqrstuvwxyz'.split('');
+const letraDe=t=>{const c=norm(String(t).replace(/[^\p{L}]/gu,'')).charAt(0);return ABC.includes(c)?c:''};
+const letraDelDia=con=>{const d=new Date(),k=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return con[k%con.length]};
+/* items: lista sin filtrar por letra; txt: texto del que sale la inicial; S.l: letra actual; ajusta: si la letra está vacía pasa a la siguiente con palabras */
+function abcPrepara(id,S,items,txt,unidad,ajusta,onChange){
+  const root=$('#'+id),cnt={};ABC.forEach(c=>cnt[c]=0);items.forEach(x=>{const c=letraDe(txt(x));if(c)cnt[c]++});
+  const con=ABC.filter(c=>cnt[c]);
+  root.hidden=!con.length;if(!con.length){S.l=null;return cnt}
+  if(!S.l)S.l=letraDelDia(con);else if(ajusta&&!cnt[S.l])S.l=con.find(c=>c>S.l)||con[con.length-1];
+  const inp=$('input',root);
+  if(!inp._ok){inp._ok=1;inp.addEventListener('input',()=>{S.l=ABC[+inp.value];onChange()})}
+  inp.value=ABC.indexOf(S.l);
+  $('.abc-l',root).textContent=S.l;
+  const n=cnt[S.l];$('.abc-n',root).textContent=n?`${n} ${n===1?unidad[0]:unidad[1]}`:'sin '+unidad[1];
+  inp.setAttribute('aria-valuetext',`${S.l}, ${n} ${n===1?unidad[0]:unidad[1]}`);
+  $$('.abc-m i',root).forEach((m,i)=>m.className=cnt[ABC[i]]?'on':'');
+  return cnt;
+}
+const D={q:'',l:null,o:'todas',g:'todos',todas:false,abrir:null};
+function renderDic(ajusta){
+  const q=norm(D.q.trim());
+  const base=WORDS.filter(w=>(D.o==='todas'||w.origen===D.o)&&(D.todas||M.gua[w.palabra]));
+  abcPrepara('abcD',D,base,w=>w.palabra,['palabra','palabras'],ajusta,()=>renderDic());
+  if(q)$('#abcD').hidden=true;
+  let L=base.filter(w=>q?norm(w.palabra+' '+w.lit+' '+w.uso+' '+w.p.map(x=>x.t+' '+x.s).join(' ')).includes(q):letraDe(w.palabra)===D.l);
+  L.sort((a,b)=>a.palabra.localeCompare(b.palabra,'es'));
+  $('#dicMi').textContent=`mi diccionario · ${Object.keys(M.gua).length}`;$('#dicTodas').textContent=`todas las palabras · ${WORDS.length}`;
+  $('#dicMi').setAttribute('aria-pressed',String(!D.todas));$('#dicTodas').setAttribute('aria-pressed',String(D.todas));
+  $('#cuenta').textContent=q?`${L.length} palabras encontradas`:D.l?`${L.length} palabras con la letra ${D.l}`:'';
+  $('#fichas').innerHTML=L.length?L.map(w=>`<details class="ficha" ${D.abrir===w.palabra?'open':''}>
+    <summary><span class="f-main"><span class="f-pal">${inline(w)}</span><span class="f-lit">${sig(w)}</span></span>${seal(w.origen)}${APR.has(w.palabra)?`<span class="aprend">${ICON.ok}Aprendida</span>`:''}</summary>
+    <div class="ficha-cuerpo">${raicesHtml(w,true,true)}<div class="expl"><p>Literalmente: ${w.lit}</p><p>Hoy: ${w.uso}</p></div></div></details>`).join(''):(!D.todas&&!Object.keys(M.gua).length?'<p class="vacio card">Todavía no has guardado ninguna palabra. <a href="#mazo">Elige fichas en Aprende</a> y guarda las que ya conoces.</p>':(q?'<p class="vacio card">Ninguna palabra coincide. Prueba con otra búsqueda.</p>':`<p class="vacio card">No hay palabras con la letra ${D.l||''}. Desliza para ver otras letras.</p>`));
+  D.abrir=null;
+  $$('#fichas [data-pz]').forEach(b=>{b.onclick=ev=>{ev.preventDefault();abrePieza(b.dataset.pz,true)};b.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();abrePieza(b.dataset.pz,true)}}});
+}
+function initDic(){
+  $('#q').oninput=e=>{D.q=e.target.value;renderDic()};
+  $$('[data-o]').forEach(b=>b.onclick=()=>{D.o=b.dataset.o;$$('[data-o]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderDic()});
+  $('#dicMi').onclick=()=>{D.todas=false;renderDic(true)};
+  $('#dicTodas').onclick=()=>{D.todas=true;renderDic(true)};
+}
+
+/* preguntas: de una palabra conocida a otra nueva */
+const Q={estado:'intro',lista:[],i:0,ok:0,racha:0,resp:false,sinPista:0};
+const keyP=x=>kk(x.t)+'|'+norm(x.s.split(',')[0]);
+const vista=w=>!!(M.gua[w.palabra]||M.pos[w.palabra]);
+function familias(){
+  const m={};
+  WORDS.forEach(w=>w.p.forEach((x,i)=>{(m[keyP(x)]=m[keyP(x)]||[]).push({w,i})}));
+  const base=Object.values(m).map(v=>v.filter(e=>visible(e.w)||vista(e.w))).filter(v=>new Set(v.map(e=>e.w.palabra)).size>1);
+  const g=base.filter(v=>v.some(e=>M.gua[e.w.palabra]));
+  if(g.length>=8)return g;
+  /* pocas guardadas: se completan con piezas de palabras que solo ha visto */
+  const v=base.filter(f=>!g.includes(f)&&f.some(e=>M.pos[e.w.palabra]));
+  return [...g,...v];
+}
+function crearPregunta(fam){
+  const guard=fam.filter(e=>M.gua[e.w.palabra]);
+  const conocidas=guard.length?guard:fam.filter(e=>M.pos[e.w.palabra]);
+  const ea=shuffle(conocidas)[0];
+  const resto2=fam.filter(e=>e.w!==ea.w);
+  const nuevas=resto2.filter(e=>!M.gua[e.w.palabra]);
+  const eb=shuffle(nuevas.length?nuevas:resto2)[0];
+  const A=ea.w, B=eb.w, sh=B.p[eb.i], otro=B.p[1-eb.i];
+  const mismos=fam.map(e=>e.w).filter(v=>v!==B&&v.lit!==B.lit&&v.lit!==A.lit).map(v=>v.lit);
+  const resto=WORDS.filter(v=>v!==B&&v.lit!==B.lit&&v.lit!==A.lit&&!mismos.includes(v.lit)).map(v=>v.lit);
+  const d=[...new Set([...shuffle(mismos),...shuffle(resto)])].slice(0,3);
+  return {A,B,vista:!M.gua[A.palabra],sh,otro,opts:shuffle([B.lit,...d]),cor:B.lit,h:0,fmt:s=>s,fam:fam.map(e=>e.w)};
+}
+function nuevaRonda(){
+  const fs=shuffle(familias()).slice(0,8);
+  Object.assign(Q,{estado:'q',lista:fs.map(crearPregunta),i:0,ok:0,racha:0,resp:false,sinPista:0});
+}
+function textoPista(q,n){
+  const sh=clean(q.sh.t);
+  if(n===1)return `Fíjate en cómo se parte <strong>${inline(q.B)}</strong>: las dos palabras comparten «${sh}».`;
+  if(n===2)return `«${sh}» significa «${q.sh.s}». Solo falta averiguar la otra parte.`;
+  return `La otra parte de «${q.B.palabra}» es «${clean(q.otro.t)}», que significa «${q.otro.s}».`;
+}
+function renderQuiz(foco){
+  const el=$('#quiz');
+  if(Q.estado==='intro'&&!familias().length){
+    el.innerHTML=`<h2 class="titulo-sec">Quiz</h2><p class="sub">Las preguntas parten de palabras que ya conoces, es decir, las que has guardado en tu diccionario o, si hay pocas, las que has visto en el mazo. Todavía no hay ninguna con la que se pueda preguntar. Pasa por el mazo y vuelve.</p>
+    <div class="acciones" style="justify-content:flex-start"><a class="btn prim" href="#mazo">Ir a Aprende</a></div>`;return;
+  }
+  if(Q.estado==='intro'){
+    el.innerHTML=`<h2 class="titulo-sec">Quiz</h2><p class="sub">Te enseño una palabra que ya conoces (o has visto) y tú averiguas qué significa otra que comparte una raíz con ella. Si te atascas, puedes pedir hasta tres pistas. Salen de las palabras que has guardado; hasta ocho preguntas por ronda.</p>
+    <div class="acciones" style="justify-content:flex-start"><button class="btn prim" id="empezar">Empezar la ronda</button></div>`;
+    $('#empezar').onclick=()=>{nuevaRonda();renderQuiz(true)};return;
+  }
+  if(Q.estado==='fin'){
+    const t=Q.ok>=8?'gran etimólogo':Q.ok>=6?'etimólogo':Q.ok>=4?'aprendiz de etimólogo':'principiante';
+    el.innerHTML=`<div class="centro"><p class="etq">Fin de la ronda</p><p class="grande" id="foco" tabindex="-1">${Q.ok} de ${Q.lista.length}</p>
+    <p class="lit">${Q.sinPista} sin pedir ninguna pista. Has llegado a <strong>${t}</strong>.</p>
+    <div class="lacres" aria-hidden="true">${Q.lista.map((q,i)=>i<Q.ok?`<span class="lacre-ok">${ICON.ok}</span>`:'').join('')}</div>
+    <div class="acciones"><button class="btn prim" id="otraR">Otra ronda</button><a class="btn" href="#corta">Corta</a></div></div>`;
+    $('#otraR').onclick=()=>{nuevaRonda();renderQuiz(true)};if(foco)$('#foco').focus();return;
+  }
+  const q=Q.lista[Q.i], L='ABCD';
+  el.innerHTML=`<div class="meta"><span>Pregunta ${Q.i+1} de ${Q.lista.length}</span><span>Aciertos ${Q.ok}${Q.racha>1?` · Racha ${Q.racha}`:''}</span></div>
+  <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="${Q.lista.length}" aria-valuenow="${Q.i}"><i style="width:${Q.i/Q.lista.length*100}%"></i></div>
+  <div class="fila-q">
+    <div class="conoces-b"><p class="etq">${q.vista?'Has visto':'Ya conoces'}</p>${raicesHtml(q.A,true)}</div>
+    <div class="pregunta-b"><h2 class="enun" id="foco" tabindex="-1"><span aria-hidden="true">¿Qué significará:</span><span class="sr">¿Qué significará «${q.B.palabra}»?</span></h2>
+      <div class="raices peq entera" aria-hidden="true"><div class="raiz izq"><span class="raiz-t">${q.B.palabra}</span></div></div></div>
+    <button class="btn ghost pedir-b" id="pedir"></button>
+  </div>
+  <div id="pistas" aria-live="polite"></div>
+  <div class="opts">${q.opts.map((o,k)=>`<button class="opt" data-o="${o}"><span class="letra" aria-hidden="true">${L[k]}</span><span>${q.fmt(o)}</span><span class="est"></span></button>`).join('')}</div>
+  <div id="fb" aria-live="polite"></div>`;
+  const pintaPistas=()=>{
+    $('#pistas').innerHTML=[1,2,3].filter(n=>n<=q.h).map(n=>`<p class="pista">${textoPista(q,n)}</p>`).join('');
+    const p=$('#pedir');p.textContent=q.h>=3?'No hay más pistas':`Pedir una pista (${q.h} de 3)`;p.disabled=q.h>=3||Q.resp;
+  };
+  pintaPistas();
+  $('#pedir').onclick=()=>{if(q.h<3){q.h++;pintaPistas()}};
+  $$('.opt').forEach(b=>b.onclick=()=>responder(b.dataset.o));
+  if(foco)$('#foco').focus();
+}
+function responder(o){
+  const q=Q.lista[Q.i];if(Q.resp)return;Q.resp=true;
+  const bien=o===q.cor;
+  if(bien){Q.ok++;Q.racha++;if(!q.h)Q.sinPista++;aprende(q.B)}else Q.racha=0;
+  Store.evento('q',q.B.palabra,{ok:bien?1:0,p:q.h||0});
+  $('#pedir').disabled=true;
+  $$('.opt').forEach(b=>{b.disabled=true;
+    if(b.dataset.o===q.cor){b.classList.add('bien');$('.est',b).innerHTML=ICON.ok+'<span>Correcta</span>'}
+    else if(b.dataset.o===o){b.classList.add('mal');$('.est',b).innerHTML=ICON.no+'<span>Tu respuesta</span>'}});
+  const w=q.B, ult=Q.i===Q.lista.length-1, sh=clean(q.sh.t);
+  const otras=q.fam.filter(v=>v!==w).map(v=>v.palabra).join(', ');
+  $('#fb').innerHTML=`<div class="fb ${bien?'bien':'mal'}"><h3>${bien?ICON.ok+'Correcto':ICON.no+'Casi'}</h3>
+    <div class="ficha ficha-fb"><div class="ficha-sum"><span class="f-main"><span class="f-pal">${inline(w)}</span><span class="f-lit">${sig(w)}</span></span>${seal(w.origen)}</div>
+      <div class="ficha-cuerpo"><div class="expl"><p>Literalmente: ${w.lit}</p><p>Hoy: ${w.uso}</p></div></div></div>
+    <p class="fb-tb">Con «${sh}» (${q.sh.s}) también: ${otras}.</p>
+    <div class="acciones" style="justify-content:flex-start"><button class="btn prim" id="sig">${ult?'Ver resultado':'Siguiente'}</button></div></div>`;
+  $('#sig').focus();
+  $('#sig').onclick=()=>{if(ult)Q.estado='fin';else{Q.i++;Q.resp=false}renderQuiz(true)};
+}
+
+/* corta la palabra */
+const C={estado:'intro',lista:[],i:0,limpias:0,paso:1,cuts:new Set(),fallos:0,errores:0,hechas:[false,false],msg:''};
+function nuevaPalabraC(){Object.assign(C,{paso:1,pos:0,fallos:0,errores:0,hechas:[false,false],msg:'',opc:null,cont:-1,evi:-1})}
+function renderC(foco){
+  const el=$('#corta');
+  if(C.estado==='intro'){
+    el.innerHTML=`<h2 class="titulo-sec">Corta</h2><p class="sub">Mueve la barra entre las letras para partir la palabra y después averigua qué significa cada parte. Cinco palabras por ronda.</p>
+    <div class="acciones" style="justify-content:flex-start"><button class="btn prim" id="empC">Empezar</button></div>`;
+    $('#empC').onclick=()=>{Object.assign(C,{estado:'juego',lista:shuffle(WORDS).slice(0,5),i:0,limpias:0});nuevaPalabraC();renderC(true)};return;
+  }
+  if(C.estado==='fin'){
+    el.innerHTML=`<div class="centro"><p class="etq">Fin de la ronda</p><p class="grande" id="foco" tabindex="-1">${C.limpias} de ${C.lista.length}</p>
+    <p class="lit">Palabras resueltas sin ningún fallo.</p>
+    <div class="acciones"><button class="btn prim" id="otraC">Otra ronda</button><a class="btn" href="#preguntas">Quiz</a></div></div>`;
+    $('#otraC').onclick=()=>{Object.assign(C,{estado:'juego',lista:shuffle(WORDS).slice(0,5),i:0,limpias:0});nuevaPalabraC();renderC(true)};if(foco)$('#foco').focus();return;
+  }
+  const w=C.lista[C.i], letras=Array.from(w.palabra), n=letras.length, ok=Array.from(w.p[0].t).length;
+  const cab=`<div class="meta"><span>Palabra ${C.i+1} de ${C.lista.length}</span><span>Sin fallos ${C.limpias}</span></div>
+    <div class="barra"><i style="width:${C.i/C.lista.length*100}%"></i></div>`;
+  if(C.paso===1){
+    if(C.pos==null)C.pos=0;
+    el.innerHTML=cab+`<h2 class="enun" id="foco" tabindex="-1">¿Dónde se parte esta palabra?</h2>
+    <p class="sub">Arrastra la barra, toca una letra o usa las flechas. Después pulsa Cortar.</p>
+    <div class="tiles" id="tiles" role="slider" tabindex="0" aria-label="Barra de corte de ${w.palabra}" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${C.pos}">${letras.map(ch=>`<span class="tile">${ch}</span>`).join('')}</div>
+    <div class="mando"><button class="btn" id="izq" aria-label="Mover la barra a la izquierda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn prim" id="cortar">Cortar aquí</button><button class="btn" id="der" aria-label="Mover la barra a la derecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <p class="msg" id="msg" aria-live="polite">${C.msg}</p>`;
+    const T=$('#tiles');
+    const poner=p=>{
+      C.pos=Math.min(n,Math.max(0,p));
+      const b=$('.cortebar',T);if(b)b.remove();
+      const bar=document.createElement('span');bar.className='cortebar';bar.setAttribute('aria-hidden','true');
+      T.insertBefore(bar,$$('.tile',T)[C.pos]);
+      T.setAttribute('aria-valuenow',C.pos);
+      T.setAttribute('aria-valuetext',C.pos===0?'antes de la primera letra':C.pos===n?'después de la última letra':'entre '+letras[C.pos-1]+' y '+letras[C.pos]);
+    };
+    poner(C.pos);
+    const mover=(x,y)=>{
+      const L=$$('.tile',T);let best=0,bd=1e9;
+      L.forEach((e,k)=>{const r=e.getBoundingClientRect();const d=Math.hypot(r.left+r.width/2-x,(r.top+r.height/2-y)*2);if(d<bd){bd=d;best=k}});
+      const r=L[best].getBoundingClientRect();poner(x<r.left+r.width/2?best:best+1);
+    };
+    let arrastra=false;
+    T.addEventListener('pointerdown',e=>{arrastra=true;try{T.setPointerCapture(e.pointerId)}catch(_){}mover(e.clientX,e.clientY);T.focus()});
+    T.addEventListener('pointermove',e=>{if(arrastra)mover(e.clientX,e.clientY)});
+    ['pointerup','pointercancel'].forEach(t=>T.addEventListener(t,()=>{arrastra=false}));
+    T.addEventListener('keydown',e=>{
+      if(e.key==='ArrowLeft'){e.preventDefault();poner(C.pos-1)}
+      else if(e.key==='ArrowRight'){e.preventDefault();poner(C.pos+1)}
+      else if(e.key==='Enter'){e.preventDefault();cortar()}
+    });
+    $('#izq').onclick=()=>poner(C.pos-1);$('#der').onclick=()=>poner(C.pos+1);
+    const cortar=()=>{
+      if(C.pos===ok){C.paso=2;C.msg='';renderC(true);return}
+      if(C.pos===0||C.pos===n){C.msg='Mueve la barra entre dos letras.';$('#msg').textContent=C.msg;return}
+      C.fallos++;C.msg=C.fallos>=2?`Ahí no. La primera parte tiene ${ok} letras.`:'Ahí no. Prueba en otro punto.';
+      $('#msg').textContent=C.msg;T.classList.remove('shake');void T.offsetWidth;T.classList.add('shake');
+    };
+    $('#cortar').onclick=cortar;
+    if(foco)$('#foco').focus();return;
+  }
+  const L='ABC';
+  if(!C.opc)C.opc=w.p.map(x=>shuffle([x.s,...shuffle(ROOTS.filter(r=>r.s!==x.s&&clean(r.t)!==clean(x.t))).slice(0,2).map(r=>r.s)]));
+  const fin=C.hechas.every(Boolean);
+  el.innerHTML=cab+`<p class="grande">${inline(w)}</p><h2 class="enun centro" id="foco" tabindex="-1">¿Qué significa cada parte?</h2>
+  <div class="partes2">${w.p.map((x,j)=>`<div class="grupo" data-j="${j}"><p class="grande" style="font-size:2.2rem">${x.t}</p>
+    <div class="opts">${C.opc[j].map((s,k)=>`<button class="opt" data-j="${j}" data-s="${s.replace(/"/g,'&quot;')}" ${C.hechas[j]?'disabled':''}><span class="letra" aria-hidden="true">${L[k]}</span><span>${cap(s)}</span><span class="est"></span></button>`).join('')}</div></div>`).join('')}</div>
+  <p class="msg" id="msg" aria-live="polite"></p><div id="fin"></div>`;
+  $$('.opt').forEach(b=>{const j=+b.dataset.j,s=b.dataset.s,x=w.p[j];
+    if(C.hechas[j]&&s===x.s){b.classList.add('bien');$('.est',b).innerHTML=ICON.ok+'<span>Correcta</span>'}
+    if(C.malas&&C.malas.has(j+'|'+s)){b.classList.add('mal');b.disabled=true;$('.est',b).innerHTML=ICON.no+'<span>No es</span>'}
+    b.onclick=()=>{
+      if(s===x.s){C.hechas[j]=true;C.msg='';}
+      else{C.errores++;(C.malas=C.malas||new Set()).add(j+'|'+s);C.msg='No es esa. Prueba con otra.'}
+      renderC();if(!C.hechas.every(Boolean))$('#msg').textContent=C.msg}});
+  if(fin)terminarPalabra();
+  if(foco)$('#foco').focus();
+}
+function terminarPalabra(){
+  const w=C.lista[C.i];
+  if(!$('#fin'))return;
+  if(C.finalizada===C.i)return;
+  const limpia=C.fallos===0&&C.errores===0;
+  if(limpia&&C.cont!==C.i){C.limpias++;C.cont=C.i}
+  if(C.evi!==C.i){C.evi=C.i;Store.evento('c',w.palabra,{l:limpia?1:0})}
+  aprende(w);
+  const ult=C.i===C.lista.length-1;
+  $('#fin').innerHTML=`<div class="fb bien"><h3>${ICON.ok}${limpia?'Sin ningún fallo':'Resuelta'}</h3>
+   <div class="ficha ficha-fb"><div class="ficha-sum"><span class="f-main"><span class="f-pal">${inline(w)}</span><span class="f-lit">${sig(w)}</span></span>${seal(w.origen)}</div>
+     <div class="ficha-cuerpo"><div class="expl"><p>Literalmente: ${w.lit}</p><p>Hoy: ${w.uso}</p></div></div></div>
+   <div class="acciones" style="justify-content:flex-start"><button class="btn prim" id="sigC">${ult?'Ver resultado':'Siguiente palabra'}</button></div></div>`;
+  $('#sigC').focus();
+  $('#sigC').onclick=()=>{C.malas=null;if(ult)C.estado='fin';else{C.i++;nuevaPalabraC()}renderC(true)};
+}
+
+/* ---------- prefijos y sufijos ---------- */
+const TABLA=`a|a-, an-|p|g|sin, falta de|ápodo:á=a+podo;anaerobio:an=a+aero+bio;afonía:a+fonía=fono;acéfalo:a+céfalo=cefalo;átomo:á=a+tomo;atrofia:a+trofia=trofo
+mono|mono-|p|g|uno, solo|monociclo:mono+ciclo;monógamo:monó=mono+gamo;monocotiledónea:mono+cotiledónea;monosacárido:mono+sacárido;monolito:mono+lito;monómero:monó=mono+mero
+bi|bi-|p|l|dos|bicicleta:bi+cicle=ciclo+ta;bípedo:bí=bi+pedo;bilateral:bi+lateral
+di|di-|p|g|dos|dióxido:di+óxido;dicotiledónea:di+cotiledónea;díptero:dí=di+ptero;disacárido:di+sacárido
+tri|tri-|p|m|tres|triciclo:tri+ciclo;triángulo:tri+ángulo;trilogía:tri+logía=logo
+cuadri|cuadri-, cuadru-|p|l|cuatro|cuadrúpedo:cuadrú=cuadri+pedo;cuadrilátero:cuadri+látero=latero
+tetra|tetra-|p|g|cuatro|tetrápodo:tetrá=tetra+podo;tetraedro:tetra+edro;tetraplejia:tetra+plejia
+penta|penta-|p|g|cinco|pentágono:pentá=penta+gono;pentadáctilo:penta+dáctilo=dactilo
+hexa|hexa-|p|g|seis|hexágono:hexá=hexa+gono;hexápodo:hexá=hexa+podo;hexaedro:hexa+edro
+octo|octo-|p|m|ocho|octógono:octó=octo+gono;octópodo:octó=octo+podo
+deca|deca-|p|g|diez|decápodo:decá=deca+podo;decálogo:decá=deca+logo
+poli|poli-|p|g|muchos|polígono:polí=poli+gono;poliedro:poli+edro;polisacárido:poli+sacárido;polímero:polí=poli+mero;poligamia:poli+gamia=gamo
+hemi|hemi-|p|g|mitad|hemisferio:hemi+sferio=sfera;hemiciclo:hemi+ciclo;hemiplejia:hemi+plejia
+semi|semi-|p|l|medio, a medias|semicírculo:semi+círculo;semiárido:semi+árido
+uni|uni-|p|l|uno|uniforme:uni+forme;unilateral:uni+lateral
+pluri|pluri-|p|l|varios, más de uno|plurilingüe:pluri+lingüe
+multi|multi-|p|l|muchos|multicelular:multi+celular;multicolor:multi+color;multiforme:multi+forme
+omni|omni-|p|l|todo|omnívoro:omní=omni+voro;omnipotente:omni+potente
+hiper|hiper-|p|g|por encima, en exceso|hipertensión:hiper+tensión;hipertermia:hiper+termia=termo
+hipo|hipo-|p|g|por debajo, poco|hipotensión:hipo+tensión;hipodérmico:hipo+dérmico=dermo;hipotermia:hipo+termia=termo
+iso|iso-|p|g|igual|isótopo:isó=iso+topo;isotónico:iso+tónico;isómero:isó=iso+mero
+homo|homo-|p|g|igual, mismo|homogéneo:homo+géneo=geno;homófono:homó=homo+fono
+hetero|hetero-|p|g|otro, distinto|heterogéneo:hetero+géneo=geno
+auto|auto-|p|g|uno mismo, por sí mismo|autoinmune:auto+inmune;automóvil:auto+móvil;autonomía:auto+nomía=nomo
+endo|endo-|p|g|dentro|endoesqueleto:endo+esqueleto;endodermo:endo+dermo;endoparásito:endo+parásito
+exo|exo-|p|g|fuera|exoesqueleto:exo+esqueleto;exotérmico:exo+térmico=termo
+ecto|ecto-|p|g|por fuera|ectodermo:ecto+dermo;ectoparásito:ecto+parásito;ectotermo:ecto+termo
+meso|meso-|p|g|medio|mesodermo:meso+dermo;mesófilo:mesó=meso+filo
+peri|peri-|p|g|alrededor|pericardio:peri+cardio;perímetro:perí=peri+metro
+epi|epi-|p|g|sobre, encima|epidermis:epi+dermis=dermo;epicentro:epi+centro;epífito:epí=epi+fito
+sub|sub-|p|l|debajo|subcutáneo:sub+cutáneo;submarino:sub+marino;subsuelo:sub+suelo
+inter|inter-|p|l|entre|intercelular:inter+celular;interespecífico:inter+específico
+intra|intra-|p|l|dentro de|intracelular:intra+celular;intravenoso:intra+venoso
+extra|extra-|p|l|fuera de|extracelular:extra+celular;extraterrestre:extra+terrestre
+pre|pre-|p|l|antes|prehistoria:pre+historia;prenatal:pre+natal
+post|post-|p|l|después|postnatal:post+natal;postoperatorio:post+operatorio
+anti|anti-|p|g|contra|antibiótico:anti+bió=bio+tico;antiséptico:anti+séptico;anticuerpo:anti+cuerpo
+pro|pro-|p|g|antes, delante|profase:pro+fase;prólogo:pró=pro+logo
+eu|eu-|p|g|bueno, verdadero|eufonía:eu+fonía=fono;eutrofización:eu+trofi=trofo+zación
+dis|dis-|p|g|mal, con dificultad|dislexia:dis+lexia;disnea:dis+nea;disfonía:dis+fonía=fono
+ana|ana-|p|g|hacia arriba, de nuevo|anabolismo:ana+bolismo;anafase:ana+fase
+cata|cata-|p|g|hacia abajo|catabolismo:cata+bolismo
+meta|meta-|p|g|más allá, después|metafase:meta+fase;metabolismo:meta+bolismo
+sin|sin-, sim-|p|g|junto, con|simbiosis:sim=sin+bio+sis;sinapsis:sin+apsis;síntesis:sín=sin+tesis
+macro|macro-|p|g|grande|macromolécula:macro+molécula;macroscópico:macro+scópico=scopio
+micro|micro-|p|g|pequeño|microscopio:micro+scopio;microbio:micro+bio;microorganismo:micro+organismo;micrófono:micró=micro+fono
+mega|mega-|p|g|enorme|megalito:mega+lito;megáfono:megá=mega+fono
+equi|equi-|p|l|igual|equilátero:equi+látero=latero;equidistante:equi+distante
+neo|neo-|p|g|nuevo|neolítico:neo+lítico=lito;neonato:neo+nato
+paleo|paleo-|p|g|antiguo|paleolítico:paleo+lítico=lito;paleontología:pale=paleo+onto+logía=logo
+pseudo|pseudo-|p|g|falso|pseudópodo:pseudó=pseudo+podo;pseudociencia:pseudo+ciencia
+proto|proto-|p|g|primero|protozoo:proto+zoo;prototipo:proto+tipo;protoplasma:proto+plasma
+leuco|leuco-|p|g|blanco|leucocito:leuco+cito
+eritro|eritro-|p|g|rojo|eritrocito:eritro+cito
+taqui|taqui-|p|g|rápido|taquicardia:taqui+cardia=cardio
+bradi|bradi-|p|g|lento|bradicardia:bradi+cardia=cardio
+tele|tele-|p|g|lejos|telescopio:tele+scopio;teléfono:telé=tele+fono
+fungi|fungi-|p|l|hongo|fungicida:fungi+cida
+carni|carni-|p|l|carne|carnívoro:carní=carni+voro
+herbi|herbi-|p|l|hierba|herbívoro:herbí=herbi+voro;herbicida:herbi+cida
+ciclo|ciclo|r|g|círculo, rueda|
+bio|bio|r|g|vida|biología:bio+logía=logo;biodiversidad:bio+diversidad;biografía:bio+grafía=grafo
+logo|-logía, -logo|s|g|palabra, estudio|geología:geo+logía=logo;zoología:zoo+logía=logo;ecología:eco+logía=logo;citología:cito+logía=logo;cardiología:cardio+logía=logo;ornitología:ornito+logía=logo;ictiología:ictio+logía=logo;neurología:neuro+logía=logo
+geo|geo|r|g|Tierra|geografía:geo+grafía=grafo;geometría:geo+metría=metro
+grafo|-grafía, -grafo|s|g|escribir, dibujar|fotografía:foto+grafía=grafo
+foto|foto|r|g|luz|fotosíntesis:foto+síntesis;fototropismo:foto+tropismo=tropo
+tropo|tropo|r|g|giro, dirección|
+zoo|zoo|r|g|animal|zoológico:zoo+lógico=logo
+fito|fito|r|g|planta|fitoplancton:fito+plancton
+cito|cito|r|g|célula|citoplasma:cito+plasma
+plasma|plasma|r|g|cosa moldeada, formada|
+hemo|hemo|r|g|sangre|hemoglobina:hemo+globina;hemorragia:hemo+rragia
+cardio|cardio|r|g|corazón|
+neuro|neuro|r|g|nervio|neurona:neuro+na;neuralgia:neur=neuro+algia
+osteo|osteo|r|g|hueso|osteoporosis:osteo+poro+sis
+dermo|dermo|r|g|piel|dermatitis:dermat=dermo+itis;dermatología:dermato=dermo+logía=logo
+gastro|gastro, gastero|r|g|estómago, vientre|gastritis:gastr=gastro+itis
+cefalo|céfalo|r|g|cabeza|hidrocefalia:hidro+cefalia;encéfalo:en+céfalo
+nefro|nefro|r|g|riñón|nefritis:nefr=nefro+itis
+neumo|neumo|r|g|pulmón|neumonía:neumon=neumo+ía;neumología:neumo+logía=logo
+hepato|hepato|r|g|hígado|hepatitis:hepat=hepato+itis
+rino|rino|r|g|nariz|rinoceronte:rino+ceronte;rinitis:rin=rino+itis
+odonto|odonto|r|g|diente|odontología:odonto+logía=logo
+oftalmo|oftalmo|r|g|ojo|oftalmología:oftalmo+logía=logo
+itis|-itis|s|g|inflamación|artritis:artr+itis;bronquitis:bronqu+itis
+fono|fono|r|g|sonido, voz|
+scopio|-scopio|s|g|ver, observar|
+metro|metro|r|g|medida|termómetro:termó=termo+metro;cronómetro:cronó=crono+metro
+termo|termo|r|g|calor|
+crono|crono|r|g|tiempo|cronología:crono+logía=logo
+hidro|hidro|r|g|agua|hidrógeno:hidró=hidro+geno;hidrofobia:hidro+fobia
+geno|-geno, -génesis|s|g|origen, que produce|patógeno:pató=pato+geno;oxígeno:oxí+geno
+pato|pato|r|g|enfermedad, sufrimiento|patología:pato+logía=logo;cardiopatía:cardio+patía=pato
+fobia|-fobia|s|g|miedo, rechazo|xenofobia:xeno+fobia;aracnofobia:aracno+fobia
+filo|filo|r|g|hoja|clorofila:cloro+fila=filo
+filia|-filo, -filia|s|g|amigo, que ama|hidrófilo:hidró=hidro+filo=filia
+voro|-voro|s|l|que come|
+cida|-cida|s|l|que mata|insecticida:insecti+cida
+fago|-fago|s|g|comer|fagocito:fago+cito;ictiófago:ictió=ictio+fago
+ictio|ictio|r|g|pez|
+ornito|ornito|r|g|ave|ornitorrinco:ornito+rrinco
+aracno|aracno|r|g|araña|
+cloro|cloro|r|g|verde|cloroplasto:cloro+plasto
+cromo|cromo|r|g|color|cromosoma:cromo+soma
+soma|soma|r|g|cuerpo|somático:somá=soma+tico
+lito|lito|r|g|piedra|litosfera:lito+sfera
+sfera|-sfera, -sferio|s|g|esfera, bola|
+podo|-podo|s|g|pie|
+pedo|-pedo|s|l|pie|
+ptero|-ptero|s|g|ala|helicóptero:helicó+ptero;pterodáctilo:ptero+dáctilo=dactilo
+dactilo|dáctilo|r|g|dedo|
+edro|-edro|s|g|cara, base|
+gono|-gono|s|g|ángulo|
+gamo|-gamo, -gamia|s|g|unión, boda|
+trofo|trofo|r|g|alimento, nutrición|
+fase|fase|r|g|aparición, etapa|
+bolismo|-bolismo|s|g|lanzar, cambio|
+sis|-sis|s|g|acción, proceso|mitosis:mito+sis;meiosis:meio+sis
+tomo|-tomía, tomo|s|g|cortar|anatomía:ana+tomía=tomo
+algia|-algia|s|g|dolor|mialgia:mi+algia
+plejia|-plejia|s|g|parálisis|
+mero|-mero|s|g|parte|
+sacarido|-sacárido|s|g|azúcar|
+nomo|-nomía|s|g|ley, regla|astronomía:astro+nomía=nomo;economía:eco+nomía=nomo
+astro|astro|r|g|estrella|astronauta:astro+nauta
+eco|eco|r|g|casa, entorno|
+aero|aero|r|g|aire|aeropuerto:aero+puerto;aerobio:aero+bio
+helio|helio|r|g|Sol|heliocentrismo:helio+centrismo
+aqua|aqua, acua|r|l|agua|acuático:acuá=aqua+tico;acuífero:acuí=aqua+fero
+ovo|ovo, ovi|r|l|huevo|ovíparo:oví=ovo+paro
+paro|-paro|s|l|que pare|vivíparo:viví+paro
+forme|-forme|s|l|forma|
+celular|celular|r|l|celdilla, célula|
+cariota|cariota|r|g|núcleo|
+angulo|ángulo|r|l|esquina, ángulo|
+apsis|apsis|r|g|unión, contacto|
+arido|árido|r|l|seco|
+artro|artro|r|g|articulación|
+bronco|bronco|r|g|tráquea, tubo del aire|
+centro|centro|r|g|centro, punta del compás|
+ceronte|-ceronte|s|g|cuerno|
+ciencia|ciencia|r|l|saber, conocimiento|
+circulo|círculo|r|l|círculo, aro|
+color|color|r|l|color|
+cotiledon|cotiledón|r|g|cavidad, hueco|
+cuerpo|cuerpo|r|l|cuerpo|
+cutis|cutis|r|l|piel|
+distante|distante|r|l|que está lejos|
+diversidad|diversidad|r|l|variedad, diferencia|
+en|en-|p|g|dentro|
+especifico|específico|r|l|de una especie, de una clase|
+esqueleto|esqueleto|r|g|seco, desecado|
+globo|globo|r|l|bola|
+helico|hélico|r|g|espiral|
+historia|historia|r|g|investigación, relato|
+ia|-ía|s|g|cualidad, estado|
+inmune|inmune|r|l|libre, exento|
+insecti|insecti-|r|l|insecto|
+lateral|lateral|r|l|lado|
+lexia|-lexia|s|g|palabra, lectura|
+lingue|lingüe|r|l|lengua|
+mar|mar|r|l|mar|
+meio|meio-|r|g|disminuir|
+mi|mio-|r|g|músculo|
+molecula|molécula|r|l|masa pequeña|
+movil|móvil|r|l|que se mueve|
+natal|natal|r|l|nacer, nacimiento|
+nauta|-nauta|s|g|navegante|
+nea|-nea|s|g|respiración|
+onto|onto-|r|g|ser, lo que existe|
+operatorio|operatorio|r|l|trabajo, obra|
+organismo|organismo|r|g|herramienta, órgano|
+oxi|oxi-|r|g|ácido, agudo|
+parasito|parásito|r|g|que come a la mesa de otro|
+plancton|plancton|r|g|errante, a la deriva|
+poro|poro|r|g|paso, agujero|
+potente|potente|r|l|que puede|
+puerto|puerto|r|l|puerta, paso|
+rragia|-rragia|s|g|que brota|
+rrinco|-rrinco|s|g|nariz, hocico|
+septico|séptico|r|g|que pudre|
+suelo|suelo|r|l|suelo, tierra|
+tension|tensión|r|l|estiramiento|
+terrestre|terrestre|r|l|de la tierra|
+tesis|-tesis|s|g|colocación, puesta|
+tico|-tico|s|g|relativo a|
+tono|tono|r|g|tensión, tono|
+topo|topo|r|g|lugar|
+vena|vena|r|l|vena|
+vivi|vivi-|r|l|vivo|
+xeno|xeno-|p|g|extranjero, extraño|
+zacion|-zación|s|l|acción de hacer|
+aerobio|aerobio|r|g|que vive con aire|
+dinamica|dinámica|r|g|fuerza, movimiento|
+baro|baró-|p|g|peso, presión|
+anemo|anemó-|p|g|viento|
+higro|higró-|p|g|húmedo|
+electro|electró-|p|g|ámbar, electricidad|
+lisis|-lisis|s|g|disolución, ruptura|
+ultra|ultra-|p|l|más allá|
+sonido|sonido|r|l|sonido|
+violeta|violeta|r|l|violeta|
+terma|-terma|s|g|calor|
+ondas|ondas|r|l|onda|
+magneto|magneto-|p|g|imán, piedra de Magnesia|
+iono|iono-|p|g|que va, que viaja|
+per|per-|p|l|a través, en exceso|
+halo|haló-|p|g|sal|
+carburo|carburo|r|l|carbón|
+carbo|carbo-|p|l|carbón|
+alo|aló-|p|g|otro, distinto|
+odo|-odo|s|g|camino|
+trigono|trigono|r|g|triángulo|
+sceles|-sceles|s|g|pierna|
+paralelo|paralelo|r|g|uno junto al otro|
+gramo|-gramo|s|g|trazo, escrito|
+dia|dia-|p|g|a través de|
+rect|rect-|p|l|derecho|
+tenusa|-tenusa|s|g|que se tensa, que se extiende|
+aritmo|-aritmo|s|g|número|
+centi|centí-|p|l|cien, centésima parte|
+kilo|kiló-|p|g|mil|
+mili|milí-|p|l|mil, milésima parte|
+deci|decí-|p|l|diez, décima parte|
+nano|nanó-|p|g|enano, muy pequeño|
+sectriz|-sectriz|s|l|que corta|
+valente|-valente|s|l|que vale|
+in|in-|p|l|no, sin|
+finito|finito|r|l|con límite|
+trans|trans-|p|l|a través, al otro lado|
+versal|-versal|s|l|que gira, que se vuelve|
+potamia|-potamia|s|g|río|
+pen|pen-|p|l|casi|
+insula|ínsula|r|l|isla|
+archi|archi-|p|g|principal, jefe|
+pielago|piélago|r|g|mar, alta mar|
+artida|ártida|r|g|del Norte, de la Osa|
+nimia|-nimia|s|g|nombre|
+carto|carto-|p|g|papel, mapa|
+demo|demo-|p|g|pueblo|
+cracia|-cracia|s|g|poder, gobierno|
+oceano|oceano|r|g|océano, río que rodea el mundo|
+meteoro|meteoro-|p|g|cosa elevada en el cielo|
+sismo|sismo-|p|g|sacudida, terremoto|
+vulcano|vulcano-|p|l|Vulcano, dios del fuego|
+`;
+const ALIAS={"an": "a", "gastero": "gastro", "logia": "logo", "liti": "lito", "oste": "osteo", "artr": "artro", "bronqu": "bronco", "cefalia": "cefalo", "centrismo": "centro", "cotiledonea": "cotiledon", "cutaneo": "cutis", "globina": "globo", "latero": "lateral", "marino": "mar", "nato": "natal", "oxido": "oxi", "tonico": "tono", "venoso": "vena", "cicleta": "ciclo", "biotico": "bio", "trofizacion": "trofo", "biosis": "bio", "ontologia": "onto", "porosis": "poro", "cuadru": "cuadri", "fonia": "fono", "trofia": "trofo", "gamia": "gamo", "sferio": "sfera", "termia": "termo", "dermico": "dermo", "geneo": "geno", "nomia": "nomo", "termico": "termo", "dermis": "dermo", "sim": "sin", "scopico": "scopio", "litico": "lito", "pale": "paleo", "cardia": "cardio", "grafia": "grafo", "metria": "metro", "tropismo": "tropo", "logico": "logo", "neur": "neuro", "dermat": "dermo", "dermato": "dermo", "gastr": "gastro", "nefr": "nefro", "neumon": "neumo", "hepat": "hepato", "rin": "rino", "patia": "pato", "fila": "filo", "tomia": "tomo", "acua": "aqua", "acui": "aqua", "ovi": "ovo", "bara": "baro", "hidr": "hidro", "hidrato": "hidro", "fobo": "fobia", "electr": "electro", "atomico": "tomo", "plastico": "plasma", "grama": "gramo", "metrico": "metro", "log": "logo", "ant": "anti", "ciclon": "ciclo"};
+const kk=k=>{k=norm(k);return ALIAS[k]||k};
+const TIPOS={p:'prefijo',s:'sufijo',r:'raíz'};
+const ELEM=new Map(), EJ=[], EJV=new Set();
+function addEj(w,partes,lit){const n=norm(w);if(EJV.has(n))return;EJV.add(n);EJ.push({w,partes,lit})}
+ALL.forEach(w=>addEj(w.palabra,w.p.map(x=>({t:x.t,k:kk(x.t)})),w.lit));
+TABLA.split('\n').forEach(l=>{
+  if(!l.trim())return;const [k,label,tipo,o,sg,ejs]=l.split('|');
+  ELEM.set(kk(k),{k:kk(k),label,tipo,o,s:sg,ej:[]});
+  (ejs||'').split(';').filter(Boolean).forEach(e=>{const [w,ps]=e.split(':');
+    addEj(w,ps.split('+').map(p=>{const [t,key]=p.includes('=')?p.split('='):[p,p];return {t,k:kk(key)}}))});
+});
+ALL.forEach(w=>w.p.forEach((x,i)=>{const k=kk(x.t);if(!ELEM.has(k))ELEM.set(k,{k,label:'',tipo:i?'s':'p',o:x.l,s:x.s,ej:[],auto:true,t:clean(x.t),pos:new Set()});
+  const e=ELEM.get(k);if(e.auto)e.pos.add(i)}));
+ELEM.forEach(e=>{if(e.auto){e.tipo=e.pos.size>1?'r':[...e.pos][0]?'s':'p';e.label=e.tipo==='p'?e.t+'-':e.tipo==='s'?'-'+e.t:e.t}});
+EJ.forEach(x=>{x.partes.forEach(p=>{const e=ELEM.get(p.k);if(e&&!e.ej.includes(x))e.ej.push(x)})});
+ELEM.forEach(e=>e.ej.sort((a,b)=>a.w.localeCompare(b.w,'es')));
+const glosa=x=>x.lit||(x.partes.every(p=>ELEM.has(p.k))?x.partes.map(p=>ELEM.get(p.k).s.split(',')[0]).join(SEP):'');
+const RZ={q:'',t:'todos',o:'todas',abrir:null};
+function ejHtml(x,cur){
+  return `<li><span class="rz-w">${x.partes.map(p=>{const e=ELEM.get(p.k);
+    if(!e||p.k===cur)return `<span class="${p.k===cur?'rz-act':''}">${p.t}</span>`;
+    return `<button class="rz-link" data-k="${p.k}" aria-label="${p.t}: ver ${e.label}">${p.t}</button>`}).join(SEP)}</span>${glosa(x)?` <span class="rz-g">${glosa(x)}</span>`:''}</li>`;
+}
+function renderRaices(){
+  const q=norm(RZ.q.trim());
+  const todas=[...ELEM.values()];
+  abcPrepara('abcR',RZ,todas,e=>e.label,['pieza','piezas'],false,()=>renderRaices());
+  if(q)$('#abcR').hidden=true;
+  const L=todas.filter(e=>q?norm(e.label+' '+e.s+' '+e.ej.map(x=>x.w).join(' ')).includes(q):letraDe(e.label)===RZ.l);
+  L.sort((a,b)=>norm(a.label.replace(/-/g,'')).localeCompare(norm(b.label.replace(/-/g,'')),'es'));
+  $('#cuentaR').textContent=q?`${L.length} piezas encontradas`:RZ.l?`${L.length} piezas con la letra ${RZ.l}`:'';
+  $('#fichasR').innerHTML=L.length?L.map(e=>`<details class="ficha" data-k="${e.k}" ${RZ.abrir===e.k?'open':''}>
+    <summary><span class="f-main"><span class="f-pal">${e.label}</span><span class="f-lit">${e.s}</span></span><span class="origen o-${e.o}">${TIPOS[e.tipo]} · ${LANG[e.o]}</span></summary>
+    <div class="ficha-cuerpo">${e.ej.length?`<p class="rz-t">Se usa en palabras como:</p><ul class="rz-ej">${e.ej.map(x=>ejHtml(x,e.k)).join('')}</ul>`:'<p class="rz-t">Todavía no hay palabras de ejemplo.</p>'}<p class="env-p"><button class="btn ghost" data-env="${e.k}">Enviar otro ejemplo</button></p></div></details>`).join(''):'<p class="vacio card">No hay nada con esa búsqueda.</p>';
+  $$('.rz-link').forEach(b=>b.onclick=()=>abrirRaiz(b.dataset.k));
+  $$('[data-env]').forEach(b=>b.onclick=()=>abreEnviar(b.dataset.env));
+  if(RZ.abrir){const d=$(`#fichasR details[data-k="${RZ.abrir}"]`);RZ.abrir=null;if(d)setTimeout(()=>d.scrollIntoView({block:'center'}),0)}
+}
+
+/* ventana con una pieza (prefijo, sufijo o raíz) sin salir del diccionario */
+const PZ={pila:[]};
+function abrePieza(k,nuevo){
+  const e=ELEM.get(k);if(!e)return;const d=$('#dlgPieza');
+  if(nuevo)PZ.pila=[];PZ.pila.push(k);
+  d.innerHTML=`<p class="pz-o"><span class="origen o-${e.o}">${TIPOS[e.tipo]} · ${LANG[e.o]}</span></p>
+  <h2 id="t-pieza" class="pz-t">${e.label}</h2><p class="pz-s">${e.s}</p>
+  ${e.ej.length?`<p class="rz-t">Se usa en palabras como:</p><ul class="rz-ej">${e.ej.map(x=>ejHtml(x,e.k)).join('')}</ul>`:'<p class="rz-t">Todavía no hay palabras de ejemplo.</p>'}
+  <div class="acciones">${PZ.pila.length>1?'<button class="btn" type="button" id="pzAtras">‹ volver</button>':''}<button class="btn prim" type="button" id="pzCerrar">cerrar</button></div>`;
+  $$('.rz-link',d).forEach(b=>b.onclick=()=>abrePieza(b.dataset.k));
+  $('#pzCerrar').onclick=()=>d.close();
+  const at=$('#pzAtras');if(at)at.onclick=()=>{PZ.pila.pop();const k0=PZ.pila.pop();abrePieza(k0)};
+  if(!d.open)d.showModal();
+  d.scrollTop=0;$('#pzCerrar').focus({preventScroll:true});
+}
+$('#dlgPieza').addEventListener('click',ev=>{if(ev.target===ev.currentTarget)ev.currentTarget.close()});
+function abrirRaiz(k){
+  Object.assign(RZ,{q:'',t:'todos',o:'todas',abrir:k,l:letraDe(ELEM.get(k).label)||RZ.l});
+  $('#qR').value='';
+  if(location.hash!=='#raices')location.hash='#raices';else renderRaices();
+}
+function initRaices(){
+  $('#qR').oninput=e=>{RZ.q=e.target.value;renderRaices()};
+}
+
+/* ---------- navegación ---------- */
+function ir(){
+  const v=VISTAS.includes(location.hash.slice(1))?location.hash.slice(1):'mazo';
+  window.scrollTo(0,0);
+  VISTAS.forEach(n=>{$('#v-'+n).hidden=n!==v});
+  $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='hoy')renderHoy();
+  if(v==='mazo')renderMazo();
+  if(v==='diccionario')renderDic();
+  if(v==='raices')renderRaices();
+  if(v==='preguntas')renderQuiz();
+  if(v==='corta')renderC();
+}
+window.addEventListener('hashchange',ir);
+
+/* ---------- panel de accesibilidad ---------- */
+let prev=null;
+function abrir(){prev=document.activeElement;$('#velo').classList.add('abierto');$('#panelAcc').classList.add('abierto');$('#rango').focus()}
+function cerrar(){$('#velo').classList.remove('abierto');$('#panelAcc').classList.remove('abierto');if(prev)prev.focus()}
+$('#btnAcc').onclick=abrir;$('#cerrarAcc').onclick=cerrar;$('#velo').onclick=cerrar;
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('#panelAcc').classList.contains('abierto'))cerrar();
+  if(e.key==='Tab'&&$('#panelAcc').classList.contains('abierto')){
+    const f=$$('button,input',$('#panelAcc')).filter(x=>!x.disabled);const a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
+});
+$('#rango').oninput=e=>{S.size=+e.target.value;aplicar()};
+$('#menos').onclick=()=>{S.size=Math.max(85,S.size-10);aplicar()};
+$('#mas').onclick=()=>{S.size=Math.min(180,S.size+10);aplicar()};
+$$('.sw').forEach(b=>b.onclick=()=>{S[b.dataset.k]=!S[b.dataset.k];aplicar()});
+$$('[data-tema]').forEach(b=>b.onclick=()=>{S.tema=b.dataset.tema;aplicar()});
+$('#reset').onclick=()=>{S={...DEF};aplicar()};
+
+$('#nPal').textContent=WORDS.length;
+aplicar();initDic();initRaices();
+$('#btnEnv').onclick=()=>abreEnviar();
+function introVisto(){try{return localStorage.getItem('etymos-intro')==='1'}catch(e){return true}}
+function muestraIntro(){
+  if(introVisto()||(location.hash&&location.hash!=='#mazo'))return;
+  const d=$('#dlgIntro');if(!d||!d.showModal)return;
+  d.showModal();$('#introOk').focus();
+  $('#introOk').onclick=()=>{try{localStorage.setItem('etymos-intro','1')}catch(e){}d.close()};
+}
+if(location.hash!==''&&location.hash!=='#mazo'){try{history.replaceState(null,'',location.pathname+location.search+'#mazo')}catch(e){location.hash='#mazo'}}
+Store.cargar().then(e=>{M.gua=e.guardadas;M.pos=e.pospuestas;M.curso=e.perfil.curso;ir();setTimeout(muestraIntro,400)}).catch(()=>{ir();setTimeout(muestraIntro,400)});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+/* étymos · service worker: la app funciona sin conexión.
+   - La carcasa (HTML, JS, fuentes, iconos) se guarda al instalar y se renueva al cambiar VERSION.
+   - Las palabras (datos/) se piden primero a la red y, si no hay conexión, se usan las guardadas. */
+const VERSION = 'etymos-v1';
+const CARCASA = ['./', 'index.html', 'app.js', 'estilos.css', 'fuentes.css', 'manifest.webmanifest', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/apple-touch-icon.png', 'iconos/favicon-32.png',
+  'fuentes/atkinson-hyperlegible-latin-400-normal.woff2', 'fuentes/atkinson-hyperlegible-latin-400-italic.woff2', 'fuentes/atkinson-hyperlegible-latin-700-normal.woff2', 'fuentes/atkinson-hyperlegible-latin-700-italic.woff2',
+  'fuentes/atkinson-hyperlegible-latin-ext-400-normal.woff2', 'fuentes/atkinson-hyperlegible-latin-ext-400-italic.woff2', 'fuentes/atkinson-hyperlegible-latin-ext-700-normal.woff2', 'fuentes/atkinson-hyperlegible-latin-ext-700-italic.woff2',
+  'fuentes/lexend-latin-400-normal.woff2', 'fuentes/lexend-latin-600-normal.woff2', 'fuentes/lexend-latin-ext-400-normal.woff2', 'fuentes/lexend-latin-ext-600-normal.woff2'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CARCASA)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.includes('/datos/')) {
+    e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(VERSION).then(x => x.put(r, c)); return res; }).catch(() => caches.match(r)));
+    return;
+  }
+  e.respondWith(caches.match(r, { ignoreSearch: true }).then(h => h || fetch(r)));
+});
