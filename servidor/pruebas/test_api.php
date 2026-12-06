@@ -1,0 +1,162 @@
+<?php
+/* Pruebas del servidor con SQLite en memoria de archivo temporal.  Uso: php servidor/pruebas/test_api.php */
+$bd = sys_get_temp_dir() . '/etymos_test_' . getmypid() . '.sqlite';
+@unlink($bd);
+$cfgf = sys_get_temp_dir() . '/etymos_cfg_' . getmypid() . '.php';
+file_put_contents($cfgf, "<?php return ['dsn'=>'sqlite:$bd','pepper'=>'" . str_repeat('x7', 20) . "','zona'=>'Europe/Madrid'];");
+putenv('ETYMOS_CONFIG=' . $cfgf);
+define('ETYMOS', 1);
+require __DIR__ . '/../../web/api/nucleo.php';
+$GLOBALS['ETYMOS_AHORA'] = strtotime('2026-12-07 10:00:00 Europe/Madrid');
+$_SERVER['REMOTE_ADDR'] = '10.0.0.1';
+
+$fallos = 0; $pasan = 0;
+function T(string $n, callable $f): void {
+    global $fallos, $pasan;
+    try { $f(); $pasan++; echo "ok   $n\n"; } catch (Throwable $e) { $fallos++; echo "FALLA $n\n   " . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ")\n"; }
+}
+function eq($a, $b, string $m = ''): void { if ($a !== $b) throw new Exception(($m ? $m . ': ' : '') . 'esperaba ' . json_encode($b) . ' y salió ' . json_encode($a)); }
+function ok($c, string $m = 'condición falsa'): void { if (!$c) throw new Exception($m); }
+function api(string $a, array $in = [], ?string $bearer = null, string $m = 'POST'): array { return manejar($a, $m, $in, $bearer); }
+function nuevo_ip(string $ip): void { $_SERVER['REMOTE_ADDR'] = $ip; }
+
+$palabras = array_keys(datos_juego()['palabras']);
+$P = array_slice($palabras, 0, 12);
+
+T('salud sin tablas: avisa del esquema', function () { [$s, $r] = api('salud', [], null, 'GET'); eq($r['ok'], false); eq($r['motivo'], 'esquema'); });
+foreach (esquema('sqlite') as $sql) bd()->exec($sql);
+T('salud con tablas', function () { [$s, $r] = api('salud', [], null, 'GET'); eq($r['ok'], true); ok(!isset($r['motivo'])); });
+T('hay palabras y alias suficientes', function () { ok(count(datos_juego()['palabras']) > 300); ok(count(datos_juego()['alias']) >= 100); });
+
+$tok = ''; $tarj = [];
+T('crear clase: validaciones', function () {
+    eq(api('clase_crear', ['nombre' => '', 'curso' => 1, 'n' => 5])[0], 400);
+    eq(api('clase_crear', ['nombre' => '1A', 'curso' => 9, 'n' => 5])[0], 400);
+    eq(api('clase_crear', ['nombre' => '1A', 'curso' => 1, 'n' => 0])[0], 400);
+    eq(api('clase_crear', ['nombre' => '1A', 'curso' => 1, 'n' => 500])[0], 400);
+    eq(api('clase_crear', ['nombre' => '<script>', 'curso' => 1, 'n' => 5])[0], 400);
+});
+T('crear clase: 30 tarjetas con alias distintos y códigos válidos', function () use (&$tok, &$tarj) {
+    [$s, $r] = api('clase_crear', ['nombre' => '1º ESO A', 'curso' => 1, 'n' => 30]); eq($s, 200);
+    $tok = $r['token']; $tarj = $r['tarjetas'];
+    eq(count($tarj), 30); eq(count(array_unique(array_column($tarj, 'alias'))), 30); eq(count(array_unique(array_column($tarj, 'codigo'))), 30);
+    foreach ($tarj as $t) ok(preg_match('/^[a-z]{3,10}-[A-HJ-NP-Z2-9]{6}$/', $t['codigo']) === 1, $t['codigo']);
+    ok(strlen($tok) >= 30); eq($r['caduca'], '2027-08-31');
+});
+T('en la base no queda ni el código ni la clave en claro', function () use ($tok, $tarj) {
+    $vol = json_encode(filas('SELECT * FROM alumnos')) . json_encode(filas('SELECT * FROM clases'));
+    ok(strpos($vol, $tok) === false, 'token en claro'); ok(strpos($vol, explode('-', $tarj[0]['codigo'])[1]) === false, 'código en claro');
+    ok(strpos(json_encode(filas('PRAGMA table_info(alumnos)')), 'nombre') === false, 'hay columna de nombre');
+});
+$s1 = ''; 
+T('entrar: código incorrecto', function () { [$s, $r] = api('entrar', ['codigo' => 'cardio-AAAAAA']); eq($s, 401); });
+T('entrar: formato raro no rompe', function () { foreach (["", "'; DROP TABLE alumnos;--", str_repeat('a', 5000), "ñandú-ABCDEF"] as $c) eq(api('entrar', ['codigo' => $c])[0], 401); ok((int)fila('SELECT COUNT(*) n FROM alumnos')['n'] === 30); });
+T('entrar: límite de intentos fallidos (429) y se levanta con otra IP', function () use ($tarj) {
+    $s = 0; for ($i = 0; $i < 12; $i++) $s = api('entrar', ['codigo' => 'bio-ZZZZZ' . $i])[0];
+    eq(api('entrar', ['codigo' => $tarj[0]['codigo']])[0], 429, 'tras muchos fallos bloquea incluso el código bueno');
+    nuevo_ip('10.0.0.2');
+});
+T('entrar: código bueno (en minúsculas y con espacio) y bono del primer día', function () use ($tarj, &$s1) {
+    $c = strtolower($tarj[0]['codigo']); $c = str_replace('-', ' ', $c);
+    [$s, $r] = api('entrar', ['codigo' => $c]); eq($s, 200, json_encode($r));
+    eq($r['alias'], $tarj[0]['alias']); eq($r['bono'], 2); eq($r['racha'], 1); eq($r['puntos'], 2); $s1 = $r['sesion'];
+});
+T('yo: mismo día no repite bono', function () use (&$s1) { [$s, $r] = api('yo', [], $s1); eq($r['bono'], 0); eq($r['puntos'], 2); });
+T('sin sesión o con sesión falsa: 401', function () { eq(api('yo')[0], 401); eq(api('yo', [], 'x')[0], 401); eq(api('lote', ['lote' => []], str_repeat('a', 30))[0], 401); });
+$ev = fn($i, $t, $k, $x = []) => array_merge(['i' => $i, 't' => $t, 'k' => $k], $x);
+T('lote: guardar da 1, repetir no, mismo id se ignora', function () use (&$s1, $ev, $P) {
+    [$s, $r] = api('lote', ['lote' => [$ev('a1', 'g', $P[0])]], $s1); eq($r['ganados'], 1); eq($r['puntos'], 3);
+    [$s, $r] = api('lote', ['lote' => [$ev('a2', 'g', $P[0])]], $s1); eq($r['ganados'], 0);
+    [$s, $r] = api('lote', ['lote' => [$ev('a1', 'g', $P[1])]], $s1); eq($r['ganados'], 0); ok(!array_key_exists($P[1], (array)$r["guardadas"]));
+});
+T('lote: quiz sin pista 3, con pista 2, fallo 0; corta 3 y 1', function () use (&$s1, $ev, $P) {
+    eq(api('lote', ['lote' => [$ev('q1', 'q', $P[2], ['ok' => 1, 'p' => 0])]], $s1)[1]['ganados'], 3);
+    eq(api('lote', ['lote' => [$ev('q2', 'q', $P[2], ['ok' => 1, 'p' => 2])]], $s1)[1]['ganados'], 2);
+    eq(api('lote', ['lote' => [$ev('q3', 'q', $P[2], ['ok' => 0, 'p' => 0])]], $s1)[1]['ganados'], 0);
+    eq(api('lote', ['lote' => [$ev('c1', 'c', $P[3], ['l' => 1])]], $s1)[1]['ganados'], 3);
+    eq(api('lote', ['lote' => [$ev('c2', 'c', $P[3], ['l' => 0])]], $s1)[1]['ganados'], 1);
+});
+T('lote: palabra inventada, evento mal formado y fechas inválidas se ignoran', function () use (&$s1, $ev, $P) {
+    [$s, $r] = api('lote', ['lote' => [$ev('z1', 'g', 'palabra-que-no-existe'), ['t' => 'g'], null, 5, $ev('z2', 'zz', $P[0]), $ev('z3', 'v', $P[5], ['h' => 'mañana']), $ev('z4', 'q', ["x"]), $ev("z5'); DROP TABLE alumnos;--", 'g', $P[4])]], $s1);
+    eq($s, 200); ok(!array_key_exists($P[5], (array)$r['guardadas'])); ok((int)fila('SELECT COUNT(*) n FROM alumnos')['n'] === 30);
+});
+T('lote: la vista se anota y desaparece al guardar', function () use (&$s1, $ev, $P) {
+    [$s, $r] = api('lote', ['lote' => [$ev('v1', 'v', $P[6], ['h' => '2026-12-08'])]], $s1); eq(((array)$r['pospuestas'])[$P[6]], '2026-12-08');
+    [$s, $r] = api('lote', ['lote' => [$ev('v2', 'g', $P[6])]], $s1); ok(!array_key_exists($P[6], (array)$r['pospuestas'])); ok(array_key_exists($P[6], (array)$r['guardadas']));
+});
+T('tope diario: la actividad no pasa de 40 puntos al día', function () use (&$s1, $ev, $P) {
+    $l = []; for ($i = 0; $i < 30; $i++) $l[] = $ev("t$i", 'c', $P[7], ['l' => 1]);
+    [$s, $r] = api('lote', ['lote' => $l], $s1); eq($r['hoy'], 40);
+    eq(api('lote', ['lote' => [$ev('t99', 'c', $P[7], ['l' => 1])]], $s1)[1]['ganados'], 0);
+});
+T('racha: al día siguiente sube a 2 con bono 3; saltando un día vuelve a 1', function () use (&$s1) {
+    $GLOBALS['ETYMOS_AHORA'] += 86400; [$s, $r] = api('yo', [], $s1); eq($r['racha'], 2); eq($r['bono'], 3); eq($r['hoy'], 0);
+    $GLOBALS['ETYMOS_AHORA'] += 3 * 86400; [$s, $r] = api('yo', [], $s1); eq($r['racha'], 1); eq($r['mejor'], 2);
+});
+T('aislamiento: cada alumno solo ve y cambia lo suyo', function () use ($tarj, $ev, $P) {
+    [$s, $r2] = api('entrar', ['codigo' => $tarj[1]['codigo']]); eq($s, 200); ok(count((array)$r2['guardadas']) === 0);
+    api('lote', ['lote' => [$ev('b1', 'g', $P[9])]], $r2['sesion']);
+    $a = fila('SELECT id FROM alumnos WHERE alias=?', [$tarj[0]['alias']])['id']; $b = fila('SELECT id FROM alumnos WHERE alias=?', [$tarj[1]['alias']])['id'];
+    eq((int)fila('SELECT COUNT(*) n FROM guardadas WHERE alumno_id=? AND palabra=?', [$a, $P[9]])['n'], 0);
+    eq((int)fila('SELECT COUNT(*) n FROM guardadas WHERE alumno_id=? AND palabra=?', [$b, $P[9]])['n'], 1);
+    [$s, $r] = api('lote', ['lote' => [array_merge($ev('b2', 'g', $P[10]), ['alumno_id' => $a, 'alias' => $tarj[0]['alias']])]], $r2['sesion']);
+    eq((int)fila('SELECT COUNT(*) n FROM guardadas WHERE alumno_id=?', [$a])['n'] >= 0, true);
+    eq((int)fila('SELECT COUNT(*) n FROM guardadas WHERE alumno_id=? AND palabra=?', [$a, $P[10]])['n'], 0, 'no se puede escribir en otro alumno');
+});
+T('panel: sin clave o con clave falsa → 401; el profe ve solo alias', function () use ($tok) {
+    eq(api('panel', [])[0], 401); eq(api('panel', ['token' => str_repeat('a', 30)])[0], 401);
+    [$s, $r] = api('panel', ['token' => $tok]); eq($s, 200); eq(count($r['alumnos']), 30); eq($r['clase']['nombre'], '1º ESO A');
+    $j = json_encode($r); foreach (['codigo', 'correo', 'email'] as $x) ok(strpos($j, $x) === false, "el panel muestra $x");
+    $a = array_values(array_filter($r['alumnos'], fn($x) => $x['puntos'] > 0)); ok(count($a) >= 1);
+    $x = array_values(array_filter($r['alumnos'], fn($x) => $x['quizN'] > 0))[0]; eq($x['quizN'], 3); eq($x['quizOk'], 2); eq($x['cortaN'], 33);
+    eq(count($r['actividad']), 14); ok(count($r['masGuardadas']) >= 1);
+});
+T('panel: palabras más falladas (mínimo 5 intentos)', function () use ($tok, $tarj, $ev, $P) {
+    for ($i = 0; $i < 6; $i++) { [$s, $r] = api('entrar', ['codigo' => $tarj[2 + $i]['codigo']]); api('lote', ['lote' => [$ev("f$i", 'q', $P[11], ['ok' => $i < 2 ? 1 : 0, 'p' => 1])]], $r['sesion']); }
+    [$s, $r] = api('panel', ['token' => $tok]); $f = array_values(array_filter($r['fallos'], fn($x) => $x['palabra'] === $P[11]));
+    eq(count($f), 1); eq($f[0]['intentos'], 6); eq($f[0]['fallos'], 4); eq($f[0]['pct'], 67); eq($f[0]['alumnos'], 4);
+});
+T('mas_tarjetas, nuevo_codigo (el viejo deja de valer y se cierran sesiones), quitar', function () use ($tok, $tarj, &$s1) {
+    [$s, $r] = api('mas_tarjetas', ['token' => $tok, 'n' => 5]); eq(count($r['tarjetas']), 5);
+    $viejo = $tarj[0]['codigo'];
+    [$s, $r] = api('nuevo_codigo', ['token' => $tok, 'alias' => $tarj[0]['alias']]); eq($s, 200); ok($r['codigo'] !== $viejo); eq($r['alias'], $tarj[0]['alias']);
+    eq(api('yo', [], $s1)[0], 401, 'la sesión antigua sigue viva');
+    nuevo_ip('10.0.0.9'); eq(api('entrar', ['codigo' => $viejo])[0], 401); eq(api('entrar', ['codigo' => $r['codigo']])[0], 200);
+    eq(api('nuevo_codigo', ['token' => $tok, 'alias' => 'inexistente'])[0], 404);
+    eq(api('quitar', ['token' => $tok, 'alias' => $tarj[29]['alias']])[1]['quitados'], 1);
+    eq(count(api('panel', ['token' => $tok])[1]['alumnos']), 34);
+});
+T('otra clase no ve ni toca la primera', function () use ($tok, $tarj) {
+    nuevo_ip('10.0.0.5'); [$s, $r] = api('clase_crear', ['nombre' => '1B', 'curso' => 1, 'n' => 3]); $t2 = $r['token'];
+    eq(count(api('panel', ['token' => $t2])[1]['alumnos']), 3);
+    eq(api('nuevo_codigo', ['token' => $t2, 'alias' => $tarj[0]['alias']])[0], 404);
+    eq(api('clase_borrar', ['token' => $t2, 'confirmo' => '1º ESO A'])[0], 400);
+    eq(count(api('panel', ['token' => $tok])[1]['alumnos']), 34);
+});
+T('proponer palabra: duplicada y nueva', function () use ($P) {
+    nuevo_ip('10.0.0.3'); $c = fila('SELECT alias FROM alumnos LIMIT 1'); 
+    $cod = null; foreach (filas('SELECT id FROM alumnos LIMIT 1') as $x) { $t = token(); q('INSERT INTO sesiones (token_hash, alumno_id, creada) VALUES (?,?,?)', [hmac('s|' . $t), $x['id'], hoy()]); $cod = $t; }
+    eq(api('proponer', ['palabra' => $P[0]], $cod)[1]['duplicada'], true);
+    eq(api('proponer', ['palabra' => 'xilófago', 'nota' => 'come madera'], $cod)[1]['duplicada'], false);
+    eq((int)fila('SELECT COUNT(*) n FROM propuestas')['n'], 1);
+    eq(api('proponer', ['palabra' => str_repeat('a', 80)], $cod)[0], 400);
+});
+T('borrar clase: pide el nombre exacto y lo borra todo', function () use ($tok) {
+    eq(api('clase_borrar', ['token' => $tok, 'confirmo' => 'otra'])[0], 400);
+    eq(api('clase_borrar', ['token' => $tok, 'confirmo' => '1º ESO A'])[0], 200);
+    eq(api('panel', ['token' => $tok])[0], 401);
+    foreach (['eventos', 'guardadas', 'sesiones'] as $t) eq((int)fila("SELECT COUNT(*) n FROM $t WHERE alumno_id NOT IN (SELECT id FROM alumnos)")['n'], 0, "restos en $t");
+    eq((int)fila('SELECT COUNT(*) n FROM alumnos WHERE clase_id NOT IN (SELECT id FROM clases)')['n'], 0);
+});
+T('limpieza: borra las clases caducadas', function () {
+    $GLOBALS['ETYMOS_AHORA'] = strtotime('2027-09-02 10:00:00 Europe/Madrid');
+    $antes = (int)fila('SELECT COUNT(*) n FROM clases')['n']; ok($antes >= 1);
+    foreach (filas('SELECT id FROM clases WHERE caduca < ?', [hoy()]) as $c) borrar_clase((int)$c['id']);
+    eq((int)fila('SELECT COUNT(*) n FROM clases')['n'], 0); eq((int)fila('SELECT COUNT(*) n FROM alumnos')['n'], 0);
+});
+T('rutas: método y acción desconocida', function () { eq(api('clase_crear', [], null, 'GET')[0], 405); eq(api('nada')[0], 404); });
+T('config incompleta no filtra detalles', function () { [$s, $r] = api('salud', [], null, 'GET'); ok(!isset($r['bd_clave'])); });
+
+echo "\n$pasan pasan, $fallos fallan\n";
+@unlink($bd); @unlink($cfgf);
+exit($fallos ? 1 : 0);

@@ -38,7 +38,7 @@ js += """
 """
 s = s.replace(m.group(0), '<script src="app.js"></script>')
 # 5) la versión pública no envía palabras todavía (no hay servidor de propuestas)
-css += "\n#btnEnv{display:none!important}\n.aviso{display:none!important}\n"
+css += "\nbody:not(.clase) #btnEnv{display:none!important}\n.aviso{display:none!important}\n"
 # 6) metadatos de la app instalable
 una(r'<title>etymos</title>', '<title>étymos · las palabras de la ciencia</title>\n<meta name="description" content="Aprende las palabras de la ciencia partiéndolas en sus raíces griegas y latinas.">\n<meta name="theme-color" content="#efe4c6">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" type="image/png" sizes="32x32" href="iconos/favicon-32.png">\n<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">\n<meta name="referrer" content="no-referrer">')
 web = raiz / 'web'

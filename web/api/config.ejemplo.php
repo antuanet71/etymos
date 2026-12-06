@@ -1,0 +1,19 @@
+<?php
+/* étymos · plantilla de configuración del servidor.
+ *
+ * 1. Copia este archivo con el nombre  etymos-config.php  y colócalo UNA carpeta por ENCIMA de "public"
+ *    (en tu hosting: /var/www/acercate.pro/etymos-config.php), es decir, fuera de lo que se ve en internet.
+ *    Si no puedes, ponlo en la carpeta api/ con el nombre config.local.php (el servidor bloquea su descarga).
+ * 2. Rellena los datos de tu base de datos y genera un "pepper" (texto largo y aleatorio). NUNCA se sube a GitHub.
+ */
+return [
+    'bd_host'    => 'localhost',
+    'bd_nombre'  => 'NOMBRE_DE_LA_BASE',
+    'bd_usuario' => 'USUARIO_DE_LA_BASE',
+    'bd_clave'   => 'CONTRASEÑA_DE_LA_BASE',
+
+    // Texto largo aleatorio (mínimo 32 caracteres). Cámbialo solo si quieres invalidar todos los códigos.
+    'pepper'     => 'PEGA_AQUI_UN_TEXTO_LARGO_ALEATORIO_DE_MAS_DE_32_CARACTERES',
+
+    'zona'       => 'Europe/Madrid',
+];

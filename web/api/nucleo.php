@@ -1,0 +1,457 @@
+<?php
+/* étymos · núcleo del servidor. No se ejecuta directamente: lo carga index.php. */
+if (!defined('ETYMOS')) { http_response_code(404); exit; }
+
+class ApiError extends Exception {
+    public int $estado;
+    public function __construct(int $estado, string $msg) { parent::__construct($msg); $this->estado = $estado; }
+}
+
+/* ---------- configuración ---------- */
+function cfg(string $k, $def = null) {
+    static $c = null;
+    if ($c === null) {
+        $c = [];
+        $rutas = [getenv('ETYMOS_CONFIG') ?: '', dirname(__DIR__, 4) . '/etymos-config.php', __DIR__ . '/config.local.php'];
+        foreach ($rutas as $r) {
+            if ($r !== '' && is_file($r)) { $x = require $r; if (is_array($x)) { $c = $x; break; } }
+        }
+        if (!$c) throw new ApiError(503, 'config');
+    }
+    return $c[$k] ?? $def;
+}
+function ahora(): int { return $GLOBALS['ETYMOS_AHORA'] ?? time(); }
+function zona(): DateTimeZone { return new DateTimeZone(cfg('zona', 'Europe/Madrid')); }
+function dia_de(int $ts): string { return (new DateTime('@' . $ts))->setTimezone(zona())->format('Y-m-d'); }
+function hoy(): string { return dia_de(ahora()); }
+function ayer(): string { return dia_de(ahora() - 86400); }
+function dif_dias(string $a, string $b): int {
+    return (int)round((strtotime($b . ' 12:00:00 UTC') - strtotime($a . ' 12:00:00 UTC')) / 86400);
+}
+
+/* ---------- reglas de puntos (se pueden cambiar en la configuración) ---------- */
+function regla(string $k): int {
+    static $d = ['guardar' => 1, 'quiz' => 2, 'quiz_sin_pista' => 1, 'corta_limpia' => 3, 'corta_con_fallos' => 1,
+                 'constancia' => 2, 'racha_max' => 5, 'tope_diario' => 40, 'max_lote' => 200, 'max_guardadas' => 2000];
+    $r = cfg('reglas', []);
+    return (int)($r[$k] ?? $d[$k]);
+}
+
+/* ---------- base de datos ---------- */
+function bd(): PDO {
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $dsn = cfg('dsn');
+    if (!$dsn) $dsn = 'mysql:host=' . cfg('bd_host', 'localhost') . ';dbname=' . cfg('bd_nombre') . ';charset=utf8mb4';
+    try {
+        $pdo = new PDO($dsn, cfg('bd_usuario'), cfg('bd_clave'), [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
+    } catch (PDOException $e) { error_log('etymos bd: ' . $e->getMessage()); throw new ApiError(503, 'bd'); }
+    if (strpos($dsn, 'sqlite') === 0) $pdo->exec('PRAGMA foreign_keys=ON');
+    return $pdo;
+}
+function es_mysql(): bool { return bd()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'; }
+function q(string $sql, array $p = []): PDOStatement { $s = bd()->prepare($sql); $s->execute($p); return $s; }
+function fila(string $sql, array $p = []): ?array { $r = q($sql, $p)->fetch(); return $r ?: null; }
+function filas(string $sql, array $p = []): array { return q($sql, $p)->fetchAll(); }
+function bloqueo(): string { return es_mysql() ? ' FOR UPDATE' : ''; }
+function marcas(array $a): string { return implode(',', array_fill(0, count($a), '?')); }
+
+function esquema(string $motor): array {
+    $my = $motor === 'mysql';
+    $pk = $my ? 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    $u = $my ? 'INT UNSIGNED' : 'INTEGER';
+    $fin = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin' : '';
+    return [
+        "CREATE TABLE IF NOT EXISTS clases (id $pk, nombre VARCHAR(60) NOT NULL, curso TINYINT NOT NULL DEFAULT 0, token_hash CHAR(64) NOT NULL UNIQUE, creada CHAR(10) NOT NULL, caduca CHAR(10) NOT NULL)$fin",
+        "CREATE TABLE IF NOT EXISTS alumnos (id $pk, clase_id $u NOT NULL, alias VARCHAR(20) NOT NULL, codigo_hash CHAR(64) NOT NULL UNIQUE, puntos INT NOT NULL DEFAULT 0, racha INT NOT NULL DEFAULT 0, mejor INT NOT NULL DEFAULT 0, ultimo CHAR(10) NOT NULL DEFAULT '', hoy_pts INT NOT NULL DEFAULT 0, hoy_dia CHAR(10) NOT NULL DEFAULT '', creado CHAR(10) NOT NULL, UNIQUE (clase_id, alias), FOREIGN KEY (clase_id) REFERENCES clases(id) ON DELETE CASCADE)$fin",
+        "CREATE TABLE IF NOT EXISTS sesiones (token_hash CHAR(64) NOT NULL PRIMARY KEY, alumno_id $u NOT NULL, creada CHAR(10) NOT NULL, FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE)$fin",
+        "CREATE TABLE IF NOT EXISTS guardadas (alumno_id $u NOT NULL, palabra VARCHAR(60) NOT NULL, dia CHAR(10) NOT NULL, PRIMARY KEY (alumno_id, palabra), FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE)$fin",
+        "CREATE TABLE IF NOT EXISTS vistas (alumno_id $u NOT NULL, palabra VARCHAR(60) NOT NULL, hasta CHAR(10) NOT NULL, PRIMARY KEY (alumno_id, palabra), FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE)$fin",
+        "CREATE TABLE IF NOT EXISTS eventos (id $pk, alumno_id $u NOT NULL, dia CHAR(10) NOT NULL, tipo CHAR(1) NOT NULL, palabra VARCHAR(60) NOT NULL, res VARCHAR(12) NOT NULL, pts INT NOT NULL DEFAULT 0, uid VARCHAR(40) NOT NULL, UNIQUE (alumno_id, uid), FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE)$fin",
+        "CREATE INDEX IF NOT EXISTS idx_eventos_dia ON eventos (alumno_id, dia)",
+        "CREATE INDEX IF NOT EXISTS idx_eventos_palabra ON eventos (palabra)",
+        "CREATE TABLE IF NOT EXISTS limites (clave CHAR(64) NOT NULL PRIMARY KEY, desde INT NOT NULL, n INT NOT NULL)$fin",
+        "CREATE TABLE IF NOT EXISTS propuestas (id $pk, fecha CHAR(10) NOT NULL, palabra VARCHAR(60) NOT NULL, nota VARCHAR(300) NOT NULL, clase_id $u NULL, estado VARCHAR(12) NOT NULL DEFAULT 'nueva')$fin",
+    ];
+}
+
+/* ---------- utilidades de seguridad ---------- */
+function hmac(string $s): string {
+    $p = cfg('pepper');
+    if (!is_string($p) || strlen($p) < 32) throw new ApiError(503, 'config');
+    return hash_hmac('sha256', $s, $p);
+}
+function token(int $bytes = 24): string { return rtrim(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), '='); }
+function ip(): string { return $_SERVER['REMOTE_ADDR'] ?? 'cli'; }
+
+function limite_ok(string $acc, int $max, int $seg): bool {
+    $r = fila('SELECT desde, n FROM limites WHERE clave=?', [hmac('l|' . $acc . '|' . ip())]);
+    if (!$r || ahora() - (int)$r['desde'] > $seg) return true;
+    return (int)$r['n'] < $max;
+}
+function limite_sumar(string $acc, int $seg): void {
+    $k = hmac('l|' . $acc . '|' . ip());
+    $r = fila('SELECT desde, n FROM limites WHERE clave=?', [$k]);
+    if (!$r || ahora() - (int)$r['desde'] > $seg) {
+        q('DELETE FROM limites WHERE clave=?', [$k]);
+        q('INSERT INTO limites (clave, desde, n) VALUES (?,?,1)', [$k, ahora()]);
+    } else q('UPDATE limites SET n=n+1 WHERE clave=?', [$k]);
+}
+
+/* ---------- datos del juego (palabras válidas y alias posibles) ---------- */
+function datos_juego(): array {
+    static $d = null;
+    if ($d !== null) return $d;
+    $f = __DIR__ . '/../datos/palabras.json';
+    $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+    $d = ['palabras' => [], 'alias' => []];
+    if (!is_array($j)) return $d;
+    foreach (($j['palabras'] ?? []) as $w) $d['palabras'][implode('', array_column($w['p'] ?? [], 't'))] = 1;
+    foreach (($j['elementos'] ?? []) as $e) {
+        $c = (string)($e['clave'] ?? '');
+        if (preg_match('/^[a-z]{3,10}$/', $c)) $d['alias'][$c] = 1;
+    }
+    $d['alias'] = array_keys($d['alias']);
+    return $d;
+}
+
+/* ---------- códigos de alumno ---------- */
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function sufijo(): string { $s = ''; for ($i = 0; $i < 6; $i++) $s .= ALFABETO[random_int(0, 31)]; return $s; }
+function normaliza_codigo(string $c): ?string {
+    $c = trim($c);
+    if (!preg_match('/^([A-Za-z]{3,10})[-\s]?([A-Za-z0-9]{6})$/', $c, $m)) return null;
+    return strtolower($m[1]) . '-' . strtoupper($m[2]);
+}
+
+function crear_alumnos(int $clase_id, int $n): array {
+    $pool = datos_juego()['alias'];
+    if (count($pool) < 30) throw new ApiError(500, 'alias');
+    $usados = array_column(filas('SELECT alias FROM alumnos WHERE clase_id=?', [$clase_id]), 'alias');
+    $libres = array_values(array_diff($pool, $usados));
+    if (count($libres) < $n) throw new ApiError(400, 'No caben tantos alumnos');
+    shuffle($libres);
+    $tarjetas = [];
+    for ($i = 0; $i < $n; $i++) {
+        $alias = $libres[$i];
+        for ($intento = 0; $intento < 8; $intento++) {
+            $codigo = $alias . '-' . sufijo();
+            try {
+                q('INSERT INTO alumnos (clase_id, alias, codigo_hash, creado) VALUES (?,?,?,?)', [$clase_id, $alias, hmac('c|' . $codigo), hoy()]);
+                $tarjetas[] = ['alias' => $alias, 'codigo' => $codigo];
+                break;
+            } catch (PDOException $e) { if ($intento === 7) throw $e; }
+        }
+    }
+    return $tarjetas;
+}
+
+function caducidad(): string {
+    $y = (int)substr(hoy(), 0, 4); $m = (int)substr(hoy(), 5, 2);
+    return ($m >= 9 ? $y + 1 : $y) . '-08-31';
+}
+
+/* ---------- autenticación ---------- */
+function clase_auth(?string $tok): array {
+    if (!$tok || strlen($tok) < 20 || strlen($tok) > 80) throw new ApiError(401, 'clave');
+    if (!limite_ok('profe', 20, 600)) throw new ApiError(429, 'Demasiados intentos. Espera unos minutos.');
+    $c = fila('SELECT * FROM clases WHERE token_hash=?', [hmac('p|' . $tok)]);
+    if (!$c) { limite_sumar('profe', 600); throw new ApiError(401, 'clave'); }
+    return $c;
+}
+function jugador_auth(?string $tok): array {
+    if (!$tok || strlen($tok) < 20 || strlen($tok) > 80) throw new ApiError(401, 'sesion');
+    $a = fila('SELECT a.* FROM sesiones s JOIN alumnos a ON a.id=s.alumno_id WHERE s.token_hash=?', [hmac('s|' . $tok)]);
+    if (!$a) throw new ApiError(401, 'sesion');
+    return $a;
+}
+
+/* ---------- progreso y puntos ---------- */
+function registra_dia(array &$a): int {
+    $h = hoy();
+    if ($a['hoy_dia'] !== $h) { $a['hoy_pts'] = 0; $a['hoy_dia'] = $h; }
+    if ($a['ultimo'] === $h) return 0;
+    $a['racha'] = $a['ultimo'] === ayer() ? (int)$a['racha'] + 1 : 1;
+    if ($a['racha'] > $a['mejor']) $a['mejor'] = $a['racha'];
+    $a['ultimo'] = $h;
+    $bono = regla('constancia') + min($a['racha'] - 1, regla('racha_max'));
+    $a['puntos'] = (int)$a['puntos'] + $bono;
+    return $bono;
+}
+function guarda_alumno(array $a): void {
+    q('UPDATE alumnos SET puntos=?, racha=?, mejor=?, ultimo=?, hoy_pts=?, hoy_dia=? WHERE id=?',
+      [$a['puntos'], $a['racha'], $a['mejor'], $a['ultimo'], $a['hoy_pts'], $a['hoy_dia'], $a['id']]);
+}
+function progreso(array $a): array {
+    $g = []; foreach (filas('SELECT palabra, dia FROM guardadas WHERE alumno_id=?', [$a['id']]) as $r) $g[$r['palabra']] = $r['dia'];
+    $v = []; foreach (filas('SELECT palabra, hasta FROM vistas WHERE alumno_id=?', [$a['id']]) as $r) $v[$r['palabra']] = $r['hasta'];
+    $c = fila('SELECT curso FROM clases WHERE id=?', [$a['clase_id']]);
+    return ['alias' => $a['alias'], 'curso' => (int)($c['curso'] ?? 0), 'puntos' => (int)$a['puntos'], 'racha' => (int)$a['racha'], 'mejor' => (int)$a['mejor'],
+            'hoy' => (int)$a['hoy_pts'], 'guardadas' => (object)$g, 'pospuestas' => (object)$v];
+}
+
+function con_transaccion(callable $f) {
+    $pdo = bd(); $pdo->beginTransaction();
+    try { $r = $f(); $pdo->commit(); return $r; }
+    catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+}
+
+function carga_bloqueada(int $id): array {
+    $a = fila('SELECT * FROM alumnos WHERE id=?' . bloqueo(), [$id]);
+    if (!$a) throw new ApiError(401, 'sesion');
+    return $a;
+}
+
+/* ---------- acciones ---------- */
+function a_salud(): array {
+    $r = ['ok' => false, 'version' => 1];
+    try { bd(); $r['bd'] = true; }
+    catch (ApiError $e) { $r['motivo'] = $e->getMessage(); return $r; }
+    try { q('SELECT 1 FROM clases LIMIT 1'); q('SELECT 1 FROM eventos LIMIT 1'); $r['ok'] = true; }
+    catch (Throwable $e) { $r['motivo'] = 'esquema'; }
+    return $r;
+}
+
+function a_clase_crear(array $in): array {
+    if (!limite_ok('crear', 10, 3600)) throw new ApiError(429, 'Has creado muchas clases seguidas. Inténtalo más tarde.');
+    $nombre = trim((string)($in['nombre'] ?? ''));
+    $curso = (int)($in['curso'] ?? 0);
+    $n = (int)($in['n'] ?? 0);
+    if ($nombre === '' || mb_strlen($nombre) > 40) throw new ApiError(400, 'El nombre de la clase debe tener entre 1 y 40 caracteres');
+    if (preg_match('/[<>]/', $nombre)) throw new ApiError(400, 'El nombre tiene caracteres no válidos');
+    if ($curso < 0 || $curso > 6) throw new ApiError(400, 'Curso no válido');
+    if ($n < 1 || $n > 80) throw new ApiError(400, 'El número de alumnos debe estar entre 1 y 80');
+    limite_sumar('crear', 3600);
+    $tok = token(24);
+    return con_transaccion(function () use ($nombre, $curso, $n, $tok) {
+        q('INSERT INTO clases (nombre, curso, token_hash, creada, caduca) VALUES (?,?,?,?,?)', [$nombre, $curso, hmac('p|' . $tok), hoy(), caducidad()]);
+        $id = (int)bd()->lastInsertId();
+        return ['token' => $tok, 'caduca' => caducidad(), 'tarjetas' => crear_alumnos($id, $n)];
+    });
+}
+
+function a_entrar(array $in): array {
+    if (!limite_ok('entrar', 12, 600)) throw new ApiError(429, 'Demasiados intentos. Espera unos minutos.');
+    $cod = normaliza_codigo((string)($in['codigo'] ?? ''));
+    $a = $cod ? fila('SELECT * FROM alumnos WHERE codigo_hash=?', [hmac('c|' . $cod)]) : null;
+    if (!$a) { limite_sumar('entrar', 600); throw new ApiError(401, 'Ese código no es correcto'); }
+    $tok = token(24);
+    return con_transaccion(function () use ($a, $tok) {
+        q('INSERT INTO sesiones (token_hash, alumno_id, creada) VALUES (?,?,?)', [hmac('s|' . $tok), $a['id'], hoy()]);
+        $a = carga_bloqueada((int)$a['id']);
+        $bono = registra_dia($a);
+        guarda_alumno($a);
+        if ($bono) q('INSERT INTO eventos (alumno_id, dia, tipo, palabra, res, pts, uid) VALUES (?,?,?,?,?,?,?)', [$a['id'], hoy(), 'e', 'racha ' . $a['racha'], '', $bono, 'e' . hoy()]);
+        return ['sesion' => $tok, 'bono' => $bono] + progreso($a);
+    });
+}
+
+function a_yo(?string $bearer): array {
+    $a0 = jugador_auth($bearer);
+    return con_transaccion(function () use ($a0) {
+        $a = carga_bloqueada((int)$a0['id']);
+        $bono = registra_dia($a);
+        guarda_alumno($a);
+        if ($bono) q('INSERT INTO eventos (alumno_id, dia, tipo, palabra, res, pts, uid) VALUES (?,?,?,?,?,?,?)', [$a['id'], hoy(), 'e', 'racha ' . $a['racha'], '', $bono, 'e' . hoy()]);
+        return ['bono' => $bono] + progreso($a);
+    });
+}
+
+function a_salir(?string $bearer): array {
+    jugador_auth($bearer);
+    q('DELETE FROM sesiones WHERE token_hash=?', [hmac('s|' . $bearer)]);
+    return ['ok' => true];
+}
+
+function a_lote(?string $bearer, array $in): array {
+    $a0 = jugador_auth($bearer);
+    $lote = $in['lote'] ?? null;
+    if (!is_array($lote)) throw new ApiError(400, 'Lote no válido');
+    $lote = array_slice(array_values($lote), 0, regla('max_lote'));
+    $validas = datos_juego()['palabras'];
+    return con_transaccion(function () use ($a0, $lote, $validas) {
+        $a = carga_bloqueada((int)$a0['id']);
+        $ganados = registra_dia($a);
+        $filas = [];
+        if ($ganados) $filas[] = ['e', 'racha ' . $a['racha'], '', $ganados, 'e' . hoy()];
+        $uids = [];
+        foreach ($lote as $ev) if (is_array($ev) && isset($ev['i']) && is_string($ev['i'])) $uids[] = substr($ev['i'], 0, 40);
+        $vistos = [];
+        if ($uids) foreach (filas('SELECT uid FROM eventos WHERE alumno_id=? AND uid IN (' . marcas($uids) . ')', array_merge([$a['id']], $uids)) as $r) $vistos[$r['uid']] = 1;
+        $nuevos = [];
+        $guardadas = array_column(filas('SELECT palabra FROM guardadas WHERE alumno_id=?', [$a['id']]), 'palabra', 'palabra');
+        $suma = function (int $p) use (&$a, &$ganados): int {
+            $n = max(0, min($p, regla('tope_diario') - (int)$a['hoy_pts']));
+            $a['hoy_pts'] += $n; $a['puntos'] += $n; $ganados += $n; return $n;
+        };
+        foreach ($lote as $ev) {
+            if (!is_array($ev) || !isset($ev['i'], $ev['t'], $ev['k']) || !is_string($ev['i']) || !is_string($ev['t']) || !is_string($ev['k'])) continue;
+            $uid = substr($ev['i'], 0, 40);
+            if ($uid === '' || isset($vistos[$uid]) || isset($nuevos[$uid])) continue;
+            $k = trim($ev['k']);
+            if ($k === '' || mb_strlen($k) > 60 || !isset($validas[$k])) continue;
+            $n = 0; $res = ''; $t = $ev['t'];
+            if ($t === 'g') {
+                if (!isset($guardadas[$k])) {
+                    if (count($guardadas) >= regla('max_guardadas')) continue;
+                    q('INSERT INTO guardadas (alumno_id, palabra, dia) VALUES (?,?,?)', [$a['id'], $k, hoy()]);
+                    $guardadas[$k] = $k;
+                    $n = $suma(regla('guardar'));
+                }
+                q('DELETE FROM vistas WHERE alumno_id=? AND palabra=?', [$a['id'], $k]);
+                $res = 'guardada';
+            } elseif ($t === 'v') {
+                $h = (string)($ev['h'] ?? '');
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $h)) continue;
+                if (!isset($guardadas[$k])) {
+                    q('DELETE FROM vistas WHERE alumno_id=? AND palabra=?', [$a['id'], $k]);
+                    q('INSERT INTO vistas (alumno_id, palabra, hasta) VALUES (?,?,?)', [$a['id'], $k, $h]);
+                }
+                $res = 'vista';
+            } elseif ($t === 'q') {
+                $ok = !empty($ev['ok']);
+                if ($ok) $n = $suma(regla('quiz') + ((int)($ev['p'] ?? 1) === 0 ? regla('quiz_sin_pista') : 0));
+                $res = $ok ? 'acierto' : 'fallo';
+            } elseif ($t === 'c') {
+                $l = !empty($ev['l']);
+                $n = $suma($l ? regla('corta_limpia') : regla('corta_con_fallos'));
+                $res = $l ? 'limpia' : 'con fallos';
+            } else continue;
+            $nuevos[$uid] = 1;
+            $filas[] = [$t, $k, $res, $n, $uid];
+        }
+        foreach ($filas as $f) q('INSERT INTO eventos (alumno_id, dia, tipo, palabra, res, pts, uid) VALUES (?,?,?,?,?,?,?)', [$a['id'], hoy(), $f[0], $f[1], $f[2], $f[3], $f[4]]);
+        guarda_alumno($a);
+        return ['ganados' => $ganados] + progreso($a);
+    });
+}
+
+/* ---------- panel de la clase (solo alias, nunca nombres) ---------- */
+function a_panel(array $in): array {
+    $c = clase_auth($in['token'] ?? null);
+    $cid = (int)$c['id'];
+    $hoy = hoy();
+    $al = filas('SELECT id, alias, puntos, racha, mejor, ultimo FROM alumnos WHERE clase_id=? ORDER BY alias', [$cid]);
+    $ids = array_map(fn($x) => (int)$x['id'], $al);
+    $res = ['clase' => ['nombre' => $c['nombre'], 'curso' => (int)$c['curso'], 'caduca' => $c['caduca'], 'creada' => $c['creada']], 'hoy' => $hoy,
+            'alumnos' => [], 'fallos' => [], 'actividad' => [], 'masGuardadas' => []];
+    if (!$ids) return $res;
+    $m = marcas($ids);
+    $stat = [];
+    foreach (filas("SELECT alumno_id,
+        SUM(CASE WHEN tipo='q' THEN 1 ELSE 0 END) AS qn, SUM(CASE WHEN tipo='q' AND res='acierto' THEN 1 ELSE 0 END) AS qo,
+        SUM(CASE WHEN tipo='c' THEN 1 ELSE 0 END) AS cn, SUM(CASE WHEN tipo='c' AND res='limpia' THEN 1 ELSE 0 END) AS cl
+        FROM eventos WHERE alumno_id IN ($m) GROUP BY alumno_id", $ids) as $r) $stat[(int)$r['alumno_id']] = $r;
+    $d7 = []; $desde7 = dia_de(ahora() - 6 * 86400);
+    foreach (filas("SELECT alumno_id, COUNT(DISTINCT dia) AS n FROM eventos WHERE tipo<>'e' AND dia>=? AND alumno_id IN ($m) GROUP BY alumno_id", array_merge([$desde7], $ids)) as $r) $d7[(int)$r['alumno_id']] = (int)$r['n'];
+    $hoyAct = [];
+    foreach (filas("SELECT DISTINCT alumno_id FROM eventos WHERE tipo<>'e' AND dia=? AND alumno_id IN ($m)", array_merge([$hoy], $ids)) as $r) $hoyAct[(int)$r['alumno_id']] = 1;
+    $gu = [];
+    foreach (filas("SELECT alumno_id, COUNT(*) AS n FROM guardadas WHERE alumno_id IN ($m) GROUP BY alumno_id", $ids) as $r) $gu[(int)$r['alumno_id']] = (int)$r['n'];
+    foreach ($al as $a) {
+        $i = (int)$a['id']; $s = $stat[$i] ?? null;
+        $estado = $a['ultimo'] === '' ? 'sinentrar' : (function ($x) { return $x <= 2 ? 'activo' : ($x <= 7 ? 'flojo' : 'inactivo'); })(dif_dias($a['ultimo'], $hoy));
+        $res['alumnos'][] = ['alias' => $a['alias'], 'puntos' => (int)$a['puntos'], 'racha' => (int)$a['racha'], 'mejor' => (int)$a['mejor'], 'ultimo' => $a['ultimo'],
+            'guardadas' => $gu[$i] ?? 0, 'quizN' => (int)($s['qn'] ?? 0), 'quizOk' => (int)($s['qo'] ?? 0), 'cortaN' => (int)($s['cn'] ?? 0), 'cortaL' => (int)($s['cl'] ?? 0),
+            'dias7' => $d7[$i] ?? 0, 'hoy' => isset($hoyAct[$i]) ? 1 : 0, 'estado' => $estado];
+    }
+    $minInt = 5; $fal = [];
+    foreach (filas("SELECT palabra, COUNT(*) AS n,
+        SUM(CASE WHEN (tipo='q' AND res='fallo') OR (tipo='c' AND res<>'limpia') THEN 1 ELSE 0 END) AS f,
+        COUNT(DISTINCT CASE WHEN (tipo='q' AND res='fallo') OR (tipo='c' AND res<>'limpia') THEN alumno_id END) AS al
+        FROM eventos WHERE tipo IN ('q','c') AND alumno_id IN ($m) GROUP BY palabra", $ids) as $r) {
+        if ((int)$r['n'] >= $minInt && (int)$r['f'] > 0) $fal[] = ['palabra' => $r['palabra'], 'intentos' => (int)$r['n'], 'fallos' => (int)$r['f'], 'pct' => (int)round(100 * $r['f'] / $r['n']), 'alumnos' => (int)$r['al']];
+    }
+    usort($fal, fn($x, $y) => [$y['pct'], $y['fallos']] <=> [$x['pct'], $x['fallos']]);
+    $res['fallos'] = array_slice($fal, 0, 15);
+    $act = [];
+    foreach (filas("SELECT dia, COUNT(*) AS e, COUNT(DISTINCT alumno_id) AS a FROM eventos WHERE tipo<>'e' AND dia>=? AND alumno_id IN ($m) GROUP BY dia", array_merge([dia_de(ahora() - 13 * 86400)], $ids)) as $r) $act[$r['dia']] = $r;
+    for ($i = 13; $i >= 0; $i--) {
+        $d = dia_de(ahora() - $i * 86400);
+        $res['actividad'][] = ['dia' => $d, 'e' => (int)($act[$d]['e'] ?? 0), 'a' => (int)($act[$d]['a'] ?? 0)];
+    }
+    foreach (filas("SELECT palabra, COUNT(*) AS n FROM guardadas WHERE alumno_id IN ($m) GROUP BY palabra ORDER BY n DESC, palabra LIMIT 10", $ids) as $r) $res['masGuardadas'][] = ['palabra' => $r['palabra'], 'n' => (int)$r['n']];
+    return $res;
+}
+
+function a_mas_tarjetas(array $in): array {
+    $c = clase_auth($in['token'] ?? null);
+    $n = (int)($in['n'] ?? 0);
+    if ($n < 1 || $n > 80) throw new ApiError(400, 'Número no válido');
+    $total = (int)fila('SELECT COUNT(*) AS n FROM alumnos WHERE clase_id=?', [$c['id']])['n'];
+    if ($total + $n > 120) throw new ApiError(400, 'Una clase admite como máximo 120 alumnos');
+    return con_transaccion(fn() => ['tarjetas' => crear_alumnos((int)$c['id'], $n)]);
+}
+
+function a_nuevo_codigo(array $in): array {
+    $c = clase_auth($in['token'] ?? null);
+    $alias = (string)($in['alias'] ?? '');
+    $a = fila('SELECT id, alias FROM alumnos WHERE clase_id=? AND alias=?', [$c['id'], $alias]);
+    if (!$a) throw new ApiError(404, 'No existe ese alias en tu clase');
+    return con_transaccion(function () use ($a) {
+        $codigo = $a['alias'] . '-' . sufijo();
+        q('UPDATE alumnos SET codigo_hash=? WHERE id=?', [hmac('c|' . $codigo), $a['id']]);
+        q('DELETE FROM sesiones WHERE alumno_id=?', [$a['id']]);
+        return ['alias' => $a['alias'], 'codigo' => $codigo];
+    });
+}
+
+function a_quitar(array $in): array {
+    $c = clase_auth($in['token'] ?? null);
+    $s = q('DELETE FROM alumnos WHERE clase_id=? AND alias=?', [$c['id'], (string)($in['alias'] ?? '')]);
+    return ['quitados' => $s->rowCount()];
+}
+
+function a_clase_borrar(array $in): array {
+    $c = clase_auth($in['token'] ?? null);
+    if (($in['confirmo'] ?? '') !== $c['nombre']) throw new ApiError(400, 'Para borrar la clase escribe su nombre exacto');
+    borrar_clase((int)$c['id']);
+    return ['ok' => true];
+}
+function borrar_clase(int $id): void {
+    con_transaccion(function () use ($id) {
+        $ids = array_column(filas('SELECT id FROM alumnos WHERE clase_id=?', [$id]), 'id');
+        foreach (['sesiones', 'guardadas', 'vistas', 'eventos'] as $t) if ($ids) q("DELETE FROM $t WHERE alumno_id IN (" . marcas($ids) . ')', $ids);
+        q('DELETE FROM alumnos WHERE clase_id=?', [$id]);
+        q('DELETE FROM clases WHERE id=?', [$id]);
+    });
+}
+
+function a_proponer(?string $bearer, array $in): array {
+    $a = jugador_auth($bearer);
+    $pal = trim((string)($in['palabra'] ?? '')); $nota = trim((string)($in['nota'] ?? ''));
+    if ($pal === '' || mb_strlen($pal) > 60 || mb_strlen($nota) > 300) throw new ApiError(400, 'Texto no válido');
+    if (isset(datos_juego()['palabras'][$pal])) return ['duplicada' => true, 'motivo' => 'ya está entre las palabras de étymos.'];
+    if (!limite_ok('proponer', 10, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
+    limite_sumar('proponer', 3600);
+    q('INSERT INTO propuestas (fecha, palabra, nota, clase_id) VALUES (?,?,?,?)', [hoy(), $pal, $nota, $a['clase_id']]);
+    return ['duplicada' => false];
+}
+
+/* ---------- enrutador ---------- */
+function manejar(string $accion, string $metodo, array $in, ?string $bearer): array {
+    try {
+        if ($accion === 'salud') return [200, a_salud()];
+        if ($metodo !== 'POST') throw new ApiError(405, 'Método no permitido');
+        switch ($accion) {
+            case 'clase_crear': return [200, a_clase_crear($in)];
+            case 'entrar': return [200, a_entrar($in)];
+            case 'yo': return [200, a_yo($bearer)];
+            case 'salir': return [200, a_salir($bearer)];
+            case 'lote': return [200, a_lote($bearer, $in)];
+            case 'proponer': return [200, a_proponer($bearer, $in)];
+            case 'panel': return [200, a_panel($in)];
+            case 'mas_tarjetas': return [200, a_mas_tarjetas($in)];
+            case 'nuevo_codigo': return [200, a_nuevo_codigo($in)];
+            case 'quitar': return [200, a_quitar($in)];
+            case 'clase_borrar': return [200, a_clase_borrar($in)];
+        }
+        throw new ApiError(404, 'No existe');
+    } catch (ApiError $e) {
+        return [$e->estado, ['error' => $e->getMessage()]];
+    } catch (Throwable $e) {
+        error_log('etymos: ' . $e->getMessage());
+        return [500, ['error' => 'Error del servidor']];
+    }
+}

@@ -16,6 +16,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.includes('/api/') || u.pathname.includes('/profe/')) return; // el servidor y el panel del profe nunca se guardan
   if (u.pathname.includes('/datos/')) {
     e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(VERSION).then(x => x.put(r, c)); return res; }).catch(() => caches.match(r)));
     return;

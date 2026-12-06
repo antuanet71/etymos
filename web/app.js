@@ -65,10 +65,10 @@ dark.addEventListener('change',aplicar);
 new MutationObserver(aplicar).observe(root,{attributes:true,attributeFilter:['data-theme']});
 
 /* ---------- almacén: aquí se guarda lo del estudiante ----------
-   Hoy usa el navegador (localStorage). Al pasar a Apps Script, esta capa se
-   sustituye por llamadas a google.script.run (hoja de alumnado, por correo del cole);
-   el resto del juego solo habla con Store y no cambia. */
-const Store=(()=>{
+   Sin código de clase: todo queda en este dispositivo (localStorage) y no se envía nada.
+   Con código de clase: se guarda en el servidor del centro, solo con el alias de la ficha
+   (nunca nombres ni correos). El resto del juego solo habla con Store. */
+const Local=(()=>{
   const K='etymos-mazo';
   const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const leerK=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -82,10 +82,146 @@ const Store=(()=>{
     async posponer(id){const o=leer();o.pospuestas=o.pospuestas||{};o.pospuestas[id]=this.manana();poner(o)},
     async enviar(o){const b=leerK('etymos-buzon',[]);b.push(Object.assign({fecha:new Date().toISOString()},o));try{localStorage.setItem('etymos-buzon',JSON.stringify(b))}catch(e){}},
     enviadas(){return leerK('etymos-buzon',[])},
-    async ajustes(a){const o=Object.assign(leer(),a);poner(o)},
-    evento(){}
+    async ajustes(a){const o=Object.assign(leer(),a);poner(o)}
   };
 })();
+
+const Clase=(()=>{
+  const KS='etymos-sesion',KC='etymos-cola',KP='etymos-prog';
+  const lee=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+  const pon=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const quita=k=>{try{localStorage.removeItem(k)}catch(e){}};
+  let ses=lee(KS,null),cola=lee(KC,[]),prog=lee(KP,null),timer=null,enviando=false,fallos=0,estado='ok',oyente=null;
+  const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+  const avisa=()=>{if(oyente)oyente()};
+  async function api(a,cuerpo,conSesion){
+    const h={'Content-Type':'application/json','X-Etymos':'1'};
+    if(conSesion!==false&&ses)h.Authorization='Bearer '+ses;
+    let r;
+    try{r=await fetch('api/?a='+a,{method:'POST',headers:h,body:JSON.stringify(cuerpo||{})})}
+    catch(e){const er=new Error('Sin conexión');er.red=true;throw er}
+    let j={};try{j=await r.json()}catch(e){}
+    if(!r.ok){const er=new Error(j.error||'No se ha podido completar');er.estado=r.status;throw er}
+    return j;
+  }
+  const guarda=p=>{prog=p;pon(KP,p);avisa()};
+  const programa=ms=>{clearTimeout(timer);timer=setTimeout(vacia,ms)};
+  async function vacia(){
+    if(!ses||enviando||!cola.length||estado==='caducada')return;
+    enviando=true;const lote=cola.slice(0,100);
+    try{
+      const p=await api('lote',{lote});
+      cola=cola.slice(lote.length);pon(KC,cola);fallos=0;estado='ok';guarda(p);
+      if(cola.length)programa(300);
+    }catch(e){
+      if(e.estado===401){estado='caducada';avisa()}
+      else if(e.estado&&e.estado!==429&&e.estado<500){cola=cola.slice(lote.length);pon(KC,cola);avisa()}
+      else{fallos++;estado='sinred';programa(Math.min(60000,3000*Math.pow(2,fallos)));avisa()}
+    }finally{enviando=false}
+  }
+  const aplica=p=>{
+    const g=Object.assign({},p.guardadas||{}),v=Object.assign({},p.pospuestas||{});
+    cola.forEach(e=>{if(e.t==='g'){g[e.k]=Local.hoy();delete v[e.k]}else if(e.t==='v'&&!g[e.k])v[e.k]=e.h});
+    return {guardadas:g,pospuestas:v};
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')vacia()});
+  window.addEventListener('pagehide',()=>{vacia()});
+  window.addEventListener('online',()=>{if(cola.length)programa(500)});
+  if(ses&&cola.length)programa(1500);
+  return {
+    activa:()=>!!ses,
+    api,
+    estado:()=>estado,
+    pendientes:()=>cola.length,
+    progreso:()=>prog,
+    alCambiar(f){oyente=f},
+    mete(ev){ev.i=uid();cola.push(ev);pon(KC,cola);programa(2500)},
+    async entrar(codigo){
+      const r=await api('entrar',{codigo},false);
+      const sesion=r.sesion;delete r.sesion;
+      ses=sesion;pon(KS,ses);cola=[];quita(KC);estado='ok';guarda(r);return r;
+    },
+    async salir(){
+      try{await vacia();if(ses)await api('salir',{})}catch(e){}
+      ses=null;cola=[];prog=null;quita(KS);quita(KC);quita(KP);
+    },
+    async cargar(){
+      let p=null;
+      try{p=await api('yo',{});estado='ok';guarda(p)}
+      catch(e){
+        if(e.estado===401){estado='caducada'}
+        else{estado='sinred';p=prog}
+      }
+      if(!p)return null;
+      const x=aplica(p);
+      return {guardadas:x.guardadas,pospuestas:x.pospuestas,perfil:{curso:p.curso||null}};
+    }
+  };
+})();
+
+const Store={
+  hoy:()=>Local.hoy(),
+  manana:()=>Local.manana(),
+  async cargar(){
+    const l=await Local.cargar();
+    if(Clase.activa()){const c=await Clase.cargar();if(c)return {guardadas:c.guardadas,pospuestas:c.pospuestas,tam:l.tam,perfil:c.perfil}}
+    return l;
+  },
+  async guardar(id){Clase.activa()?Clase.mete({t:'g',k:id}):await Local.guardar(id)},
+  async posponer(id){Clase.activa()?Clase.mete({t:'v',k:id,h:Local.manana()}):await Local.posponer(id)},
+  evento(t,k,x){if(Clase.activa())Clase.mete(Object.assign({t,k},x||{}))},
+  async enviar(o){
+    if(Clase.activa())return Clase.api('proponer',{palabra:o.palabra,nota:(o.ejemploDe?'ejemplo de «'+o.ejemploDe+'». ':'')+(o.nota||'')});
+    return Local.enviar(o);
+  },
+  enviadas(){return Local.enviadas()},
+  async ajustes(a){return Local.ajustes(a)}
+};
+
+/* ---------- mi clase: entrar con el código personal ---------- */
+function pintaClase(){
+  const b=$('#btnClase'),p=Clase.progreso();
+  document.body.classList.toggle('clase',Clase.activa());
+  if(!b)return;
+  if(Clase.activa()&&p){
+    b.innerHTML=`<span aria-hidden="true">${p.puntos}&nbsp;pts</span><span class="sr">Mi clase: ${p.alias}, ${p.puntos} puntos</span>`;
+    b.title='Mi clase';
+  }else{
+    b.innerHTML='<span aria-hidden="true">🎒</span><span class="sr">Mi clase</span>';b.title='Mi clase: entrar con mi código';
+  }
+}
+function abreClase(){
+  const d=$('#dlgClase'),p=Clase.progreso();
+  if(Clase.activa()&&p){
+    const est=Clase.estado();
+    d.innerHTML=`<h2 id="t-clase">Mi clase</h2>
+    <p class="sub">Eres <strong>${p.alias}</strong>. Tu profe solo ve este alias, no tu nombre.</p>
+    <ul class="cl-datos"><li><strong>${p.puntos}</strong> puntos</li><li>racha de <strong>${p.racha}</strong> ${p.racha===1?'día':'días'} (tu mejor: ${p.mejor})</li><li><strong>${Object.keys(p.guardadas||{}).length}</strong> palabras guardadas</li></ul>
+    <p class="dlg-msg ${est==='ok'?'':'mal'}" aria-live="polite">${est==='caducada'?'Tu sesión ha caducado. Sal y vuelve a entrar con tu código.':est==='sinred'||Clase.pendientes()?`Hay ${Clase.pendientes()} cosas pendientes de enviar. Se mandarán cuando tengas conexión.`:'Todo guardado.'}</p>
+    <div class="acciones"><button class="btn" id="clSalir">Salir de mi clase</button><button class="btn prim" id="clCerrar">Cerrar</button></div>`;
+    $('#clCerrar').onclick=()=>d.close();
+    $('#clSalir').onclick=async()=>{await Clase.salir();location.reload()};
+  }else{
+    d.innerHTML=`<h2 id="t-clase">Mi clase</h2>
+    <p class="sub">Si tu profe te ha dado una ficha con un código personal, escríbelo aquí para guardar tu progreso y sumar puntos. Sin código, étymos funciona igual y todo se queda en este dispositivo.</p>
+    <form id="frmClase" novalidate>
+      <label for="clCod">Tu código (por ejemplo: cardio-K7M2PQ)</label>
+      <input id="clCod" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" maxlength="24" required>
+      <p class="dlg-msg" id="clMsg" aria-live="polite"></p>
+      <div class="acciones"><button class="btn prim" type="submit">Entrar</button><button class="btn" type="button" id="clCerrar">Cerrar</button></div>
+    </form>
+    <p class="sub"><a href="profe/">Soy profe: crear una clase</a></p>`;
+    $('#clCerrar').onclick=()=>d.close();
+    $('#frmClase').onsubmit=async ev=>{
+      ev.preventDefault();const m=$('#clMsg'),v=$('#clCod').value.trim();
+      if(!v){m.className='dlg-msg mal';m.textContent='Escribe tu código.';return}
+      m.className='dlg-msg';m.textContent='Comprobando…';
+      try{await Clase.entrar(v);location.reload()}
+      catch(er){m.className='dlg-msg mal';m.textContent=er.red?'No hay conexión. Inténtalo cuando tengas internet.':(er.message||'No se ha podido entrar.')}
+    };
+  }
+  d.showModal();const f=$('#clCod')||$('#clCerrar');if(f)f.focus();
+}
 
 /* ---------- mazo ---------- */
 const visible=w=>!M.curso||!w.curso||w.curso<=M.curso;
@@ -582,6 +718,7 @@ $('#reset').onclick=()=>{S={...DEF};aplicar()};
 $('#nPal').textContent=WORDS.length;
 aplicar();initDic();initRaices();
 $('#btnEnv').onclick=()=>abreEnviar();
+$('#btnClase').onclick=abreClase;Clase.alCambiar(pintaClase);pintaClase();
 function introVisto(){try{return localStorage.getItem('etymos-intro')==='1'}catch(e){return true}}
 function muestraIntro(){
   if(introVisto()||(location.hash&&location.hash!=='#mazo'))return;

@@ -402,6 +402,8 @@ dialog.dlg textarea{min-height:5rem}
 #fichasR .f-pal{font-size:1.7rem;overflow-wrap:anywhere}
 #fichasR .f-lit{font-size:1.05rem}
 .opts .opt{padding-left:.9rem}
+.cl-datos{list-style:none;margin:.4rem 0 .8rem;padding:0;display:grid;gap:.25rem;font-size:1.1rem}
+#btnClase{font-size:1rem;white-space:nowrap}
 
-#btnEnv{display:none!important}
+body:not(.clase) #btnEnv{display:none!important}
 .aviso{display:none!important}

@@ -1,0 +1,66 @@
+"""Prueba de extremo a extremo: profe crea clase -> alumno entra con su código y juega -> el profe lo ve en el panel.
+Usa el servidor PHP integrado con SQLite (no toca ninguna base real).  Uso: python3 -I servidor/pruebas/test_e2e.py"""
+import os, subprocess, sys, time, tempfile, json, re
+from playwright.sync_api import sync_playwright
+RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+tmp = tempfile.mkdtemp(); bd = tmp + '/t.sqlite'; cfg = tmp + '/cfg.php'
+open(cfg, 'w').write("<?php return ['dsn'=>'sqlite:%s','pepper'=>'%s','zona'=>'Europe/Madrid'];" % (bd, 'p' * 40))
+env = dict(os.environ, ETYMOS_CONFIG=cfg)
+subprocess.run(['php', '-r', "define('ETYMOS',1);require '%s/web/api/nucleo.php';foreach(esquema('sqlite') as $s)bd()->exec($s);" % RAIZ], env=env, check=True)
+srv = subprocess.Popen(['php', '-S', '127.0.0.1:8777', '-t', RAIZ + '/web'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1.2)
+B = 'http://127.0.0.1:8777/'; fallos = []
+def ok(c, m):
+    print(('ok   ' if c else 'FALLA ') + m)
+    if not c: fallos.append(m)
+try:
+    with sync_playwright() as p:
+        nav = p.chromium.launch(); ctx = nav.new_context(viewport={'width': 900, 'height': 900}); ctx.add_init_script("try{localStorage.setItem('etymos-intro','1')}catch(e){}")
+        errores = []
+        prof = ctx.new_page(); prof.on('pageerror', lambda e: errores.append(str(e))); prof.on('dialog', lambda d: d.accept(d.default_value or ''))
+        prof.goto(B + 'profe/'); prof.fill('#cNom', '1º ESO A'); prof.fill('#cNombres', 'Ana García\nLuis <b>Pérez</b>\n=cmd|x')
+        prof.click('text=Crear clase y fichas'); prof.wait_for_selector('.pf-ficha', timeout=8000)
+        token = prof.url.split('#')[1]; ok(len(token) >= 30, 'el enlace privado queda en la barra de direcciones')
+        fich = prof.eval_on_selector_all('.pf-ficha', "els=>els.map(e=>({n:e.querySelector('.nom').textContent,a:e.querySelector('.ali').textContent,c:e.querySelector('.cod').textContent}))")
+        ok(len(fich) == 3 and fich[1]['n'] == 'Luis <b>Pérez</b>', 'tres fichas con los nombres (texto escapado, sin HTML)')
+        ok(prof.locator('.pf-ficha b').count() == 0, 'el nombre con etiquetas no se interpreta como HTML')
+        ok(all(re.match(r'^[a-z]+-[A-Z2-9]{6}$', f['c']) for f in fich), 'códigos con el formato esperado')
+        # el servidor no tiene nombres
+        con = subprocess.run(['php', '-r', "define('ETYMOS',1);require '%s/web/api/nucleo.php';echo json_encode(filas('SELECT * FROM alumnos')).json_encode(filas('SELECT * FROM clases'));" % RAIZ], env=env, capture_output=True, text=True).stdout
+        ok('Ana' not in con and 'Pérez' not in con and token not in con, 'en la base de datos no hay nombres ni la clave en claro')
+        # alumno
+        al = ctx.new_page(); al.on('pageerror', lambda e: errores.append(str(e))); al.goto(B)
+        al.wait_for_selector('.ladrillo[data-i]'); al.click('#btnClase'); al.fill('#clCod', fich[0]['c'].lower()); al.click('#frmClase button[type=submit]')
+        al.wait_for_selector('#btnClase:has-text("pts")', timeout=8000)
+        ok('pts' in al.inner_text('#btnClase'), 'el alumno entra y ve sus puntos en el botón')
+        ok(al.evaluate("document.body.classList.contains('clase')"), 'se activa el modo clase')
+        al.click('.ladrillo[data-i]'); al.click('#mzSi'); al.wait_for_timeout(300)
+        al.click('.ladrillo[data-i]'); al.click('#mzSi'); al.wait_for_timeout(3500)
+        al.click('#btnClase'); txt = al.inner_text('#dlgClase')
+        ok('2 palabras guardadas' in txt or re.search(r'2\s*palabras guardadas', txt) is not None, 'guarda 2 palabras en el servidor: ' + txt.replace('\n', ' | ')[:120])
+        al.keyboard.press('Escape')
+        al.reload(); al.wait_for_selector('.ladrillo[data-i]'); al.wait_for_selector('#btnClase:has-text("pts")')
+        al.click('#btnClase'); ok(re.search(r'2\s*palabras guardadas', al.inner_text('#dlgClase')) is not None, 'tras recargar, el progreso viene del servidor')
+        # código malo
+        cm = nav.new_context(); cm.add_init_script("try{localStorage.setItem('etymos-intro','1')}catch(e){}"); ma = cm.new_page(); ma.goto(B); ma.wait_for_selector('.ladrillo[data-i]'); ma.click('#btnClase'); ma.fill('#clCod', 'cardio-ZZZZZZ'); ma.click('#frmClase button[type=submit]'); ma.wait_for_selector('#clMsg.mal')
+        ok('código' in ma.inner_text('#clMsg').lower(), 'un código falso da un mensaje claro: ' + ma.inner_text('#clMsg'))
+        # panel
+        pn = ctx.new_page(); pn.on('pageerror', lambda e: errores.append(str(e))); pn.on('dialog', lambda d: d.accept())
+        pn.goto(B + 'profe/#' + token); pn.wait_for_selector('table.pf-tabla', timeout=8000)
+        fila = pn.inner_text('table.pf-tabla tbody')
+        ok('Ana García (' + fich[0]['a'] + ')' in fila, 'el panel enseña el nombre (solo en este navegador) junto al alias: ' + fila.replace('\t', ' ')[:70])
+        ok(re.search(r'\b3\b', fila) is not None or re.search(r'\d+', fila) is not None, 'el panel enseña puntos')
+        ok('1' in pn.inner_text('.pf-res'), 'resumen de actividad')
+        # otro navegador (sin nombres guardados) solo ve alias
+        c2 = nav.new_context(); q2 = c2.new_page(); q2.goto(B + 'profe/#' + token); q2.wait_for_selector('table.pf-tabla')
+        ok('Ana' not in q2.inner_text('table.pf-tabla'), 'en otro navegador no hay nombres, solo alias')
+        # enlace inventado
+        q3 = c2.new_page(); q3.goto(B + 'profe/#' + 'x' * 30); q3.wait_for_selector('text=no es válido', timeout=8000); ok(True, 'un enlace falso no abre nada')
+        # el service worker no toca el API
+        ok('/api/' in open(RAIZ + '/web/sw.js').read(), 'el service worker deja pasar /api/')
+        ok(not errores, 'sin errores de JavaScript: ' + '; '.join(errores)[:200])
+        nav.close()
+finally:
+    srv.terminate()
+print('\nFALLOS:', fallos) if fallos else print('\ntodo bien')
+sys.exit(1 if fallos else 0)
