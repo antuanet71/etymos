@@ -49,7 +49,7 @@ function bd(): PDO {
     try {
         $pdo = new PDO($dsn, cfg('bd_usuario'), cfg('bd_clave'), [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
-    } catch (PDOException $e) { error_log('etymos bd: ' . $e->getMessage()); throw new ApiError(503, 'bd'); }
+    } catch (PDOException $e) { error_log('etymos bd: ' . $e->getMessage()); $GLOBALS['ETYMOS_BDERR'] = (string)($e->errorInfo[1] ?? $e->getCode()); throw new ApiError(503, 'bd'); }
     if (strpos($dsn, 'sqlite') === 0) $pdo->exec('PRAGMA foreign_keys=ON');
     return $pdo;
 }
@@ -212,6 +212,7 @@ function a_salud(): array {
     try { bd(); $r['bd'] = true; }
     catch (ApiError $e) {
         $r['motivo'] = $e->getMessage();
+        if ($e->getMessage() === 'bd') $r['codigo_bd'] = $GLOBALS['ETYMOS_BDERR'] ?? '';
         if ($e->getMessage() === 'config') $r['buscado'] = array_values(array_filter($GLOBALS['ETYMOS_RUTAS'] ?? [])); // solo para poder diagnosticar la instalación
         return $r;
     }
