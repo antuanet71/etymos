@@ -16,6 +16,7 @@ concurrency:
 jobs:
   desplegar:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     env:
       # Solo se despliega si ya has guardado la clave FTP en Settings → Secrets and variables → Actions
       HAY_FTP: ${{ secrets.FTP_CLAVE != '' }}
@@ -42,3 +43,5 @@ jobs:
           local-dir: ./web/
           server-dir: ${{ secrets.FTP_CARPETA }}
           dangerous-clean-slate: false
+          log-level: verbose
+          timeout: 60000
