@@ -48,7 +48,7 @@ try:
         pn = ctx.new_page(); pn.on('pageerror', lambda e: errores.append(str(e))); pn.on('dialog', lambda d: d.accept())
         pn.goto(B + 'profe/#' + token); pn.wait_for_selector('table.pf-tabla', timeout=8000)
         fila = pn.inner_text('table.pf-tabla tbody')
-        ok('Ana García (' + fich[0]['a'] + ')' in fila, 'el panel enseña el nombre (solo en este navegador) junto al alias: ' + fila.replace('\t', ' ')[:70])
+        ok('Ana García\n' + fich[0]['a'] in fila, 'el panel enseña el nombre (solo en este navegador) junto al alias: ' + fila.replace('\t', ' ')[:70])
         ok(re.search(r'\b3\b', fila) is not None or re.search(r'\d+', fila) is not None, 'el panel enseña puntos')
         ok('1' in pn.inner_text('.pf-res'), 'resumen de actividad')
         # otro navegador (sin nombres guardados) solo ve alias
