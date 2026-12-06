@@ -132,11 +132,10 @@ function datos_juego(): array {
 
 /* ---------- códigos de alumno ---------- */
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function sufijo(): string { $s = ''; for ($i = 0; $i < 6; $i++) $s .= ALFABETO[random_int(0, 31)]; return $s; }
+function sufijo(int $n = 8): string { $s = ''; for ($i = 0; $i < $n; $i++) $s .= ALFABETO[random_int(0, 31)]; return $s; }
 function normaliza_codigo(string $c): ?string {
-    $c = trim($c);
-    if (!preg_match('/^([A-Za-z]{3,10})[-\s]?([A-Za-z0-9]{6})$/', $c, $m)) return null;
-    return strtolower($m[1]) . '-' . strtoupper($m[2]);
+    $c = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $c));
+    return preg_match('/^[A-HJ-NP-Z2-9]{8}$/', $c) ? $c : null;
 }
 
 function crear_alumnos(int $clase_id, int $n): array {
@@ -150,10 +149,10 @@ function crear_alumnos(int $clase_id, int $n): array {
     for ($i = 0; $i < $n; $i++) {
         $alias = $libres[$i];
         for ($intento = 0; $intento < 8; $intento++) {
-            $codigo = $alias . '-' . sufijo();
+            $codigo = sufijo();
             try {
                 q('INSERT INTO alumnos (clase_id, alias, codigo_hash, creado) VALUES (?,?,?,?)', [$clase_id, $alias, hmac('c|' . $codigo), hoy()]);
-                $tarjetas[] = ['alias' => $alias, 'codigo' => $codigo];
+                $tarjetas[] = ['id' => (int)bd()->lastInsertId(), 'alias' => $alias, 'codigo' => $codigo];
                 break;
             } catch (PDOException $e) { if ($intento === 7) throw $e; }
         }
@@ -371,7 +370,7 @@ function a_panel(array $in): array {
     foreach ($al as $a) {
         $i = (int)$a['id']; $s = $stat[$i] ?? null;
         $estado = $a['ultimo'] === '' ? 'sinentrar' : (function ($x) { return $x <= 2 ? 'activo' : ($x <= 7 ? 'flojo' : 'inactivo'); })(dif_dias($a['ultimo'], $hoy));
-        $res['alumnos'][] = ['alias' => $a['alias'], 'puntos' => (int)$a['puntos'], 'racha' => (int)$a['racha'], 'mejor' => (int)$a['mejor'], 'ultimo' => $a['ultimo'],
+        $res['alumnos'][] = ['id' => $i, 'alias' => $a['alias'], 'puntos' => (int)$a['puntos'], 'racha' => (int)$a['racha'], 'mejor' => (int)$a['mejor'], 'ultimo' => $a['ultimo'],
             'guardadas' => $gu[$i] ?? 0, 'quizN' => (int)($s['qn'] ?? 0), 'quizOk' => (int)($s['qo'] ?? 0), 'cortaN' => (int)($s['cn'] ?? 0), 'cortaL' => (int)($s['cl'] ?? 0),
             'dias7' => $d7[$i] ?? 0, 'hoy' => isset($hoyAct[$i]) ? 1 : 0, 'estado' => $estado];
     }
@@ -409,10 +408,10 @@ function a_nuevo_codigo(array $in): array {
     $a = fila('SELECT id, alias FROM alumnos WHERE clase_id=? AND alias=?', [$c['id'], $alias]);
     if (!$a) throw new ApiError(404, 'No existe ese alias en tu clase');
     return con_transaccion(function () use ($a) {
-        $codigo = $a['alias'] . '-' . sufijo();
+        $codigo = sufijo();
         q('UPDATE alumnos SET codigo_hash=? WHERE id=?', [hmac('c|' . $codigo), $a['id']]);
         q('DELETE FROM sesiones WHERE alumno_id=?', [$a['id']]);
-        return ['alias' => $a['alias'], 'codigo' => $codigo];
+        return ['id' => (int)$a['id'], 'alias' => $a['alias'], 'codigo' => $codigo];
     });
 }
 
@@ -434,6 +433,30 @@ function borrar_clase(int $id): void {
         foreach (['sesiones', 'guardadas', 'vistas', 'eventos'] as $t) if ($ids) q("DELETE FROM $t WHERE alumno_id IN (" . marcas($ids) . ')', $ids);
         q('DELETE FROM alumnos WHERE clase_id=?', [$id]);
         q('DELETE FROM clases WHERE id=?', [$id]);
+    });
+}
+
+function a_alias_libres(?string $bearer): array {
+    $a = jugador_auth($bearer);
+    $usados = array_column(filas('SELECT alias FROM alumnos WHERE clase_id=? AND id<>?', [$a['clase_id'], $a['id']]), 'alias', 'alias');
+    $libres = array_values(array_filter(datos_juego()['alias'], fn($x) => !isset($usados[$x])));
+    sort($libres);
+    return ['actual' => $a['alias'], 'libres' => $libres];
+}
+function a_elegir_alias(?string $bearer, array $in): array {
+    $a0 = jugador_auth($bearer);
+    $nuevo = strtolower(trim((string)($in['alias'] ?? '')));
+    if (!in_array($nuevo, datos_juego()['alias'], true)) throw new ApiError(400, 'Esa pieza no está en la lista');
+    if (!limite_ok('alias', 30, 3600)) throw new ApiError(429, 'Has cambiado muchas veces. Inténtalo más tarde.');
+    limite_sumar('alias', 3600);
+    return con_transaccion(function () use ($a0, $nuevo) {
+        $a = carga_bloqueada((int)$a0['id']);
+        if ($a['alias'] !== $nuevo) {
+            if (fila('SELECT id FROM alumnos WHERE clase_id=? AND alias=?', [$a['clase_id'], $nuevo])) throw new ApiError(409, 'Esa pieza ya la tiene otra persona de tu clase');
+            q('UPDATE alumnos SET alias=? WHERE id=?', [$nuevo, $a['id']]);
+            $a['alias'] = $nuevo;
+        }
+        return progreso($a);
     });
 }
 
@@ -460,6 +483,8 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
             case 'salir': return [200, a_salir($bearer)];
             case 'lote': return [200, a_lote($bearer, $in)];
             case 'proponer': return [200, a_proponer($bearer, $in)];
+            case 'alias_libres': return [200, a_alias_libres($bearer)];
+            case 'elegir_alias': return [200, a_elegir_alias($bearer, $in)];
             case 'panel': return [200, a_panel($in)];
             case 'mas_tarjetas': return [200, a_mas_tarjetas($in)];
             case 'nuevo_codigo': return [200, a_nuevo_codigo($in)];

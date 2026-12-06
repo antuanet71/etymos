@@ -48,15 +48,15 @@
     return h('div', { class: 'pf-fichas' }, lista.map(function (t) {
       return h('div', { class: 'pf-ficha' }, [
         h('div', { class: 'nom' }, t.nombre || ' '),
-        h('div', { class: 'ali' }, t.alias),
         h('div', { class: 'cod' }, t.codigo),
+        h('div', { class: 'ali' }, 'Tu pieza al empezar: ' + t.alias),
         h('div', { class: 'url' }, 'Entra en ' + location.origin + location.pathname.replace(/profe\/?$/, '') + ' → 🎒 Mi clase')
       ]);
     }));
   }
   function bloqueFichas(titulo, lista, nombreClase) {
     var csv = function () {
-      var filas = [['Nombre', 'Alias', 'Código']].concat(lista.map(function (t) { return [t.nombre || '', t.alias, t.codigo]; }));
+      var filas = [['Nombre', 'Código', 'Pieza inicial']].concat(lista.map(function (t) { return [t.nombre || '', t.codigo, t.alias]; }));
       descarga('fichas ' + nombreClase.replace(/[^\wáéíóúñü ]/gi, '') + '.csv', '﻿' + filas.map(function (f) { return f.map(csvCelda).join(';'); }).join('\r\n'), 'text/csv;charset=utf-8');
     };
     return h('section', { class: 'pf-caja' }, [
@@ -86,8 +86,8 @@
       crear.disabled = true; salida.textContent = 'Creando…'; salida.className = 'pf-nota';
       api('clase_crear', { nombre: nom.value.trim(), curso: parseInt(cur.value, 10), n: n }).then(function (r) {
         token = r.token;
-        var tarjetas = r.tarjetas.map(function (t, i) { return { alias: t.alias, codigo: t.codigo, nombre: lineas[i] || '' }; });
-        if (guarN.checked && lineas.length) { var m = lee(KN, {}); m[token.slice(0, 12)] = tarjetas.reduce(function (a, t) { a[t.alias] = t.nombre; return a; }, {}); pon(KN, m); }
+        var tarjetas = r.tarjetas.map(function (t, i) { return { id: t.id, alias: t.alias, codigo: t.codigo, nombre: lineas[i] || '' }; });
+        if (guarN.checked && lineas.length) { var m = lee(KN, {}); m[token.slice(0, 12)] = tarjetas.reduce(function (a, t) { a[t.id] = t.nombre; return a; }, {}); pon(KN, m); }
         if (rec.checked) { var g = lee(KG, []); g.push({ nombre: nom.value.trim(), token: token }); pon(KG, g); }
         location.hash = token;
         vistaLlave(nom.value.trim(), r.caduca, tarjetas);
@@ -96,7 +96,7 @@
     var guardadas = lee(KG, []);
     APP.appendChild(h('section', { class: 'pf-caja' }, [
       h('h2', null, 'Crear una clase'),
-      h('p', null, 'Cada alumno recibe una ficha con un alias (una pieza de palabra, como «cardio») y un código personal. En el servidor no se guarda ningún nombre ni correo: solo el alias y su progreso.'),
+      h('p', null, 'Cada alumno recibe una ficha con un código personal de 8 letras y números. Al entrar elige su «pieza» (una raíz de palabra, como cardio o aero), que es el alias que ves en el panel. En el servidor no se guarda ningún nombre ni correo: solo el alias y su progreso.'),
       h('label', { for: 'cNom' }, 'Nombre de la clase'), nom,
       h('label', { for: 'cCur' }, 'Curso'), cur,
       h('label', { for: 'cNombres' }, 'Nombres del alumnado (opcional, uno por línea)'), nombres,
@@ -144,7 +144,7 @@
         else { limpia(); APP.appendChild(h('section', { class: 'pf-caja' }, [h('p', { class: 'pf-mal' }, e.message), btn('Reintentar', function () { cargaPanel(); })])); }
       });
   }
-  function nombreDe(a) { return nombresMem[a] ? nombresMem[a] + ' (' + a + ')' : a; }
+  function nombreDe(x) { return nombresMem[x.id] ? nombresMem[x.id] + ' (' + x.alias + ')' : x.alias; }
   function pct(a, b) { return b ? Math.round(100 * a / b) + ' %' : '–'; }
   var ESTADO = { activo: 'activo', flojo: 'flojo', inactivo: 'inactivo', sinentrar: 'sin entrar' };
 
@@ -171,13 +171,13 @@
     ]));
     var filas = al.map(function (x) {
       return h('tr', null, [
-        h('td', { class: 'pf-al' }, nombresMem[x.alias] ? [nombresMem[x.alias], h('small', null, x.alias)] : x.alias),
+        h('td', { class: 'pf-al' }, nombresMem[x.id] ? [nombresMem[x.id], h('small', null, x.alias)] : x.alias),
         h('td', null, h('span', { class: 'pf-est ' + x.estado }, ESTADO[x.estado])),
         h('td', { class: 'n' }, x.puntos), h('td', { class: 'n' }, x.racha), h('td', { class: 'n' }, x.dias7 + '/7'),
         h('td', { class: 'n' }, x.guardadas), h('td', { class: 'n' }, pct(x.quizOk, x.quizN)), h('td', { class: 'n' }, pct(x.cortaL, x.cortaN)),
         h('td', { class: 'pf-noprint pf-acc' }, [
-          btn('código nuevo', function () { nuevoCodigo(x.alias); }, 'mini'),
-          ' ', btn('quitar', function () { if (confirm('¿Quitar a ' + nombreDe(x.alias) + ' de la clase? Se borra su progreso.')) quitar(x.alias); }, 'mini')
+          btn('código nuevo', function () { nuevoCodigo(x); }, 'mini'),
+          ' ', btn('quitar', function () { if (confirm('¿Quitar a ' + nombreDe(x) + ' de la clase? Se borra su progreso.')) quitar(x.alias); }, 'mini')
         ])
       ]);
     });
@@ -213,7 +213,7 @@
 
   function csvPanel() {
     var cab = ['Alumno', 'Alias', 'Estado', 'Puntos', 'Racha', 'Mejor racha', 'Días activos (7)', 'Palabras guardadas', 'Quiz intentos', 'Quiz aciertos', 'Corta intentos', 'Corta limpias', 'Último día'];
-    var f = panel.alumnos.map(function (x) { return [nombresMem[x.alias] || '', x.alias, ESTADO[x.estado], x.puntos, x.racha, x.mejor, x.dias7, x.guardadas, x.quizN, x.quizOk, x.cortaN, x.cortaL, x.ultimo]; });
+    var f = panel.alumnos.map(function (x) { return [nombresMem[x.id] || '', x.alias, ESTADO[x.estado], x.puntos, x.racha, x.mejor, x.dias7, x.guardadas, x.quizN, x.quizOk, x.cortaN, x.cortaL, x.ultimo]; });
     descarga('resultados ' + panel.clase.nombre.replace(/[^\wáéíóúñü ]/gi, '') + '.csv', '﻿' + [cab].concat(f).map(function (r) { return r.map(csvCelda).join(';'); }).join('\r\n'), 'text/csv;charset=utf-8');
   }
   function anadir() {
@@ -224,10 +224,10 @@
       APP.appendChild(h('div', { class: 'pf-fila pf-noprint' }, [btn('Volver al panel', function () { cargaPanel(); }, 'prim')]));
     }).catch(function (e) { alert(e.message); });
   }
-  function nuevoCodigo(alias) {
-    if (!confirm('Se generará un código nuevo para ' + nombreDe(alias) + ' y el anterior dejará de valer. ¿Seguir?')) return;
-    api('nuevo_codigo', { token: token, alias: alias }).then(function (r) {
-      limpia(); APP.appendChild(bloqueFichas('Código nuevo', [{ alias: r.alias, codigo: r.codigo, nombre: nombresMem[r.alias] || '' }], panel.clase.nombre));
+  function nuevoCodigo(x) {
+    if (!confirm('Se generará un código nuevo para ' + nombreDe(x) + ' y el anterior dejará de valer. ¿Seguir?')) return;
+    api('nuevo_codigo', { token: token, alias: x.alias }).then(function (r) {
+      limpia(); APP.appendChild(bloqueFichas('Código nuevo', [{ id: r.id, alias: r.alias, codigo: r.codigo, nombre: nombresMem[r.id] || '' }], panel.clase.nombre));
       APP.appendChild(h('div', { class: 'pf-fila pf-noprint' }, [btn('Volver al panel', function () { cargaPanel(); }, 'prim')]));
     }).catch(function (e) { alert(e.message); });
   }

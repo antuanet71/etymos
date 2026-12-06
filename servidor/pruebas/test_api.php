@@ -39,24 +39,24 @@ T('crear clase: 30 tarjetas con alias distintos y códigos válidos', function (
     [$s, $r] = api('clase_crear', ['nombre' => '1º ESO A', 'curso' => 1, 'n' => 30]); eq($s, 200);
     $tok = $r['token']; $tarj = $r['tarjetas'];
     eq(count($tarj), 30); eq(count(array_unique(array_column($tarj, 'alias'))), 30); eq(count(array_unique(array_column($tarj, 'codigo'))), 30);
-    foreach ($tarj as $t) ok(preg_match('/^[a-z]{3,10}-[A-HJ-NP-Z2-9]{6}$/', $t['codigo']) === 1, $t['codigo']);
+    foreach ($tarj as $t) ok(preg_match('/^[A-HJ-NP-Z2-9]{8}$/', $t['codigo']) === 1, $t['codigo']); ok(isset($t['id']) && $t['id'] > 0, 'falta el id');
     ok(strlen($tok) >= 30); eq($r['caduca'], '2027-08-31');
 });
 T('en la base no queda ni el código ni la clave en claro', function () use ($tok, $tarj) {
     $vol = json_encode(filas('SELECT * FROM alumnos')) . json_encode(filas('SELECT * FROM clases'));
-    ok(strpos($vol, $tok) === false, 'token en claro'); ok(strpos($vol, explode('-', $tarj[0]['codigo'])[1]) === false, 'código en claro');
+    ok(strpos($vol, $tok) === false, 'token en claro'); ok(strpos($vol, $tarj[0]['codigo']) === false, 'código en claro');
     ok(strpos(json_encode(filas('PRAGMA table_info(alumnos)')), 'nombre') === false, 'hay columna de nombre');
 });
 $s1 = ''; 
-T('entrar: código incorrecto', function () { [$s, $r] = api('entrar', ['codigo' => 'cardio-AAAAAA']); eq($s, 401); });
+T('entrar: código incorrecto', function () { [$s, $r] = api('entrar', ['codigo' => 'AAAAAAAA']); eq($s, 401); });
 T('entrar: formato raro no rompe', function () { foreach (["", "'; DROP TABLE alumnos;--", str_repeat('a', 5000), "ñandú-ABCDEF"] as $c) eq(api('entrar', ['codigo' => $c])[0], 401); ok((int)fila('SELECT COUNT(*) n FROM alumnos')['n'] === 30); });
 T('entrar: límite de intentos fallidos (429) y se levanta con otra IP', function () use ($tarj) {
-    $s = 0; for ($i = 0; $i < 12; $i++) $s = api('entrar', ['codigo' => 'bio-ZZZZZ' . $i])[0];
+    $s = 0; for ($i = 0; $i < 12; $i++) $s = api('entrar', ['codigo' => 'ZZZZZZ2' . ($i % 8 + 2)])[0];
     eq(api('entrar', ['codigo' => $tarj[0]['codigo']])[0], 429, 'tras muchos fallos bloquea incluso el código bueno');
     nuevo_ip('10.0.0.2');
 });
 T('entrar: código bueno (en minúsculas y con espacio) y bono del primer día', function () use ($tarj, &$s1) {
-    $c = strtolower($tarj[0]['codigo']); $c = str_replace('-', ' ', $c);
+    $c = strtolower(substr($tarj[0]['codigo'], 0, 4) . ' - ' . substr($tarj[0]['codigo'], 4));
     [$s, $r] = api('entrar', ['codigo' => $c]); eq($s, 200, json_encode($r));
     eq($r['alias'], $tarj[0]['alias']); eq($r['bono'], 2); eq($r['racha'], 1); eq($r['puntos'], 2); $s1 = $r['sesion'];
 });
@@ -87,6 +87,14 @@ T('tope diario: la actividad no pasa de 40 puntos al día', function () use (&$s
     $l = []; for ($i = 0; $i < 30; $i++) $l[] = $ev("t$i", 'c', $P[7], ['l' => 1]);
     [$s, $r] = api('lote', ['lote' => $l], $s1); eq($r['hoy'], 40);
     eq(api('lote', ['lote' => [$ev('t99', 'c', $P[7], ['l' => 1])]], $s1)[1]['ganados'], 0);
+});
+T('elegir pieza: lista de libres, cambiar, no repetir, no inventar', function () use (&$s1, $tarj) {
+    [$s, $r] = api('alias_libres', [], $s1); eq($s, 200); ok(count($r['libres']) > 50); ok(!in_array($tarj[1]['alias'], $r['libres'], true), 'la pieza de otro no está libre');
+    $libre = $r['libres'][0]; [$s, $r2] = api('elegir_alias', ['alias' => strtoupper($libre)], $s1); eq($s, 200); eq($r2['alias'], $libre);
+    eq(api('elegir_alias', ['alias' => $tarj[1]['alias']], $s1)[0], 409, 'no se puede usar la de otro');
+    eq(api('elegir_alias', ['alias' => 'palabrainventada'], $s1)[0], 400); eq(api('elegir_alias', ['alias' => 'x'], null)[0], 401);
+    $id = fila('SELECT id FROM alumnos WHERE alias=?', [$libre])['id']; ok((int)$id === (int)$tarj[0]['id'], 'el id fijo no cambia al cambiar de pieza');
+    eq(api('elegir_alias', ['alias' => $tarj[0]['alias']], $s1)[1]['alias'], $tarj[0]['alias'], 'vuelve a la original');
 });
 T('racha: al día siguiente sube a 2 con bono 3; saltando un día vuelve a 1', function () use (&$s1) {
     $GLOBALS['ETYMOS_AHORA'] += 86400; [$s, $r] = api('yo', [], $s1); eq($r['racha'], 2); eq($r['bono'], 3); eq($r['hoy'], 0);

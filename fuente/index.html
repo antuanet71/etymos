@@ -413,6 +413,10 @@ dialog.dlg textarea{min-height:5rem}
 .opts .opt{padding-left:.9rem}
 .cl-datos{list-style:none;margin:.4rem 0 .8rem;padding:0;display:grid;gap:.25rem;font-size:1.1rem}
 #btnClase{font-size:1rem;white-space:nowrap}
+.cl-cod{text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,monospace;font-size:1.3rem}
+.cl-piezas{display:flex;flex-wrap:wrap;gap:.4rem;max-height:46vh;overflow:auto;margin:.6rem 0;padding:.2rem}
+.cl-pz{font:inherit;font-weight:700;padding:.3rem .75rem;border:2px solid var(--borde);border-radius:999px;background:var(--card);color:inherit;cursor:pointer}
+.cl-pz[aria-pressed=true]{background:var(--lacre);color:#fff;border-color:var(--lacre)}
 </style>
 </head>
 <body>
@@ -991,6 +995,7 @@ const Clase=(()=>{
     pendientes:()=>cola.length,
     progreso:()=>prog,
     alCambiar(f){oyente=f},
+    fija(p){guarda(p)},
     mete(ev){ev.i=uid();cola.push(ev);pon(KC,cola);programa(2500)},
     async entrar(codigo){
       const r=await api('entrar',{codigo},false);
@@ -1046,6 +1051,21 @@ function pintaClase(){
     b.innerHTML='<span aria-hidden="true">🎒</span><span class="sr">Mi clase</span>';b.title='Mi clase: entrar con mi código';
   }
 }
+
+async function abreElegir(){
+  const d=$('#dlgClase');
+  d.innerHTML='<h2 id="t-clase">Elige tu pieza</h2><p class="sub">Será tu nombre en el juego: tu profe solo verá esta pieza. Puedes cambiarla cuando quieras.</p><p class="dlg-msg" id="clMsg" aria-live="polite">Cargando…</p><div class="cl-piezas" id="clLista"></div><div class="acciones"><button class="btn" id="clCerrar">Cerrar</button></div>';
+  $('#clCerrar').onclick=()=>d.close();
+  if(!d.open)d.showModal();
+  let r;
+  try{r=await Clase.api('alias_libres',{})}catch(e){$('#clMsg').className='dlg-msg mal';$('#clMsg').textContent=e.red?'No hay conexión.':(e.message||'No se ha podido cargar.');return}
+  const m=$('#clMsg');m.textContent='Ahora eres «'+r.actual+'». Toca otra pieza para cambiarla.';
+  $('#clLista').innerHTML=[r.actual].concat(r.libres.filter(x=>x!==r.actual)).map(x=>`<button type="button" class="cl-pz" data-a="${x}" aria-pressed="${x===r.actual}">${x}</button>`).join('');
+  $$('.cl-pz',d).forEach(b=>b.onclick=async()=>{
+    try{const p=await Clase.api('elegir_alias',{alias:b.dataset.a});Clase.fija(p);d.close();pintaClase()}
+    catch(e){m.className='dlg-msg mal';m.textContent=e.message||'No se ha podido cambiar.'}
+  });
+}
 function abreClase(){
   const d=$('#dlgClase'),p=Clase.progreso();
   if(Clase.activa()&&p){
@@ -1054,25 +1074,27 @@ function abreClase(){
     <p class="sub">Eres <strong>${p.alias}</strong>. Tu profe solo ve este alias, no tu nombre.</p>
     <ul class="cl-datos"><li><strong>${p.puntos}</strong> puntos</li><li>racha de <strong>${p.racha}</strong> ${p.racha===1?'día':'días'} (tu mejor: ${p.mejor})</li><li><strong>${Object.keys(p.guardadas||{}).length}</strong> palabras guardadas</li></ul>
     <p class="dlg-msg ${est==='ok'?'':'mal'}" aria-live="polite">${est==='caducada'?'Tu sesión ha caducado. Sal y vuelve a entrar con tu código.':est==='sinred'||Clase.pendientes()?`Hay ${Clase.pendientes()} cosas pendientes de enviar. Se mandarán cuando tengas conexión.`:'Todo guardado.'}</p>
-    <div class="acciones"><button class="btn" id="clSalir">Salir de mi clase</button><button class="btn prim" id="clCerrar">Cerrar</button></div>`;
+    <div class="acciones"><button class="btn" id="clPieza">Cambiar mi pieza</button><button class="btn" id="clSalir">Salir de mi clase</button><button class="btn prim" id="clCerrar">Cerrar</button></div>`;
     $('#clCerrar').onclick=()=>d.close();
+    $('#clPieza').onclick=()=>abreElegir();
     $('#clSalir').onclick=async()=>{await Clase.salir();location.reload()};
   }else{
     d.innerHTML=`<h2 id="t-clase">Mi clase</h2>
     <p class="sub">Si tu profe te ha dado una ficha con un código personal, escríbelo aquí para guardar tu progreso y sumar puntos. Sin código, étymos funciona igual y todo se queda en este dispositivo.</p>
     <form id="frmClase" novalidate>
-      <label for="clCod">Tu código (por ejemplo: cardio-K7M2PQ)</label>
-      <input id="clCod" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" maxlength="24" required>
+      <label for="clCod">Tu código (8 letras y números)</label>
+      <input id="clCod" class="cl-cod" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" maxlength="14" placeholder="K7M2PQ9X" required>
       <p class="dlg-msg" id="clMsg" aria-live="polite"></p>
       <div class="acciones"><button class="btn prim" type="submit">Entrar</button><button class="btn" type="button" id="clCerrar">Cerrar</button></div>
     </form>
     <p class="sub"><a href="profe/">Soy profe: crear una clase</a></p>`;
     $('#clCerrar').onclick=()=>d.close();
+    const cc=$('#clCod');cc.oninput=()=>{const p=cc.selectionStart;cc.value=cc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);try{cc.setSelectionRange(p,p)}catch(e){}};
     $('#frmClase').onsubmit=async ev=>{
       ev.preventDefault();const m=$('#clMsg'),v=$('#clCod').value.trim();
       if(!v){m.className='dlg-msg mal';m.textContent='Escribe tu código.';return}
       m.className='dlg-msg';m.textContent='Comprobando…';
-      try{await Clase.entrar(v);location.reload()}
+      try{await Clase.entrar(v);try{localStorage.setItem('etymos-elegir','1')}catch(e){}location.reload()}
       catch(er){m.className='dlg-msg mal';m.textContent=er.red?'No hay conexión. Inténtalo cuando tengas internet.':(er.message||'No se ha podido entrar.')}
     };
   }
@@ -1820,6 +1842,7 @@ $('#nPal').textContent=WORDS.length;
 aplicar();initDic();initRaices();
 $('#btnEnv').onclick=()=>abreEnviar();
 $('#btnClase').onclick=abreClase;Clase.alCambiar(pintaClase);pintaClase();
+try{if(localStorage.getItem('etymos-elegir')==='1'&&Clase.activa()){localStorage.removeItem('etymos-elegir');setTimeout(abreElegir,700)}}catch(e){}
 function introVisto(){try{return localStorage.getItem('etymos-intro')==='1'}catch(e){return true}}
 function muestraIntro(){
   if(introVisto()||(location.hash&&location.hash!=='#mazo'))return;
