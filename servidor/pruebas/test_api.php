@@ -23,8 +23,7 @@ function nuevo_ip(string $ip): void { $_SERVER['REMOTE_ADDR'] = $ip; }
 $palabras = array_keys(datos_juego()['palabras']);
 $P = array_slice($palabras, 0, 12);
 
-T('salud sin tablas: avisa del esquema', function () { [$s, $r] = api('salud', [], null, 'GET'); eq($r['ok'], false); eq($r['motivo'], 'esquema'); });
-foreach (esquema('sqlite') as $sql) bd()->exec($sql);
+T('SQLite: la primera vez crea las tablas solo', function () { [$s, $r] = api('salud', [], null, 'GET'); eq($r['ok'], true); eq((int)fila('SELECT COUNT(*) n FROM clases')['n'], 0); });
 T('salud con tablas', function () { [$s, $r] = api('salud', [], null, 'GET'); eq($r['ok'], true); ok(!isset($r['motivo'])); });
 T('hay palabras y alias suficientes', function () { ok(count(datos_juego()['palabras']) > 300); ok(count(datos_juego()['alias']) >= 100); });
 

@@ -45,12 +45,23 @@ function bd(): PDO {
     static $pdo = null;
     if ($pdo) return $pdo;
     $dsn = cfg('dsn');
+    if ($dsn && strpos($dsn, 'sqlite:') === 0 && $dsn !== 'sqlite::memory:') {
+        $dir = dirname(substr($dsn, 7));
+        if (!is_dir($dir)) @mkdir($dir, 0700, true);
+        if (!is_dir($dir) || !is_writable($dir)) { $GLOBALS['ETYMOS_BDMSG'] = 'La carpeta de datos no existe o no se puede escribir'; throw new ApiError(503, 'bd'); }
+    }
     if (!$dsn) $dsn = 'mysql:host=' . cfg('bd_host', 'localhost') . ';dbname=' . cfg('bd_nombre') . ';charset=utf8mb4';
     try {
         $pdo = new PDO($dsn, cfg('bd_usuario'), cfg('bd_clave'), [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
     } catch (PDOException $e) { error_log('etymos bd: ' . $e->getMessage()); $GLOBALS['ETYMOS_BDERR'] = (string)($e->errorInfo[1] ?? $e->getCode()); $GLOBALS['ETYMOS_BDMSG'] = substr(preg_replace('/\s+/', ' ', $e->getMessage()), 0, 200); throw new ApiError(503, 'bd'); }
-    if (strpos($dsn, 'sqlite') === 0) $pdo->exec('PRAGMA foreign_keys=ON');
+    if (strpos($dsn, 'sqlite') === 0) {
+        $pdo->exec('PRAGMA foreign_keys=ON'); $pdo->exec('PRAGMA busy_timeout=8000');
+        try { $pdo->exec('PRAGMA journal_mode=WAL'); } catch (Throwable $e) {}
+        // Primera vez: crea las tablas solo si faltan
+        $hay = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='clases'")->fetch();
+        if (!$hay) foreach (esquema('sqlite') as $sql) $pdo->exec($sql);
+    }
     return $pdo;
 }
 function es_mysql(): bool { return bd()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'; }
@@ -212,7 +223,7 @@ function a_salud(): array {
     try { bd(); $r['bd'] = true; }
     catch (ApiError $e) {
         $r['motivo'] = $e->getMessage();
-        if ($e->getMessage() === 'bd') { $r['codigo_bd'] = $GLOBALS['ETYMOS_BDERR'] ?? ''; $r['host'] = (string)cfg('bd_host', ''); $r['usuario'] = (string)cfg('bd_usuario', ''); $r['detalle'] = $GLOBALS['ETYMOS_BDMSG'] ?? ''; }
+        if ($e->getMessage() === 'bd') { $r['pdo_sqlite'] = extension_loaded('pdo_sqlite'); $r['pdo_mysql'] = extension_loaded('pdo_mysql'); $r['codigo_bd'] = $GLOBALS['ETYMOS_BDERR'] ?? ''; $r['host'] = (string)cfg('bd_host', ''); $r['usuario'] = (string)cfg('bd_usuario', ''); $r['detalle'] = $GLOBALS['ETYMOS_BDMSG'] ?? ''; }
         if ($e->getMessage() === 'config') $r['buscado'] = array_values(array_filter($GLOBALS['ETYMOS_RUTAS'] ?? [])); // solo para poder diagnosticar la instalación
         return $r;
     }

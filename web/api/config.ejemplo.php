@@ -7,6 +7,10 @@
  * 2. Rellena los datos de tu base de datos y genera un "pepper" (texto largo y aleatorio). NUNCA se sube a GitHub.
  */
 return [
+    // Opción A (recomendada si MySQL no es accesible desde el hosting): un archivo SQLite fuera de public
+    // 'dsn'     => 'sqlite:/var/www/acercate.pro/etymos-data/etymos.sqlite',
+
+    // Opción B: MySQL / MariaDB
     'bd_host'    => 'localhost',
     'bd_nombre'  => 'NOMBRE_DE_LA_BASE',
     'bd_usuario' => 'USUARIO_DE_LA_BASE',
