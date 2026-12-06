@@ -212,7 +212,7 @@ function a_salud(): array {
     try { bd(); $r['bd'] = true; }
     catch (ApiError $e) {
         $r['motivo'] = $e->getMessage();
-        if ($e->getMessage() === 'bd') $r['codigo_bd'] = $GLOBALS['ETYMOS_BDERR'] ?? '';
+        if ($e->getMessage() === 'bd') { $r['codigo_bd'] = $GLOBALS['ETYMOS_BDERR'] ?? ''; $r['host'] = (string)cfg('bd_host', ''); $r['usuario'] = (string)cfg('bd_usuario', ''); }
         if ($e->getMessage() === 'config') $r['buscado'] = array_values(array_filter($GLOBALS['ETYMOS_RUTAS'] ?? [])); // solo para poder diagnosticar la instalación
         return $r;
     }
