@@ -12,7 +12,10 @@ function cfg(string $k, $def = null) {
     static $c = null;
     if ($c === null) {
         $c = [];
+        $raiz = rtrim((string)($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
         $rutas = [getenv('ETYMOS_CONFIG') ?: '', dirname(__DIR__, 4) . '/etymos-config.php', __DIR__ . '/config.local.php'];
+        if ($raiz !== '') { $rutas[] = dirname($raiz) . '/etymos-config.php'; $rutas[] = $raiz . '/../etymos-config.php'; }
+        $GLOBALS['ETYMOS_RUTAS'] = $rutas;
         foreach ($rutas as $r) {
             if ($r !== '' && is_file($r)) { $x = require $r; if (is_array($x)) { $c = $x; break; } }
         }
@@ -207,7 +210,11 @@ function carga_bloqueada(int $id): array {
 function a_salud(): array {
     $r = ['ok' => false, 'version' => 1];
     try { bd(); $r['bd'] = true; }
-    catch (ApiError $e) { $r['motivo'] = $e->getMessage(); return $r; }
+    catch (ApiError $e) {
+        $r['motivo'] = $e->getMessage();
+        if ($e->getMessage() === 'config') $r['buscado'] = array_values(array_filter($GLOBALS['ETYMOS_RUTAS'] ?? [])); // solo para poder diagnosticar la instalación
+        return $r;
+    }
     try { q('SELECT 1 FROM clases LIMIT 1'); q('SELECT 1 FROM eventos LIMIT 1'); $r['ok'] = true; }
     catch (Throwable $e) { $r['motivo'] = 'esquema'; }
     return $r;
