@@ -457,6 +457,7 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
         }
         throw new ApiError(404, 'No existe');
     } catch (ApiError $e) {
+        if ($e->estado === 503) return [503, ['error' => 'El servidor de clases todavía no está listo (' . $e->getMessage() . '). Avisa a quien administra étymos.']];
         return [$e->estado, ['error' => $e->getMessage()]];
     } catch (Throwable $e) {
         error_log('etymos: ' . $e->getMessage());
