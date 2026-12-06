@@ -22,7 +22,7 @@
   function limpia() { while (APP.firstChild) APP.removeChild(APP.firstChild); }
   function lee(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function btn(txt, f, cls) { return h('button', { type: 'button', class: 'btn ' + (cls || ''), onclick: f }, txt); }
+  function btn(txt, f, cls) { return h('button', { type: 'button', class: 'pf-b ' + (cls || ''), onclick: f }, txt); }
 
   function api(a, cuerpo) {
     return fetch(API + a, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Etymos': '1' }, body: JSON.stringify(cuerpo || {}) })
@@ -171,13 +171,13 @@
     ]));
     var filas = al.map(function (x) {
       return h('tr', null, [
-        h('td', null, nombreDe(x.alias)),
+        h('td', { class: 'pf-al' }, nombresMem[x.alias] ? [nombresMem[x.alias], h('small', null, x.alias)] : x.alias),
         h('td', null, h('span', { class: 'pf-est ' + x.estado }, ESTADO[x.estado])),
         h('td', { class: 'n' }, x.puntos), h('td', { class: 'n' }, x.racha), h('td', { class: 'n' }, x.dias7 + '/7'),
         h('td', { class: 'n' }, x.guardadas), h('td', { class: 'n' }, pct(x.quizOk, x.quizN)), h('td', { class: 'n' }, pct(x.cortaL, x.cortaN)),
-        h('td', { class: 'pf-noprint' }, [
-          btn('código nuevo', function () { nuevoCodigo(x.alias); }),
-          ' ', btn('quitar', function () { if (confirm('¿Quitar a ' + nombreDe(x.alias) + ' de la clase? Se borra su progreso.')) quitar(x.alias); })
+        h('td', { class: 'pf-noprint pf-acc' }, [
+          btn('código nuevo', function () { nuevoCodigo(x.alias); }, 'mini'),
+          ' ', btn('quitar', function () { if (confirm('¿Quitar a ' + nombreDe(x.alias) + ' de la clase? Se borra su progreso.')) quitar(x.alias); }, 'mini')
         ])
       ]);
     });
