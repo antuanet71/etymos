@@ -54,7 +54,7 @@
     c.appendChild(el('p', { text: p ? 'Publicado el ' + fechaEs(p.fecha) + ': ' + p.palabras + ' palabras (' + p.mazo + ' en el mazo de Aprende), ' + p.piezas + ' piezas y ' + p.alias + ' alias.' : 'Todavía no hay nada publicado desde la hoja: el juego usa la copia incluida en la web.' }));
     var pal = el('input', { class: 'ad-input', type: 'text', placeholder: 'palabra para probar la IA', 'aria-label': 'Palabra para probar la IA', maxlength: '40' });
     var res = el('div', { class: 'ad-peq', id: 'adIA' });
-    c.appendChild(el('div', { class: 'ad-fila' }, [pal, el('button', { class: 'btn', text: 'probar la IA', onclick: function () { probarIA(pal.value, res); } })]));
+    c.appendChild(el('div', { class: 'ad-fila' }, [pal, el('button', { class: 'btn', text: 'probar la IA', onclick: function () { probarIA(pal.value, res); } }), el('button', { class: 'btn', text: 'añadir a la hoja', onclick: function () { anadirIA({ palabra: pal.value }, res); } })]));
     c.appendChild(res);
     c.appendChild(el('div', { class: 'ad-fila' }, [el('button', { class: 'btn prim', text: 'publicar desde la hoja', onclick: publicar }), el('span', { class: 'ad-peq', text: 'Lee la hoja, comprueba y actualiza el juego al instante.' })]));
   }
@@ -65,6 +65,15 @@
       [['Palabra', p.palabra], ['Parte 1', p.parte1 + ' = ' + p.significado1 + ' (' + p.idioma1 + ')'], ['Parte 2', p.parte2 + ' = ' + p.significado2 + ' (' + p.idioma2 + ')'], ['Literal', p.literal], ['Uso', p.uso]]
         .forEach(function (x) { caja.appendChild(el('div', {}, [el('strong', { text: x[0] + ': ' }), x[1]])); });
       caja.appendChild(el('div', { text: r.aviso + '. Compruébala antes de usarla.' }));
+    }).catch(function (e) { caja.textContent = ''; fallo(e); });
+  }
+  function anadirIA(datos, caja, tr) {
+    caja.textContent = 'La IA está trabajando…';
+    api('admin_ia_anadir', datos).then(function (r) {
+      var p = r.propuesta;
+      caja.textContent = '«' + p.palabra + '» (' + p.parte1 + ' + ' + p.parte2 + ': ' + p.literal + ') añadida a la hoja como «revisar»' + (r.piezas_nuevas.length ? ', con las piezas nuevas ' + r.piezas_nuevas.join(', ') : '') + '. No llega al juego hasta que la apruebes.';
+      CACHE = null; if (tr) tr.remove();
+      return api('admin_estado').then(pintaEstado).then(function () { var c = document.getElementById('adMsg'); });
     }).catch(function (e) { caja.textContent = ''; fallo(e); });
   }
   function publicar() {
@@ -127,6 +136,7 @@
       var tb = el('tbody');
       r.propuestas.forEach(function (p) {
         var tr = el('tr', {}, [el('td', { text: p.fecha }), el('td', { text: p.palabra }), el('td', { text: p.nota }), el('td', {}, [
+          el('button', { class: 'btn', text: 'completar con IA', onclick: function () { anadirIA({ propuesta_id: p.id }, document.getElementById('adMsg'), tr); } }),
           el('button', { class: 'btn', text: 'al Buzón de la hoja', onclick: function () { act(p, 'buzon', tr); } }),
           el('button', { class: 'btn', text: 'descartar', onclick: function () { act(p, 'descartar', tr); } })])]);
         tb.appendChild(tr);

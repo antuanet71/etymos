@@ -251,6 +251,33 @@ T('IA: no se envía a la IA texto que no sea una palabra, y sin clave del panel 
     eq($llamadas, 0); unset($GLOBALS['ETYMOS_IA_FALSA']);
 });
 
+T('IA: completar una propuesta la añade a la hoja como «revisar» con sus piezas nuevas, y no repite', function () {
+    $filas = []; $sal = [];
+    $GLOBALS['ETYMOS_HOJA_FALSA'] = function ($m, $ruta, $cuerpo) use (&$sal) {
+        $r = rawurldecode($ruta);
+        if ($m === 'GET' && strpos($r, 'Palabras!A1:B2000') !== false) return ['values' => [['Id', 'Palabra'], ['7', 'biosfera'], ['8', 'geosfera']]];
+        if ($m === 'GET' && strpos($r, 'Prefijos y sufijos') !== false) return ['values' => [['Clave'], ['bio'], ['sfera']]];
+        if ($m === 'POST') { $sal[] = [$r, $cuerpo['values']]; return []; }
+        return [];
+    };
+    $GLOBALS['ETYMOS_IA_FALSA'] = fn($s, $u) => '{"palabra":"eufemismo","parte1":"eu","significado1":"bien","idioma1":"griego","forma1":"eu-","tipo1":"prefijo","parte2":"femismo","significado2":"hablar","idioma2":"griego","forma2":"-femismo","tipo2":"sufijo","literal":"hablar bien","uso":"Palabra suave en lugar de otra dura."}';
+    nuevo_ip('10.3.0.1');
+    q('INSERT INTO propuestas (fecha, palabra, nota) VALUES (?,?,?)', ['2026-12-07', 'eufemismo', 'nota']); $pid = (int)bd()->lastInsertId();
+    [$s, $r] = api('admin_ia_anadir', ['clave' => ADM, 'propuesta_id' => $pid]); eq($s, 200);
+    eq($r['id'], 9); eq($r['piezas_nuevas'], ['eu', 'femismo']);
+    eq(count($sal), 2); eq($sal[0][1][0][1], 'eufemismo'); eq($sal[0][1][0][12], 'revisar'); eq($sal[0][1][0][0], 9); eq($sal[1][1][0][6], 'revisar'); eq($sal[1][1][0][0], 'eu');
+    eq(fila('SELECT estado FROM propuestas WHERE id=?', [$pid])['estado'], 'enviada');
+    $GLOBALS['ETYMOS_IA_FALSA'] = fn($s, $u) => '{"palabra":"biosfera","parte1":"bio","significado1":"vida","idioma1":"griego","parte2":"sfera","significado2":"esfera","idioma2":"griego","literal":"x","uso":"y"}';
+    eq(api('admin_ia_anadir', ['clave' => ADM, 'palabra' => 'biosfera'])[0], 409);   // ya existe: no se duplica
+    eq(api('admin_ia_anadir', ['palabra' => 'biosfera'])[0], 401);
+    unset($GLOBALS['ETYMOS_HOJA_FALSA'], $GLOBALS['ETYMOS_IA_FALSA']);
+});
+T('datos: las piezas en «revisar» no se publican', function () {
+    $pz = [['Clave','Forma','Tipo','Idioma','Significado','Ejemplos','Estado','Nota','Alias'], ['eu','eu-','prefijo','griego','bien','','revisar','','FALSE'], ['bio','bio','raíz','griego','vida','','pendiente','','FALSE']];
+    $d = datos_de_hojas([['Palabra','Parte 1','Significado 1','Idioma 1','Parte 2','Significado 2','Idioma 2','Significado literal','Uso','Tema','Curso','Estado']], $pz, []);
+    eq(array_column($d['elementos'], 'clave'), ['bio']);
+});
+
 echo "\n$pasan pasan, $fallos fallan\n";
 @unlink($bd); @unlink($cfgf); @unlink(sys_get_temp_dir() . '/etymos_datos_' . getmypid() . '/palabras-publicadas.json'); @rmdir(sys_get_temp_dir() . '/etymos_datos_' . getmypid());
 exit($fallos ? 1 : 0);

@@ -61,7 +61,7 @@ function datos_de_hojas(array $pal, array $pz, array $base): array {
     $elem = []; $alias = []; $vars = [];
     foreach (array_slice($pz, 1) as $f) {
         $k = $v($f, 'clave'); if ($k === '' || !preg_match('/^[a-z0-9]{1,16}$/', $k)) continue;
-        if (in_array(d_norm($v($f, 'estado')), ['descartada', 'descartado'], true)) continue;
+        if (in_array(d_norm($v($f, 'estado')), ['descartada', 'descartado', 'revisar'], true)) continue;
         $t = $tipos[d_norm($v($f, 'tipo'))] ?? ''; $o = d_idioma($v($f, 'idioma'));
         $forma = $v($f, 'forma'); $s = $v($f, 'significado');
         if ($t === '' || $o === '' || !d_texto_ok($forma) || !d_texto_ok($s)) continue;

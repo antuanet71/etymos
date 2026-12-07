@@ -24,7 +24,8 @@ function ia_llamar(string $sistema, string $usuario, int $max = 700): string {
 
 const IA_SISTEMA = 'Eres un asistente de etimología científica para alumnado de Biología de secundaria en España. '
     . 'Recibes UNA palabra y devuelves SOLO un objeto JSON (sin texto antes ni después, sin ```), con estas claves de texto: '
-    . 'palabra, parte1, significado1, idioma1, parte2, significado2, idioma2, literal, uso. '
+    . 'palabra, parte1, significado1, idioma1, forma1, tipo1, parte2, significado2, idioma2, forma2, tipo2, literal, uso. '
+    . 'parteN va en minúsculas y sin guiones (ej. "bio"); formaN es cómo se escribe la pieza (ej. "bio-", "-logía", "sfera"); tipoN es "prefijo", "sufijo" o "raíz". '
     . 'Divide la palabra en dos partes con raíz griega o latina. idioma1 e idioma2 solo pueden ser "griego" o "latín". '
     . 'Los significados son cortos (1 a 4 palabras). "literal" es el significado literal de la palabra en español (por ejemplo "esfera de la vida"). '
     . '"uso" es una definición clara en una frase para un alumno de 12 a 16 años. Si no estás seguro de la etimología, devuelve {"error":"no estoy seguro"}. '
@@ -44,6 +45,12 @@ function ia_interpreta(string $texto): array {
         $v = isset($j[$k]) && is_string($j[$k]) ? trim(preg_replace('/\s+/u', ' ', $j[$k])) : '';
         if ($v === '' || mb_strlen($v) > 300 || preg_match('/[<>]/', $v)) throw new RuntimeException("Falta o no es válido «{$k}» en lo que devolvió la IA");
         $out[$k] = $v;
+    }
+    foreach ([1, 2] as $n) {   // la forma y el tipo de cada pieza son opcionales: si faltan, se deducen de la parte
+        $f = isset($j["forma$n"]) && is_string($j["forma$n"]) ? trim($j["forma$n"]) : '';
+        $t = d_norm(isset($j["tipo$n"]) && is_string($j["tipo$n"]) ? $j["tipo$n"] : '');
+        $out["forma$n"] = ($f !== '' && mb_strlen($f) <= 24 && !preg_match('/[<>]/', $f)) ? $f : $out["parte$n"];
+        $out["tipo$n"] = in_array($t, ['prefijo', 'sufijo', 'raiz'], true) ? ($t === 'raiz' ? 'raíz' : $t) : 'raíz';
     }
     foreach (['idioma1', 'idioma2'] as $k) {
         $n = d_norm($out[$k]); if ($n !== 'griego' && $n !== 'latin') throw new RuntimeException("«{$k}» no es griego ni latín");

@@ -46,6 +46,7 @@ function g_token(array $cfg): string {
 }
 
 function g_hoja(array $cfg, string $metodo, string $ruta, ?array $cuerpo = null): array {
+    if (isset($GLOBALS['ETYMOS_HOJA_FALSA'])) return ($GLOBALS['ETYMOS_HOJA_FALSA'])($metodo, $ruta, $cuerpo);   // pruebas: sin red
     $id = $cfg['hoja_id'] ?? '';
     if (!preg_match('/^[A-Za-z0-9_-]{20,}$/', $id)) throw new RuntimeException('Falta hoja_id en la configuración');
     [$cod, $j] = g_http($metodo, "https://sheets.googleapis.com/v4/spreadsheets/$id$ruta",

@@ -96,3 +96,37 @@ function a_admin_ia_probar(array $in): array {
     limite_sumar('ia', 3600);
     return g_seguro(fn() => ['propuesta' => ia_propuesta_palabra($p), 'aviso' => 'Propuesta de la IA, sin verificar']);
 }
+
+function clave_pieza(string $parte): string { return substr(str_replace(' ', '', d_norm(str_replace('-', '', $parte))), 0, 16); }
+
+/** Pide a la IA la etimología de una palabra y la AÑADE A LA HOJA como «revisar» (más las piezas que falten).
+ *  Nada de esto llega al juego hasta que se apruebe. Con $propuesta_id marca la propuesta del alumnado como enviada. */
+function a_admin_ia_anadir(array $in): array {
+    admin_auth($in);
+    if (!limite_ok('ia', 60, 3600)) throw new ApiError(429, 'Muchas consultas a la IA en la última hora');
+    $prop = null; $palabra = trim((string)($in['palabra'] ?? ''));
+    if (isset($in['propuesta_id'])) {
+        $prop = fila('SELECT * FROM propuestas WHERE id=?', [(int)$in['propuesta_id']]);
+        if (!$prop) throw new ApiError(404, 'No existe esa propuesta');
+        $palabra = trim((string)$prop['palabra']);
+    }
+    limite_sumar('ia', 3600);
+    return g_seguro(function () use ($palabra, $prop) {
+        $g = g_cfg();
+        $p = ia_propuesta_palabra($palabra);
+        $ids = hoja_leer($g, 'Palabras!A1:B2000');
+        $max = 0; foreach (array_slice($ids, 1) as $r) { if (d_norm((string)($r[1] ?? '')) === d_norm($p['palabra'])) throw new ApiError(409, '«' . $p['palabra'] . '» ya está en la hoja'); $max = max($max, (int)($r[0] ?? 0)); }
+        $claves = array_map(fn($r) => (string)($r[0] ?? ''), array_slice(hoja_leer($g, "'Prefijos y sufijos'!A1:A2000"), 1));
+        $nuevas = [];
+        foreach ([1, 2] as $n) {
+            $k = clave_pieza($p["parte$n"]);
+            if ($k === '' || in_array($k, $claves, true) || isset($nuevas[$k])) continue;
+            $nuevas[$k] = [$k, $p["forma$n"], $p["tipo$n"], $p["idioma$n"], $p["significado$n"], $p['palabra'], 'revisar', 'Pieza propuesta por la IA, sin verificar', false];
+        }
+        hoja_anexar($g, 'Palabras!A:O', [[$max + 1, $p['palabra'], clave_pieza($p['parte1']), $p['significado1'], $p['idioma1'], clave_pieza($p['parte2']), $p['significado2'], $p['idioma2'],
+            $p['literal'], $p['uso'], 'Propuesta del alumnado', '', 'revisar', 'Propuesta por la IA, sin verificar', '']]);
+        if ($nuevas) hoja_anexar($g, "'Prefijos y sufijos'!A:I", array_values($nuevas));
+        if ($prop) q('UPDATE propuestas SET estado=? WHERE id=?', ['enviada', $prop['id']]);
+        return ['propuesta' => $p, 'id' => $max + 1, 'piezas_nuevas' => array_keys($nuevas), 'aviso' => 'Añadida a la hoja como «revisar»: no llega al juego hasta que la apruebes'];
+    });
+}
