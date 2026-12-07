@@ -385,6 +385,23 @@ T('avisos al móvil: como mucho 20 por hora y el panel ve el enlace al revisor',
     nuevo_ip('10.8.1.1'); [$s, $r] = api('admin_estado', ['clave' => ADM]); eq($r['revisor'], 'https://script.google.com/macros/s/prueba/exec');
     $GLOBALS['ETYMOS_AVISO_FALSO'] = fn($t) => null;
 });
+T('opiniones: estrellas y comentario anónimos, con límite por IP, aviso al móvil y lectura en el panel', function () {
+    $av = []; $GLOBALS['ETYMOS_AVISO_FALSO'] = function ($t) use (&$av) { $av[] = $t; };
+    q('DELETE FROM limites WHERE clave=?', [hmac('aviso')]);
+    nuevo_ip('10.9.0.1');
+    eq(api('opinar', ['estrellas' => 0])[0], 400); eq(api('opinar', ['estrellas' => 6])[0], 400); eq(api('opinar', ['estrellas' => 5, 'texto' => str_repeat('a', 501)])[0], 400);
+    eq(api('opinar', ['estrellas' => 4, 'texto' => 'Me gusta mucho'])[0], 200); eq(api('opinar', ['estrellas' => 2])[0], 200);
+    ok(count($av) === 2 && strpos($av[0], '★★★★☆') !== false && strpos($av[0], 'Me gusta mucho') !== false, 'avisa al móvil');
+    for ($i = 0; $i < 3; $i++) api('opinar', ['estrellas' => 5]);
+    eq(api('opinar', ['estrellas' => 5])[0], 429, 'límite por IP');
+    nuevo_ip('10.9.0.2'); eq(api('admin_opiniones', ['clave' => 'mala'])[0], 401);
+    [$s, $r] = api('admin_opiniones', ['clave' => ADM]); eq($s, 200); eq($r['total'], 5); ok($r['media'] > 3 && $r['media'] < 5); eq($r['opiniones'][4]['texto'], 'Me gusta mucho');
+    $id = $r['opiniones'][0]['id']; eq(api('admin_opinion', ['clave' => ADM, 'id' => $id, 'accion' => 'leida'])[0], 200);
+    eq(count(api('admin_opiniones', ['clave' => ADM])[1]['opiniones']), 4);
+    eq(api('admin_opinion', ['clave' => ADM, 'id' => $id, 'accion' => 'borrar'])[0], 200); eq(api('admin_opiniones', ['clave' => ADM])[1]['total'], 4);
+    eq(api('admin_opinion', ['clave' => ADM, 'id' => $id, 'accion' => 'x'])[0], 400);
+    $GLOBALS['ETYMOS_AVISO_FALSO'] = fn($t) => null;
+});
 T('admin: ya no se puede cambiar el estado de una palabra desde el panel (se revisa en el revisor)', function () { nuevo_ip('10.8.2.1'); eq(api('admin_palabra', ['clave' => ADM, 'id' => '1', 'estado' => 'ok'])[0], 404); });
 
 echo "\n$pasan pasan, $fallos fallan\n";

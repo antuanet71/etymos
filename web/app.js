@@ -103,7 +103,7 @@ const Clase=(()=>{
     try{r=await fetch('api/?a='+a,{method:'POST',headers:h,body:JSON.stringify(cuerpo||{})})}
     catch(e){const er=new Error('Sin conexión');er.red=true;throw er}
     let j={};try{j=await r.json()}catch(e){}
-    if(!r.ok){const er=new Error((j.error||'No se ha podido completar')+(j.detalle?' ['+j.detalle+']':''));er.estado=r.status;throw er}
+    if(!r.ok){const er=new Error((j.error||'No se ha podido completar'));er.estado=r.status;throw er}
     return j;
   }
   const guarda=p=>{prog=p;pon(KP,p);avisa()};
@@ -180,7 +180,7 @@ const Store={
     try{r=await fetch('api/?a=proponer_libre',{method:'POST',headers:{'Content-Type':'application/json','X-Etymos':'1'},body:JSON.stringify({palabra:o.palabra,nota:o.nota||'',ejemplo_de:o.ejemploDe||''})})}
     catch(e){throw new Error('Sin conexión: inténtalo de nuevo cuando tengas internet.')}
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error((j.error||'No se ha podido enviar. Inténtalo de nuevo.')+(j.detalle?' ['+j.detalle+']':''));
+    if(!r.ok)throw new Error((j.error||'No se ha podido enviar. Inténtalo de nuevo.'));
     if(!j.duplicada)await Local.enviar(Object.assign({},o,{ok:true}));   // ok = ya está en el servidor
     return j;
   },
@@ -398,6 +398,34 @@ function yaExiste(txt){
   if(EJV.has(n))return 'ya aparece como ejemplo en Piezas.';
   if(Store.enviadas().some(e=>e.ok&&norm(e.palabra)===n))return 'ya la has enviado y está pendiente de revisar.';
   return null;
+}
+const ESTRELLA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+function abreOpina(){
+  const d=$('#dlgOpina');let n=0;
+  d.innerHTML=`<h2 id="t-opina">Tu opinión</h2>
+  <p class="sub">Cuéntame qué te ha parecido o qué mejorarías. No escribas tu nombre ni datos personales.</p>
+  <form id="frmOpina" novalidate>
+    <div class="estrellas" role="radiogroup" aria-label="Valoración de 1 a 5 estrellas">${[1,2,3,4,5].map(i=>`<button type="button" role="radio" aria-checked="false" data-n="${i}" aria-label="${i} ${i===1?'estrella':'estrellas'}">${ESTRELLA}</button>`).join('')}</div>
+    <label for="opTxt">Comentario (opcional)</label><textarea id="opTxt" maxlength="500"></textarea>
+    <p class="dlg-msg" id="opMsg" aria-live="polite"></p>
+    <div class="acciones"><button class="btn prim" type="submit">Enviar</button><button class="btn" type="button" id="opCerrar">Cerrar</button></div>
+    <p class="contacto">¿Prefieres escribirme? <a href="mailto:etymos@acercate.pro">etymos@acercate.pro</a></p>
+  </form>`;
+  const msg=$('#opMsg'),bs=$$('.estrellas button',d);
+  const pinta=()=>bs.forEach(b=>{const on=+b.dataset.n<=n;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(+b.dataset.n===n))});
+  bs.forEach(b=>b.onclick=()=>{n=+b.dataset.n;pinta();msg.textContent=''});
+  $('#opCerrar').onclick=()=>d.close();
+  $('#frmOpina').onsubmit=async ev=>{
+    ev.preventDefault();
+    if(!n){msg.className='dlg-msg mal';msg.textContent='Elige de 1 a 5 estrellas.';return}
+    let r;
+    try{r=await fetch('api/?a=opinar',{method:'POST',headers:{'Content-Type':'application/json','X-Etymos':'1'},body:JSON.stringify({estrellas:n,texto:$('#opTxt').value.trim()})})}
+    catch(e){msg.className='dlg-msg mal';msg.textContent='Sin conexión: inténtalo de nuevo cuando tengas internet.';return}
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){msg.className='dlg-msg mal';msg.textContent=j.error||'No se ha podido enviar. Inténtalo de nuevo.';return}
+    msg.className='dlg-msg bien';msg.textContent='Gracias por tu opinión.';n=0;pinta();$('#opTxt').value='';
+  };
+  d.showModal();bs[0].focus();
 }
 function abreEnviar(k){
   const d=$('#dlgEnviar'),e=k?ELEM.get(k):null;
@@ -798,7 +826,7 @@ window.addEventListener('hashchange',ir);
 let prev=null;
 function abrir(){prev=document.activeElement;$('#velo').classList.add('abierto');$('#panelAcc').classList.add('abierto');$('#rango').focus()}
 function cerrar(){$('#velo').classList.remove('abierto');$('#panelAcc').classList.remove('abierto');if(prev)prev.focus()}
-$('#btnAcc').onclick=abrir;$('#cerrarAcc').onclick=cerrar;$('#velo').onclick=cerrar;
+$('#btnAcc').onclick=abrir;$('#btnOpina').onclick=()=>{cerrar();abreOpina()};$('#cerrarAcc').onclick=cerrar;$('#velo').onclick=cerrar;
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#panelAcc').classList.contains('abierto'))cerrar();
   if(e.key==='Tab'&&$('#panelAcc').classList.contains('abierto')){

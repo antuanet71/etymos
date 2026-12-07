@@ -391,6 +391,11 @@ dialog#dlgPalabra .pz-t{font-size:2.2rem;margin:0 0 .6rem}dialog#dlgPalabra .acc
 @media (max-width:719px){.dic-barra .chips{flex:1 1 100%;flex-wrap:nowrap}.dic-barra .chip{flex:1 1 auto;padding-inline:.5rem;justify-content:center;font-size:.85rem}}
 @media (min-width:700px){.fichas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}}
 .ladrillo.mas::before{background:transparent;border-style:dashed;border-color:var(--borde)}.ladrillo.mas{font-style:normal;font-family:var(--f-body);font-weight:700;font-size:1rem}
+.autoria{margin:.9rem 0 0;font-size:.85rem;color:var(--suave);text-align:center}.autoria a{color:inherit;font-weight:700}
+.estrellas{display:flex;gap:.2rem;margin:.5rem 0 .8rem}.estrellas button{background:none;border:0;padding:.15rem;cursor:pointer;color:var(--lacre);line-height:0;border-radius:.5rem}
+.estrellas svg{width:2.5rem;height:2.5rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.estrellas button.on svg{fill:currentColor}
+.estrellas button:focus-visible{outline:3px solid var(--lacre);outline-offset:2px}
+.contacto{font-size:.9rem;color:var(--tinta2);margin:.8rem 0 0}.contacto a{color:var(--lacre);font-weight:700}
 dialog.dlg{border:3px solid var(--sel);border-radius:1.2rem;background:var(--card2);color:var(--tinta);width:min(32rem,calc(100% - 2rem));max-height:calc(100% - 2rem);overflow:auto;padding:1.3rem;text-align:left}
 .raiz.enl{cursor:pointer}.raiz.enl:hover .raiz-t,.raiz.enl:focus-visible .raiz-t{color:var(--lacre)}.raiz.enl:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
 dialog#dlgPieza .pz-o{margin:0 0 .5rem}dialog#dlgPieza .pz-t{font-family:var(--f-display);font-style:italic;font-weight:400;font-size:2.4rem;line-height:1.05;margin:0}

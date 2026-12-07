@@ -91,6 +91,22 @@ function a_admin_rev_guardar(array $in): array {
         return ['fila' => $fila, 'curso' => $curso, 'estado' => d_norm($estado), 'ejemplo' => $ej !== ''];
     });
 }
+/** Opiniones recibidas: las últimas 100 sin leer y el resumen de todas. */
+function a_admin_opiniones(array $in): array {
+    admin_auth($in);
+    try { $r = fila('SELECT COUNT(*) AS n, AVG(estrellas) AS media FROM opiniones'); }
+    catch (PDOException $x) { bd()->exec(esquema_opiniones(es_mysql() ? 'mysql' : 'sqlite')); $r = ['n' => 0, 'media' => null]; }
+    return ['total' => (int)($r['n'] ?? 0), 'media' => $r && $r['media'] !== null ? round((float)$r['media'], 2) : null,
+        'opiniones' => filas('SELECT id, fecha, estrellas, texto FROM opiniones WHERE estado=? ORDER BY id DESC LIMIT 100', ['nueva'])];
+}
+function a_admin_opinion(array $in): array {
+    admin_auth($in);
+    $id = (int)($in['id'] ?? 0); $acc = (string)($in['accion'] ?? '');
+    if ($acc === 'borrar') q('DELETE FROM opiniones WHERE id=?', [$id]);
+    elseif ($acc === 'leida') q('UPDATE opiniones SET estado=? WHERE id=?', ['leida', $id]);
+    else throw new ApiError(400, 'Acción no válida');
+    return ['ok' => true];
+}
 function a_admin_propuestas(array $in): array {
     admin_auth($in);
     return ['propuestas' => filas('SELECT p.id, p.fecha, p.palabra, p.nota, p.estado, p.ejemplo_de FROM propuestas p WHERE p.estado=? ORDER BY p.id DESC LIMIT 200', ['nueva'])];

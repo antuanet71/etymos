@@ -87,11 +87,11 @@
   }
   function pestanas() {
     var t = document.getElementById('adTabs'); t.textContent = '';
-    [['palabras', 'Palabras'], ['propuestas', 'Propuestas del alumnado']].forEach(function (x) {
+    [['palabras', 'Palabras'], ['propuestas', 'Propuestas del alumnado'], ['opiniones', 'Opiniones']].forEach(function (x) {
       t.appendChild(el('button', { class: 'btn', 'aria-pressed': String(estado.pestana === x[0]), text: x[1], onclick: function () { estado.pestana = x[0]; pestanas(); cuerpo(); } }));
     });
   }
-  function cuerpo() { (estado.pestana === 'palabras' ? vistaPalabras : vistaPropuestas)(); }
+  function cuerpo() { (estado.pestana === 'palabras' ? vistaPalabras : estado.pestana === 'opiniones' ? vistaOpiniones : vistaPropuestas)(); }
 
   var CACHE = null;
   function vistaPalabras() {
@@ -148,6 +148,24 @@
       c.appendChild(el('div', { class: 'ad-card' }, [el('table', { class: 'ad-tabla' }, [el('thead', {}, [el('tr', {}, ['Fecha', 'Palabra', 'Nota', ''].map(function (h) { return el('th', { text: h }); }))]), tb])]));
     }).catch(fallo);
   }
+  function estrellas(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+  function vistaOpiniones() {
+    var c = document.getElementById('adCuerpo'); c.textContent = 'Cargando…';
+    api('admin_opiniones').then(function (r) {
+      c.textContent = '';
+      c.appendChild(el('p', { class: 'ad-peq', text: r.total ? 'Valoración media: ' + String(r.media).replace('.', ',') + ' de 5, con ' + r.total + ' opiniones en total.' : 'Todavía no hay opiniones.' }));
+      if (!r.opiniones.length) { if (r.total) c.appendChild(el('p', { class: 'ad-card', text: 'No hay opiniones sin leer.' })); return; }
+      var tb = el('tbody');
+      r.opiniones.forEach(function (o) {
+        var tr = el('tr', {}, [el('td', { text: o.fecha }), el('td', { text: estrellas(Number(o.estrellas)), 'aria-label': o.estrellas + ' de 5' }), el('td', { text: o.texto }), el('td', {}, [
+          el('button', { class: 'btn', text: 'leída', onclick: function () { opinion(o, 'leida', tr); } }),
+          el('button', { class: 'btn', text: 'borrar', onclick: function () { opinion(o, 'borrar', tr); } })])]);
+        tb.appendChild(tr);
+      });
+      c.appendChild(el('div', { class: 'ad-card' }, [el('table', { class: 'ad-tabla' }, [el('thead', {}, [el('tr', {}, ['Fecha', 'Valoración', 'Comentario', ''].map(function (h) { return el('th', { text: h }); }))]), tb])]));
+    }).catch(fallo);
+  }
+  function opinion(o, accion, tr) { api('admin_opinion', { id: o.id, accion: accion }).then(function () { tr.remove(); }).catch(fallo); }
   function act(p, accion, tr) {
     api('admin_propuesta', { id: p.id, accion: accion }).then(function () { tr.remove(); msg(accion === 'buzon' ? '«' + p.palabra + '» añadida al Buzón de la hoja.' : 'Propuesta descartada.'); return api('admin_estado').then(pintaEstado); }).catch(fallo);
   }

@@ -81,6 +81,11 @@ function filas(string $sql, array $p = []): array { return q($sql, $p)->fetchAll
 function bloqueo(): string { return es_mysql() ? ' FOR UPDATE' : ''; }
 function marcas(array $a): string { return implode(',', array_fill(0, count($a), '?')); }
 
+function esquema_opiniones(string $motor): string {
+    $my = $motor === 'mysql';
+    return 'CREATE TABLE IF NOT EXISTS opiniones (id ' . ($my ? 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT') . ", fecha CHAR(10) NOT NULL, estrellas TINYINT NOT NULL, texto VARCHAR(500) NOT NULL DEFAULT '', estado VARCHAR(12) NOT NULL DEFAULT 'nueva')"
+        . ($my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin' : '');
+}
 function esquema(string $motor): array {
     $my = $motor === 'mysql';
     $pk = $my ? 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
@@ -558,7 +563,7 @@ function avisar_propuesta(string $pal, string $de): void {
         if ($r && ahora() - (int)$r['desde'] <= 3600) { if ((int)$r['n'] >= 20) return; q('UPDATE limites SET n=n+1 WHERE clave=?', [$k]); }
         else { q('DELETE FROM limites WHERE clave=?', [$k]); q('INSERT INTO limites (clave, desde, n) VALUES (?,?,1)', [$k, ahora()]); }
         $n = (int)(fila("SELECT COUNT(*) AS n FROM propuestas WHERE estado='nueva'")['n'] ?? 0);
-        $texto = 'Nueva propuesta en étymos: ' . $pal . ($de !== '' ? ' (ejemplo de ' . $de . ')' : '') . ($n > 1 ? ". Hay $n por revisar." : '.');
+        $texto = $pal !== '' ? 'Nueva propuesta en étymos: ' . $pal . ($de !== '' ? ' (ejemplo de ' . $de . ')' : '') . ($n > 1 ? ". Hay $n por revisar." : '.') : $de;   // $pal vacío: $de lleva el texto del aviso
         if (isset($GLOBALS['ETYMOS_AVISO_FALSO'])) { ($GLOBALS['ETYMOS_AVISO_FALSO'])($texto); return; }
         if (strpos($topic, 'https://') === 0) {
             $ch = curl_init($topic);
@@ -570,6 +575,21 @@ function avisar_propuesta(string $pal, string $de): void {
             @mail($correo, '=?UTF-8?B?' . base64_encode('étymos: nueva propuesta') . '?=', $texto, 'Content-Type: text/plain; charset=UTF-8' . "\r\n" . 'From: ' . (string)cfg('aviso_de', 'etymos@acercate.pro'));
         }
     } catch (Throwable $e) { error_log('etymos aviso: ' . $e->getMessage()); }
+}
+
+/** Opinión de quien usa la app: de 1 a 5 estrellas y un comentario opcional. Anónima: no se guarda nada que identifique a nadie. */
+function a_opinar(array $in): array {
+    $e = (int)($in['estrellas'] ?? 0); $t = trim((string)($in['texto'] ?? ''));
+    $t = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', '', $t));
+    if ($e < 1 || $e > 5) throw new ApiError(400, 'Elige de 1 a 5 estrellas');
+    if (mb_strlen($t, 'UTF-8') > 500) throw new ApiError(400, 'El comentario es demasiado largo (máximo 500 caracteres)');
+    if (!limite_ok('opinar', 5, 3600)) throw new ApiError(429, 'Has enviado varias opiniones seguidas. Inténtalo más tarde.');
+    limite_sumar('opinar', 3600);
+    $sql = 'INSERT INTO opiniones (fecha, estrellas, texto) VALUES (?,?,?)';
+    try { q($sql, [hoy(), $e, $t]); }
+    catch (PDOException $x) { bd()->exec(esquema_opiniones(es_mysql() ? 'mysql' : 'sqlite')); q($sql, [hoy(), $e, $t]); }   // bases anteriores: se crea la tabla y se reintenta
+    avisar_propuesta('', str_repeat('★', $e) . str_repeat('☆', 5 - $e) . ' en étymos' . ($t !== '' ? ': ' . mb_substr($t, 0, 120, 'UTF-8') : '.'));
+    return ['gracias' => true];
 }
 
 /** Propuesta desde el modo libre (sin clase): sin datos personales, con límites por IP y tope de pendientes. */
@@ -602,6 +622,8 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
                 case 'admin_rev_cargar': return [200, a_admin_rev_cargar($in)];
                 case 'admin_rev_guardar': return [200, a_admin_rev_guardar($in)];
                 case 'admin_propuestas': return [200, a_admin_propuestas($in)];
+                case 'admin_opiniones': return [200, a_admin_opiniones($in)];
+                case 'admin_opinion': return [200, a_admin_opinion($in)];
                 case 'admin_propuesta': return [200, a_admin_propuesta($in)];
                 case 'admin_ia_probar': return [200, a_admin_ia_probar($in)];
                 case 'admin_ia_anadir': return [200, a_admin_ia_anadir($in)];
@@ -617,6 +639,7 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
             case 'lote': return [200, a_lote($bearer, $in)];
             case 'proponer': return [200, a_proponer($bearer, $in)];
             case 'proponer_libre': return [200, a_proponer_libre($in)];
+            case 'opinar': return [200, a_opinar($in)];
             case 'alias_libres': return [200, a_alias_libres($bearer)];
             case 'elegir_alias': return [200, a_elegir_alias($bearer, $in)];
             case 'panel': return [200, a_panel($in)];
@@ -631,8 +654,6 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
         return [$e->estado, ['error' => $e->getMessage()]];
     } catch (Throwable $e) {
         error_log('etymos: ' . $e->getMessage());
-        // detalle técnico corto (sin rutas) para poder diagnosticar; no contiene datos de nadie
-        $det = substr(preg_replace('~/[\w./-]+~', '', get_class($e) . ': ' . preg_replace('/\s+/', ' ', $e->getMessage())), 0, 160);
-        return [500, ['error' => 'Error del servidor', 'detalle' => $det]];
+        return [500, ['error' => 'Error del servidor']];
     }
 }

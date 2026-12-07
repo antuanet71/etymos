@@ -400,6 +400,11 @@ dialog#dlgPalabra .pz-t{font-size:2.2rem;margin:0 0 .6rem}dialog#dlgPalabra .acc
 @media (max-width:719px){.dic-barra .chips{flex:1 1 100%;flex-wrap:nowrap}.dic-barra .chip{flex:1 1 auto;padding-inline:.5rem;justify-content:center;font-size:.85rem}}
 @media (min-width:700px){.fichas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}}
 .ladrillo.mas::before{background:transparent;border-style:dashed;border-color:var(--borde)}.ladrillo.mas{font-style:normal;font-family:var(--f-body);font-weight:700;font-size:1rem}
+.autoria{margin:.9rem 0 0;font-size:.85rem;color:var(--suave);text-align:center}.autoria a{color:inherit;font-weight:700}
+.estrellas{display:flex;gap:.2rem;margin:.5rem 0 .8rem}.estrellas button{background:none;border:0;padding:.15rem;cursor:pointer;color:var(--lacre);line-height:0;border-radius:.5rem}
+.estrellas svg{width:2.5rem;height:2.5rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.estrellas button.on svg{fill:currentColor}
+.estrellas button:focus-visible{outline:3px solid var(--lacre);outline-offset:2px}
+.contacto{font-size:.9rem;color:var(--tinta2);margin:.8rem 0 0}.contacto a{color:var(--lacre);font-weight:700}
 dialog.dlg{border:3px solid var(--sel);border-radius:1.2rem;background:var(--card2);color:var(--tinta);width:min(32rem,calc(100% - 2rem));max-height:calc(100% - 2rem);overflow:auto;padding:1.3rem;text-align:left}
 .raiz.enl{cursor:pointer}.raiz.enl:hover .raiz-t,.raiz.enl:focus-visible .raiz-t{color:var(--lacre)}.raiz.enl:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
 dialog#dlgPieza .pz-o{margin:0 0 .5rem}dialog#dlgPieza .pz-t{font-family:var(--f-display);font-style:italic;font-weight:400;font-size:2.4rem;line-height:1.05;margin:0}
@@ -495,6 +500,7 @@ dialog.dlg textarea{min-height:5rem}
 <dialog class="dlg" id="dlgPalabra" aria-labelledby="t-palabra"></dialog>
 <dialog class="dlg" id="dlgEnviar" aria-labelledby="t-env"></dialog>
 <dialog class="dlg" id="dlgClase" aria-labelledby="t-clase"></dialog>
+<dialog class="dlg" id="dlgOpina" aria-labelledby="t-opina"></dialog>
 <dialog class="dlg" id="dlgInicio" aria-labelledby="t-inicio">
   <h2 id="t-inicio">bienvenido a étymos</h2>
   <p class="sub">¿Cómo quieres jugar?</p>
@@ -503,6 +509,7 @@ dialog.dlg textarea{min-height:5rem}
     <button class="btn" id="iniCodigo"><strong>Tengo un código</strong><small>Mi profe me ha dado una ficha, o ya tengo mi código de profe.</small></button>
     <button class="btn" id="iniProfe"><strong>Soy profe: crear una clase</strong><small>Fichas con código para tu alumnado y un panel para seguir su progreso.</small></button>
   </div>
+  <p class="autoria">Hecha por <a href="https://acercate.pro/apps/" target="_blank" rel="noopener">Toño</a> · acercate.pro</p>
 </dialog>
 <dialog class="dlg" id="dlgIntro" aria-labelledby="t-intro">
   <h2 id="t-intro">cómo funciona</h2>
@@ -545,7 +552,9 @@ dialog.dlg textarea{min-height:5rem}
       <button class="chip" data-tema="noche" aria-pressed="false">Luz de vela</button>
     </div>
   </div>
+  <div class="seg"><strong id="l-opina">¿Qué te parece étymos?</strong><div class="chips" role="group" aria-labelledby="l-opina"><button class="chip" id="btnOpina">Dar mi opinión</button></div></div>
   <div class="acciones"><button class="btn" id="reset">Restablecer</button></div>
+  <p class="autoria">Hecha por <a href="https://acercate.pro/apps/" target="_blank" rel="noopener">Toño</a> · acercate.pro</p>
 </div>
 
 <script>
@@ -993,7 +1002,7 @@ const Clase=(()=>{
     try{r=await fetch('api/?a='+a,{method:'POST',headers:h,body:JSON.stringify(cuerpo||{})})}
     catch(e){const er=new Error('Sin conexión');er.red=true;throw er}
     let j={};try{j=await r.json()}catch(e){}
-    if(!r.ok){const er=new Error((j.error||'No se ha podido completar')+(j.detalle?' ['+j.detalle+']':''));er.estado=r.status;throw er}
+    if(!r.ok){const er=new Error((j.error||'No se ha podido completar'));er.estado=r.status;throw er}
     return j;
   }
   const guarda=p=>{prog=p;pon(KP,p);avisa()};
@@ -1070,7 +1079,7 @@ const Store={
     try{r=await fetch('api/?a=proponer_libre',{method:'POST',headers:{'Content-Type':'application/json','X-Etymos':'1'},body:JSON.stringify({palabra:o.palabra,nota:o.nota||'',ejemplo_de:o.ejemploDe||''})})}
     catch(e){throw new Error('Sin conexión: inténtalo de nuevo cuando tengas internet.')}
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error((j.error||'No se ha podido enviar. Inténtalo de nuevo.')+(j.detalle?' ['+j.detalle+']':''));
+    if(!r.ok)throw new Error((j.error||'No se ha podido enviar. Inténtalo de nuevo.'));
     if(!j.duplicada)await Local.enviar(Object.assign({},o,{ok:true}));   // ok = ya está en el servidor
     return j;
   },
@@ -1288,6 +1297,34 @@ function yaExiste(txt){
   if(EJV.has(n))return 'ya aparece como ejemplo en Piezas.';
   if(Store.enviadas().some(e=>e.ok&&norm(e.palabra)===n))return 'ya la has enviado y está pendiente de revisar.';
   return null;
+}
+const ESTRELLA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+function abreOpina(){
+  const d=$('#dlgOpina');let n=0;
+  d.innerHTML=`<h2 id="t-opina">Tu opinión</h2>
+  <p class="sub">Cuéntame qué te ha parecido o qué mejorarías. No escribas tu nombre ni datos personales.</p>
+  <form id="frmOpina" novalidate>
+    <div class="estrellas" role="radiogroup" aria-label="Valoración de 1 a 5 estrellas">${[1,2,3,4,5].map(i=>`<button type="button" role="radio" aria-checked="false" data-n="${i}" aria-label="${i} ${i===1?'estrella':'estrellas'}">${ESTRELLA}</button>`).join('')}</div>
+    <label for="opTxt">Comentario (opcional)</label><textarea id="opTxt" maxlength="500"></textarea>
+    <p class="dlg-msg" id="opMsg" aria-live="polite"></p>
+    <div class="acciones"><button class="btn prim" type="submit">Enviar</button><button class="btn" type="button" id="opCerrar">Cerrar</button></div>
+    <p class="contacto">¿Prefieres escribirme? <a href="mailto:etymos@acercate.pro">etymos@acercate.pro</a></p>
+  </form>`;
+  const msg=$('#opMsg'),bs=$$('.estrellas button',d);
+  const pinta=()=>bs.forEach(b=>{const on=+b.dataset.n<=n;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(+b.dataset.n===n))});
+  bs.forEach(b=>b.onclick=()=>{n=+b.dataset.n;pinta();msg.textContent=''});
+  $('#opCerrar').onclick=()=>d.close();
+  $('#frmOpina').onsubmit=async ev=>{
+    ev.preventDefault();
+    if(!n){msg.className='dlg-msg mal';msg.textContent='Elige de 1 a 5 estrellas.';return}
+    let r;
+    try{r=await fetch('api/?a=opinar',{method:'POST',headers:{'Content-Type':'application/json','X-Etymos':'1'},body:JSON.stringify({estrellas:n,texto:$('#opTxt').value.trim()})})}
+    catch(e){msg.className='dlg-msg mal';msg.textContent='Sin conexión: inténtalo de nuevo cuando tengas internet.';return}
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){msg.className='dlg-msg mal';msg.textContent=j.error||'No se ha podido enviar. Inténtalo de nuevo.';return}
+    msg.className='dlg-msg bien';msg.textContent='Gracias por tu opinión.';n=0;pinta();$('#opTxt').value='';
+  };
+  d.showModal();bs[0].focus();
 }
 function abreEnviar(k){
   const d=$('#dlgEnviar'),e=k?ELEM.get(k):null;
@@ -1933,7 +1970,7 @@ window.addEventListener('hashchange',ir);
 let prev=null;
 function abrir(){prev=document.activeElement;$('#velo').classList.add('abierto');$('#panelAcc').classList.add('abierto');$('#rango').focus()}
 function cerrar(){$('#velo').classList.remove('abierto');$('#panelAcc').classList.remove('abierto');if(prev)prev.focus()}
-$('#btnAcc').onclick=abrir;$('#cerrarAcc').onclick=cerrar;$('#velo').onclick=cerrar;
+$('#btnAcc').onclick=abrir;$('#btnOpina').onclick=()=>{cerrar();abreOpina()};$('#cerrarAcc').onclick=cerrar;$('#velo').onclick=cerrar;
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#panelAcc').classList.contains('abierto'))cerrar();
   if(e.key==='Tab'&&$('#panelAcc').classList.contains('abierto')){
