@@ -225,9 +225,13 @@ footer{max-width:960px;margin:0 auto;padding:0 1rem 2rem;color:var(--tinta2);fon
 .pista{background:var(--card);border:1px dashed var(--borde);border-radius:12px;padding:.6rem .9rem;margin:.5rem 0}
 .rz-t{margin:0;color:var(--suave);font-size:.95rem}
 .rz-ej{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
-.rz-ej li{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem}
+.rz-ej li{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;position:relative;padding-right:1.2rem}
 .rz-w{font-family:var(--f-display);font-size:1.5rem;line-height:1.2}
 .rz-g{color:var(--tinta2);font-size:1rem}
+.rz-def{position:absolute;top:-.35rem;right:-1rem;display:inline-grid;place-items:center;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--lacre);font:700 1.9rem/1 var(--f-body);cursor:pointer;border-radius:50%}
+.rz-def:hover{filter:brightness(1.15)}
+#fichasR .rz-w{font-size:1.35rem}.rz-def:focus-visible{outline:3px solid var(--lacre);outline-offset:-3px}
+dialog#dlgPalabra .pz-t{font-size:2.2rem;margin:0 0 .6rem}dialog#dlgPalabra .acciones{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
 .rz-link{font:inherit;color:inherit;background:none;border:0;padding:0 .04em;cursor:pointer;text-decoration:underline dotted var(--lacre);text-underline-offset:.2em;text-decoration-thickness:2px}
 .rz-link:hover{color:var(--lacre)}
 .rz-act{font-weight:700}
@@ -408,6 +412,7 @@ dialog.dlg textarea{min-height:5rem}
 .dlg-msg{min-height:1.6rem;margin:.6rem 0 0;font-weight:700}.dlg-msg.mal{color:var(--lacre)}.dlg-msg.bien{color:var(--ok)}
 .dlg .acciones{justify-content:flex-start;margin-top:1rem}
 #fichasR{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:399px){#fichasR{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:900px){#fichasR{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #fichasR .ficha summary .origen{display:none}
 #fichasR .ficha summary::after{margin-left:auto!important;align-self:flex-start}
@@ -486,6 +491,7 @@ dialog.dlg textarea{min-height:5rem}
 
 <div class="velo" id="velo"></div>
 <dialog class="dlg" id="dlgPieza" aria-labelledby="t-pieza"></dialog>
+<dialog class="dlg" id="dlgPalabra" aria-labelledby="t-palabra"></dialog>
 <dialog class="dlg" id="dlgEnviar" aria-labelledby="t-env"></dialog>
 <dialog class="dlg" id="dlgClase" aria-labelledby="t-clase"></dialog>
 <dialog class="dlg" id="dlgInicio" aria-labelledby="t-inicio">
@@ -1819,8 +1825,8 @@ const ALIAS={"an": "a", "gastero": "gastro", "logia": "logo", "liti": "lito", "o
 const kk=k=>{k=norm(k);return ALIAS[k]||k};
 const TIPOS={p:'prefijo',s:'sufijo',r:'raíz'};
 const ELEM=new Map(), EJ=[], EJV=new Set();
-function addEj(w,partes,lit){const n=norm(w);if(EJV.has(n))return;EJV.add(n);EJ.push({w,partes,lit})}
-ALL.forEach(w=>addEj(w.palabra,w.p.map(x=>({t:x.t,k:kk(x.t)})),w.lit));
+function addEj(w,partes,lit,pal){const n=norm(w);if(EJV.has(n))return;EJV.add(n);EJ.push({id:EJ.length,w,partes,lit,pal})}
+ALL.forEach(w=>addEj(w.palabra,w.p.map(x=>({t:x.t,k:kk(x.t)})),w.lit,w));
 TABLA.split('\n').forEach(l=>{
   if(!l.trim())return;const [k,label,tipo,o,sg,ejs]=l.split('|');
   ELEM.set(kk(k),{k:kk(k),label,tipo,o,s:sg,ej:[]});
@@ -1837,7 +1843,7 @@ const RZ={q:'',t:'todos',o:'todas',abrir:null};
 function ejHtml(x,cur){
   return `<li><span class="rz-w">${x.partes.map(p=>{const e=ELEM.get(p.k);
     if(!e||p.k===cur)return `<span class="${p.k===cur?'rz-act':''}">${p.t}</span>`;
-    return `<button class="rz-link" data-k="${p.k}" aria-label="${p.t}: ver ${e.label}">${p.t}</button>`}).join(SEP)}</span>${glosa(x)?` <span class="rz-g">${glosa(x)}</span>`:''}</li>`;
+    return `<button class="rz-link" data-k="${p.k}" aria-label="${p.t}: ver ${e.label}">${p.t}</button>`}).join(SEP)}</span>${x.pal&&x.pal.uso?`<button type="button" class="rz-def" data-ej="${x.id}" aria-label="ver qué significa ${x.w}">›</button>`:''}${glosa(x)?` <span class="rz-g">${glosa(x)}</span>`:''}</li>`;
 }
 function renderRaices(){
   const q=norm(RZ.q.trim());
@@ -1851,9 +1857,24 @@ function renderRaices(){
     <summary><span class="f-main"><span class="f-pal">${e.label}</span><span class="f-lit">${e.s}</span></span><span class="origen o-${e.o}">${TIPOS[e.tipo]} · ${LANG[e.o]}</span></summary>
     <div class="ficha-cuerpo">${e.ej.length?`<p class="rz-t">Se usa en palabras como:</p><ul class="rz-ej">${e.ej.map(x=>ejHtml(x,e.k)).join('')}</ul>`:'<p class="rz-t">Todavía no hay palabras de ejemplo.</p>'}<p class="env-p"><button class="btn ghost" data-env="${e.k}">Enviar otro ejemplo</button></p></div></details>`).join(''):'<p class="vacio card">No hay nada con esa búsqueda.</p>';
   $$('.rz-link').forEach(b=>b.onclick=()=>abrirRaiz(b.dataset.k));
+  enlazaDef(document);
   $$('[data-env]').forEach(b=>b.onclick=()=>abreEnviar(b.dataset.env));
   if(RZ.abrir){const d=$(`#fichasR details[data-k="${RZ.abrir}"]`);RZ.abrir=null;if(d)setTimeout(()=>d.scrollIntoView({block:'center'}),0)}
 }
+
+/* ventana flotante con una palabra de ejemplo: sus piezas, lo que significa literalmente y a qué se refiere hoy */
+function abrePalabra(id){
+  const x=EJ[id],w=x&&x.pal;if(!w)return;const d=$('#dlgPalabra');
+  d.innerHTML=`<h2 id="t-palabra" class="pz-t">${inline(w)}</h2>
+  ${raicesHtml(w,true)}
+  <div class="expl"><p>Literalmente: ${w.lit}</p><p>Hoy: ${w.uso}</p></div>
+  <div class="acciones"><button class="btn prim" type="button" id="plCerrar">cerrar</button></div>`;
+  $('#plCerrar').onclick=()=>d.close();
+  if(!d.open)d.showModal();
+  d.scrollTop=0;$('#plCerrar').focus({preventScroll:true});
+}
+$('#dlgPalabra').addEventListener('click',ev=>{if(ev.target===ev.currentTarget)ev.currentTarget.close()});
+const enlazaDef=ra=>$$('.rz-def',ra).forEach(b=>{b.onclick=()=>abrePalabra(+b.dataset.ej)});
 
 /* ventana con una pieza (prefijo, sufijo o raíz) sin salir del diccionario */
 const PZ={pila:[]};
@@ -1865,6 +1886,7 @@ function abrePieza(k,nuevo){
   ${e.ej.length?`<p class="rz-t">Se usa en palabras como:</p><ul class="rz-ej">${e.ej.map(x=>ejHtml(x,e.k)).join('')}</ul>`:'<p class="rz-t">Todavía no hay palabras de ejemplo.</p>'}
   <div class="acciones">${PZ.pila.length>1?'<button class="btn" type="button" id="pzAtras">‹ volver</button>':''}<button class="btn prim" type="button" id="pzCerrar">cerrar</button></div>`;
   $$('.rz-link',d).forEach(b=>b.onclick=()=>abrePieza(b.dataset.k));
+  enlazaDef(d);
   $('#pzCerrar').onclick=()=>d.close();
   const at=$('#pzAtras');if(at)at.onclick=()=>{PZ.pila.pop();const k0=PZ.pila.pop();abrePieza(k0)};
   if(!d.open)d.showModal();

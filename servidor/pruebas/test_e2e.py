@@ -92,6 +92,12 @@ try:
         n2.type('#clCod', token.replace('-', '').lower()); ok(n2.input_value('#clCod') == token, 'el campo de código acepta también los 9 del profe')
         n2.press('#clCod', 'Enter'); n2.wait_for_url('**/profe/#' + token, timeout=8000); n2.wait_for_selector('table.pf-tabla', timeout=8000); ok(True, 'un código de 9 lleva al panel del profe')
         nu3 = nav.new_context(); n3 = nu3.new_page(); n3.goto(B); n3.wait_for_selector('#dlgInicio[open]'); n3.click('#iniProfe'); n3.wait_for_selector('#cNom', timeout=8000); ok(True, 'soy profe lleva a crear la clase')
+        # Piezas: la flecha de un ejemplo abre la ventana con lo que significa, y se cierra volviendo donde estaba
+        zp = nav.new_context().new_page(); zp.on('pageerror', lambda e: errores.append(str(e))); zp.goto(B); zp.wait_for_selector('#dlgInicio[open]'); zp.click('#iniLibre')
+        zp.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());location.hash='#raices'"); zp.wait_for_selector('#qR', state='visible')
+        zp.fill('#qR', 'cito'); zp.locator('#fichasR details summary').first.click(); zp.locator('#fichasR details[open] .rz-def').first.click(); zp.wait_for_selector('#dlgPalabra[open]')
+        ok('Hoy:' in zp.inner_text('#dlgPalabra') and 'Literalmente:' in zp.inner_text('#dlgPalabra'), 'la flecha de un ejemplo enseña a qué se refiere')
+        zp.click('#plCerrar'); ok(zp.locator('#fichasR details[open]').count() == 1, 'al cerrar sigues en la ficha de la pieza')
         # el service worker no toca el API
         ok('/api/' in open(RAIZ + '/web/sw.js').read(), 'el service worker deja pasar /api/')
         ok(not errores, 'sin errores de JavaScript: ' + '; '.join(errores)[:200])

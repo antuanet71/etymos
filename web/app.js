@@ -691,8 +691,8 @@ const ALIAS={"an": "a", "gastero": "gastro", "logia": "logo", "liti": "lito", "o
 const kk=k=>{k=norm(k);return ALIAS[k]||k};
 const TIPOS={p:'prefijo',s:'sufijo',r:'raíz'};
 const ELEM=new Map(), EJ=[], EJV=new Set();
-function addEj(w,partes,lit){const n=norm(w);if(EJV.has(n))return;EJV.add(n);EJ.push({w,partes,lit})}
-ALL.forEach(w=>addEj(w.palabra,w.p.map(x=>({t:x.t,k:kk(x.t)})),w.lit));
+function addEj(w,partes,lit,pal){const n=norm(w);if(EJV.has(n))return;EJV.add(n);EJ.push({id:EJ.length,w,partes,lit,pal})}
+ALL.forEach(w=>addEj(w.palabra,w.p.map(x=>({t:x.t,k:kk(x.t)})),w.lit,w));
 TABLA.split('\n').forEach(l=>{
   if(!l.trim())return;const [k,label,tipo,o,sg,ejs]=l.split('|');
   ELEM.set(kk(k),{k:kk(k),label,tipo,o,s:sg,ej:[]});
@@ -709,7 +709,7 @@ const RZ={q:'',t:'todos',o:'todas',abrir:null};
 function ejHtml(x,cur){
   return `<li><span class="rz-w">${x.partes.map(p=>{const e=ELEM.get(p.k);
     if(!e||p.k===cur)return `<span class="${p.k===cur?'rz-act':''}">${p.t}</span>`;
-    return `<button class="rz-link" data-k="${p.k}" aria-label="${p.t}: ver ${e.label}">${p.t}</button>`}).join(SEP)}</span>${glosa(x)?` <span class="rz-g">${glosa(x)}</span>`:''}</li>`;
+    return `<button class="rz-link" data-k="${p.k}" aria-label="${p.t}: ver ${e.label}">${p.t}</button>`}).join(SEP)}</span>${x.pal&&x.pal.uso?`<button type="button" class="rz-def" data-ej="${x.id}" aria-label="ver qué significa ${x.w}">›</button>`:''}${glosa(x)?` <span class="rz-g">${glosa(x)}</span>`:''}</li>`;
 }
 function renderRaices(){
   const q=norm(RZ.q.trim());
@@ -723,9 +723,24 @@ function renderRaices(){
     <summary><span class="f-main"><span class="f-pal">${e.label}</span><span class="f-lit">${e.s}</span></span><span class="origen o-${e.o}">${TIPOS[e.tipo]} · ${LANG[e.o]}</span></summary>
     <div class="ficha-cuerpo">${e.ej.length?`<p class="rz-t">Se usa en palabras como:</p><ul class="rz-ej">${e.ej.map(x=>ejHtml(x,e.k)).join('')}</ul>`:'<p class="rz-t">Todavía no hay palabras de ejemplo.</p>'}<p class="env-p"><button class="btn ghost" data-env="${e.k}">Enviar otro ejemplo</button></p></div></details>`).join(''):'<p class="vacio card">No hay nada con esa búsqueda.</p>';
   $$('.rz-link').forEach(b=>b.onclick=()=>abrirRaiz(b.dataset.k));
+  enlazaDef(document);
   $$('[data-env]').forEach(b=>b.onclick=()=>abreEnviar(b.dataset.env));
   if(RZ.abrir){const d=$(`#fichasR details[data-k="${RZ.abrir}"]`);RZ.abrir=null;if(d)setTimeout(()=>d.scrollIntoView({block:'center'}),0)}
 }
+
+/* ventana flotante con una palabra de ejemplo: sus piezas, lo que significa literalmente y a qué se refiere hoy */
+function abrePalabra(id){
+  const x=EJ[id],w=x&&x.pal;if(!w)return;const d=$('#dlgPalabra');
+  d.innerHTML=`<h2 id="t-palabra" class="pz-t">${inline(w)}</h2>
+  ${raicesHtml(w,true)}
+  <div class="expl"><p>Literalmente: ${w.lit}</p><p>Hoy: ${w.uso}</p></div>
+  <div class="acciones"><button class="btn prim" type="button" id="plCerrar">cerrar</button></div>`;
+  $('#plCerrar').onclick=()=>d.close();
+  if(!d.open)d.showModal();
+  d.scrollTop=0;$('#plCerrar').focus({preventScroll:true});
+}
+$('#dlgPalabra').addEventListener('click',ev=>{if(ev.target===ev.currentTarget)ev.currentTarget.close()});
+const enlazaDef=ra=>$$('.rz-def',ra).forEach(b=>{b.onclick=()=>abrePalabra(+b.dataset.ej)});
 
 /* ventana con una pieza (prefijo, sufijo o raíz) sin salir del diccionario */
 const PZ={pila:[]};
@@ -737,6 +752,7 @@ function abrePieza(k,nuevo){
   ${e.ej.length?`<p class="rz-t">Se usa en palabras como:</p><ul class="rz-ej">${e.ej.map(x=>ejHtml(x,e.k)).join('')}</ul>`:'<p class="rz-t">Todavía no hay palabras de ejemplo.</p>'}
   <div class="acciones">${PZ.pila.length>1?'<button class="btn" type="button" id="pzAtras">‹ volver</button>':''}<button class="btn prim" type="button" id="pzCerrar">cerrar</button></div>`;
   $$('.rz-link',d).forEach(b=>b.onclick=()=>abrePieza(b.dataset.k));
+  enlazaDef(d);
   $('#pzCerrar').onclick=()=>d.close();
   const at=$('#pzAtras');if(at)at.onclick=()=>{PZ.pila.pop();const k0=PZ.pila.pop();abrePieza(k0)};
   if(!d.open)d.showModal();
