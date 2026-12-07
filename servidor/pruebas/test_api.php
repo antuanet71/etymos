@@ -314,7 +314,7 @@ T('propuestas: llegan solas al Buzón de la hoja (sin datos personales) y, si fa
     nuevo_ip('10.7.3.1');
     eq(api('proponer_libre', ['palabra' => 'cardiopatia', 'nota' => 'corazón', 'ejemplo_de' => 'cardio'])[0], 200);
     ok(count($sal) >= 1 && strpos($sal[0][0], 'Buz') !== false); $m = array_values(array_filter($sal[0][1], fn($f) => $f[1] === 'cardiopatia')); eq(count($m), 1); eq($m[0][2], '[ejemplo de cardio] corazón'); eq($m[0][3], 'nueva'); eq(count($m[0]), 4);
-    eq(fila('SELECT estado FROM propuestas WHERE palabra=?', ['cardiopatia'])['estado'], 'enviada');
+    eq(fila('SELECT estado FROM propuestas WHERE palabra=?', ['cardiopatia'])['estado'], 'buzon');
     $falla = true; eq(api('proponer_libre', ['palabra' => 'nefropatia'])[0], 200);
     eq(fila('SELECT estado FROM propuestas WHERE palabra=?', ['nefropatia'])['estado'], 'nueva');
     unset($GLOBALS['ETYMOS_HOJA_FALSA']);

@@ -28,7 +28,7 @@ function a_datos(): array {
 function a_admin_estado(array $in): array {
     admin_auth($in);
     $p = datos_publicados();
-    $n = fila('SELECT COUNT(*) AS n FROM propuestas WHERE estado=?', ['nueva']);
+    $n = fila('SELECT COUNT(*) AS n FROM propuestas WHERE estado IN (?,?)', ['nueva', 'buzon']);
     return ['publicado' => $p ? ['fecha' => $p['publicado'] ?? '', 'palabras' => count($p['palabras']), 'piezas' => count($p['elementos']), 'alias' => count($p['alias'] ?? []),
             'mazo' => count(array_filter($p['palabras'], fn($w) => empty($w['ejemplo'])))] : null,
         'propuestas_nuevas' => (int)($n['n'] ?? 0),
@@ -137,7 +137,7 @@ function a_admin_opinion(array $in): array {
 function a_admin_propuestas(array $in): array {
     admin_auth($in);
     propuesta_a_la_hoja();   // las que no llegaron al Buzón en su momento
-    return ['propuestas' => filas('SELECT p.id, p.fecha, p.palabra, p.nota, p.estado, p.ejemplo_de FROM propuestas p WHERE p.estado=? ORDER BY p.id DESC LIMIT 200', ['nueva'])];
+    return ['propuestas' => filas('SELECT p.id, p.fecha, p.palabra, p.nota, p.estado, p.ejemplo_de FROM propuestas p WHERE p.estado IN (?,?) ORDER BY p.id DESC LIMIT 200', ['nueva', 'buzon'])];
 }
 /** Pasa una propuesta del alumnado al Buzón de la hoja y la marca como enviada. */
 function a_admin_propuesta(array $in): array {

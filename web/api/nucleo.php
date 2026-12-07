@@ -564,7 +564,7 @@ function propuesta_a_la_hoja(?int $id = null): void {
         if (!$ps) return;
         $filas = array_map(fn($p) => [$p['fecha'], $p['palabra'], (($p['ejemplo_de'] ?? '') !== '' ? '[ejemplo de ' . $p['ejemplo_de'] . '] ' : '') . $p['nota'], 'nueva'], $ps);
         g_seguro(fn() => hoja_anexar(g_cfg(), 'Buzón!A:D', $filas));
-        foreach ($ps as $p) q('UPDATE propuestas SET estado=? WHERE id=?', ['enviada', $p['id']]);
+        foreach ($ps as $p) q('UPDATE propuestas SET estado=? WHERE id=?', ['buzon', $p['id']]);   // copiada al Buzón; sigue visible en el panel hasta completarla o descartarla
     } catch (Throwable $e) { error_log('etymos buzon: ' . $e->getMessage()); }
 }
 
@@ -576,7 +576,7 @@ function avisar_propuesta(string $pal, string $de): void {
         $k = hmac('aviso'); $r = fila('SELECT desde, n FROM limites WHERE clave=?', [$k]);   // tope: 20 avisos por hora entre todos
         if ($r && ahora() - (int)$r['desde'] <= 3600) { if ((int)$r['n'] >= 20) return; q('UPDATE limites SET n=n+1 WHERE clave=?', [$k]); }
         else { q('DELETE FROM limites WHERE clave=?', [$k]); q('INSERT INTO limites (clave, desde, n) VALUES (?,?,1)', [$k, ahora()]); }
-        $n = (int)(fila("SELECT COUNT(*) AS n FROM propuestas WHERE estado='nueva'")['n'] ?? 0);
+        $n = (int)(fila("SELECT COUNT(*) AS n FROM propuestas WHERE estado IN ('nueva','buzon')")['n'] ?? 0);
         $texto = $pal !== '' ? 'Nueva propuesta en étymos: ' . $pal . ($de !== '' ? ' (ejemplo de ' . $de . ')' : '') . ($n > 1 ? ". Hay $n por revisar." : '.') : $de;   // $pal vacío: $de lleva el texto del aviso
         if (isset($GLOBALS['ETYMOS_AVISO_FALSO'])) { ($GLOBALS['ETYMOS_AVISO_FALSO'])($texto); return; }
         if (strpos($topic, 'https://') === 0) {
