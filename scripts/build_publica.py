@@ -36,6 +36,8 @@ js += """
   /* primero las palabras publicadas desde la hoja; si el servidor no responde, la copia incluida en la web */
   pide('api/?a=datos').catch(function(){return pide('datos/palabras.json')}).then(window.arranca).catch(fallo);
   if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+  // pide al navegador que no borre el progreso guardado en este dispositivo cuando le falte espacio
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist()}).catch(function(){})}catch(e){}
 })();
 """
 s = s.replace(m.group(0), '<script src="app.js"></script>')
