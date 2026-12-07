@@ -966,6 +966,7 @@ const Local=(()=>{
     async posponer(id){const o=leer();o.pospuestas=o.pospuestas||{};o.pospuestas[id]=this.manana();poner(o)},
     async enviar(o){const b=leerK('etymos-buzon',[]);b.push(Object.assign({fecha:new Date().toISOString()},o));try{localStorage.setItem('etymos-buzon',JSON.stringify(b))}catch(e){}},
     enviadas(){return leerK('etymos-buzon',[])},
+    marcaEnviada(pal){const b=leerK('etymos-buzon',[]);b.forEach(e=>{if(e.palabra===pal)e.ok=true});try{localStorage.setItem('etymos-buzon',JSON.stringify(b))}catch(e){}},
     async ajustes(a){const o=Object.assign(leer(),a);poner(o)}
   };
 })();
@@ -1063,10 +1064,22 @@ const Store={
     catch(e){throw new Error('Sin conexión: inténtalo de nuevo cuando tengas internet.')}
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'No se ha podido enviar. Inténtalo de nuevo.');
-    if(!j.duplicada)await Local.enviar(o);
+    if(!j.duplicada)await Local.enviar(Object.assign({},o,{ok:true}));   // ok = ya está en el servidor
     return j;
   },
   enviadas(){return Local.enviadas()},
+  /* propuestas hechas antes de que el modo libre las enviara al servidor (solo quedaron en este navegador): se reenvían solas */
+  async reenviaPendientes(){
+    if(Clase.activa())return;
+    const pend=Local.enviadas().filter(e=>!e.ok&&e.palabra).slice(0,5);
+    for(const e of pend){
+      try{
+        const r=await fetch('api/?a=proponer_libre',{method:'POST',headers:{'Content-Type':'application/json','X-Etymos':'1'},body:JSON.stringify({palabra:e.palabra,nota:e.nota||'',ejemplo_de:e.ejemploDe||''})});
+        if(r.status===429)return;
+        if(r.ok||r.status===400)Local.marcaEnviada(e.palabra);   // 400: no es una palabra válida, no se vuelve a intentar
+      }catch(_){return}
+    }
+  },
   async ajustes(a){return Local.ajustes(a)}
 };
 
@@ -1262,7 +1275,7 @@ function yaExiste(txt){
   const n=norm(txt.trim());if(!n)return null;
   const w=ALL.find(x=>norm(x.palabra)===n);if(w)return w.ejemplo?'ya aparece como ejemplo en Piezas.':'ya está entre las palabras de etymos.';
   if(EJV.has(n))return 'ya aparece como ejemplo en Piezas.';
-  if(Store.enviadas().some(e=>norm(e.palabra)===n))return 'ya la has enviado y está pendiente de revisar.';
+  if(Store.enviadas().some(e=>e.ok&&norm(e.palabra)===n))return 'ya la has enviado y está pendiente de revisar.';
   return null;
 }
 function abreEnviar(k){
@@ -1918,7 +1931,7 @@ function muestraIntro(){
   ini.addEventListener('cancel',ev=>ev.preventDefault());
 }
 if(location.hash!==''&&location.hash!=='#mazo'){try{history.replaceState(null,'',location.pathname+location.search+'#mazo')}catch(e){location.hash='#mazo'}}
-Store.cargar().then(e=>{M.gua=e.guardadas;M.pos=e.pospuestas;M.curso=e.perfil.curso;ir();setTimeout(muestraIntro,400)}).catch(()=>{ir();setTimeout(muestraIntro,400)}).finally(()=>{LISTO=true;ALIAS_VISTO=aliasAct()});
+Store.cargar().then(e=>{M.gua=e.guardadas;M.pos=e.pospuestas;M.curso=e.perfil.curso;ir();setTimeout(muestraIntro,400)}).catch(()=>{ir();setTimeout(muestraIntro,400)}).finally(()=>{LISTO=true;setTimeout(()=>{Store.reenviaPendientes().catch(()=>{})},1500);ALIAS_VISTO=aliasAct()});
 })();
 </script>
 </body>
