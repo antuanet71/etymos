@@ -791,6 +791,8 @@ Store.cargar().then(e=>{M.gua=e.guardadas;M.pos=e.pospuestas;M.curso=e.perfil.cu
     var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='max-width:30rem;margin:3rem auto;padding:1rem;text-align:center;font:1.1rem sans-serif';
     d.textContent='No se han podido cargar las palabras. Comprueba la conexión y recarga la página.';document.body.appendChild(d);
   }
-  fetch('datos/palabras.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(window.arranca).catch(fallo);
+  function pide(u){return fetch(u,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+  /* primero las palabras publicadas desde la hoja; si el servidor no responde, la copia incluida en la web */
+  pide('api/?a=datos').catch(function(){return pide('datos/palabras.json')}).then(window.arranca).catch(fallo);
   if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();

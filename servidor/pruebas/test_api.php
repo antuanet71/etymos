@@ -3,7 +3,7 @@
 $bd = sys_get_temp_dir() . '/etymos_test_' . getmypid() . '.sqlite';
 @unlink($bd);
 $cfgf = sys_get_temp_dir() . '/etymos_cfg_' . getmypid() . '.php';
-file_put_contents($cfgf, "<?php return ['dsn'=>'sqlite:$bd','pepper'=>'" . str_repeat('x7', 20) . "','zona'=>'Europe/Madrid'];");
+file_put_contents($cfgf, "<?php return ['dsn'=>'sqlite:$bd','pepper'=>'" . str_repeat('x7', 20) . "','zona'=>'Europe/Madrid','admin_clave'=>'" . str_repeat('Ab3', 8) . "','datos_dir'=>'" . sys_get_temp_dir() . '/etymos_datos_' . getmypid() . "'];");
 putenv('ETYMOS_CONFIG=' . $cfgf);
 define('ETYMOS', 1);
 require __DIR__ . '/../../web/api/nucleo.php';
@@ -192,6 +192,46 @@ T('limpieza: borra las clases caducadas', function () {
 T('rutas: método y acción desconocida', function () { eq(api('clase_crear', [], null, 'GET')[0], 405); eq(api('nada')[0], 404); });
 T('config incompleta no filtra detalles', function () { [$s, $r] = api('salud', [], null, 'GET'); ok(!isset($r['bd_clave'])); });
 
+/* ---------- panel de administración y datos publicados ---------- */
+const ADM = 'Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3';
+T('datos: sin publicar → 404 y el juego usa la copia incluida', function () { eq(api('datos', [], null, 'GET')[0], 404); ok(count(datos_juego()['alias']) >= 100); });
+T('admin: clave incorrecta 401, correcta 200', function () {
+    nuevo_ip('10.1.0.1');
+    eq(api('admin_estado', ['clave' => 'mala'])[0], 401);
+    eq(api('admin_estado', [])[0], 401);
+    [$s, $r] = api('admin_estado', ['clave' => ADM]); eq($s, 200); eq($r['publicado'], null); ok($r['propuestas_nuevas'] >= 0);
+});
+T('admin: solo por POST y sin clave no entra', function () { nuevo_ip('10.1.0.2'); eq(api('admin_palabras', ['clave' => ADM], null, 'GET')[0], 405); eq(api('admin_publicar', [])[0], 401); });
+T('admin: tras 10 fallos se bloquea aunque la clave sea buena', function () {
+    nuevo_ip('10.1.0.3');
+    for ($i = 0; $i < 10; $i++) eq(api('admin_estado', ['clave' => 'x' . $i])[0], 401);
+    eq(api('admin_estado', ['clave' => ADM])[0], 429);
+    nuevo_ip('10.0.0.1');
+});
+T('datos de la hoja: filas → palabras, piezas, alias y variantes simétricas', function () {
+    $pal = [['Id','Palabra','Parte 1','Significado 1','Idioma 1','Parte 2','Significado 2','Idioma 2','Significado literal','Uso','Tema','Curso','Estado','Nota','Ejemplo'],
+        ['1','biosfera','bio','vida','griego','sfera','esfera','griego','esfera de la vida','Seres vivos.','T5','1º ESO','ok','',''],
+        ['2','geosfera','geo','Tierra','griego','sfera','esfera','griego','esfera de la Tierra','Parte sólida.','T5','2º ESO','ok','','sí'],
+        ['3','mala','x','a','griego','y','b','latín','lit','<b>uso</b>','T','','ok','',''],
+        ['4','pendiente','x','a','griego','y','b','latín','lit','uso','T','','pendiente','','']];
+    $pz = [['Clave','Forma','Tipo','Idioma','Significado','Ejemplos','Estado','Nota','Alias','Variantes'],
+        ['pedo','-pedo','sufijo','latín','pie','','pendiente','','TRUE','podo'],
+        ['podo','-podo','sufijo','griego','pie','','pendiente','','FALSE',''],
+        ['tri','tri-','prefijo','griego y latín','tres','','pendiente','','TRUE',''],
+        ['xx','xx','raíz','griego','descartada','','descartada','','TRUE','']];
+    $d = datos_de_hojas($pal, $pz, ['palabras' => []]);
+    eq(count($d['palabras']), 2); eq($d['palabras'][0]['curso'], 1); eq($d['palabras'][1]['ejemplo'], true);
+    eq($d['omitidas'], ['mala (incompleta)', 'pendiente']);
+    eq(array_column($d['elementos'], 'clave'), ['pedo', 'podo', 'tri']); eq($d['elementos'][2]['o'], 'g');
+    eq($d['alias'], ['pedo', 'tri']);
+    eq($d['elementos'][0]['v'], ['podo']); eq($d['elementos'][1]['v'], ['pedo']);
+});
+T('datos: lo publicado lo sirve la API y el juego', function () {
+    $f = datos_ruta(); @mkdir(dirname($f), 0750, true);
+    file_put_contents($f, json_encode(['version' => 1, 'palabras' => [['p' => [['t' => 'zzz']]]], 'elementos' => [], 'alias' => ['abc', 'xy', 'abcdefghijklmn'], 'omitidas' => ['x'], 'publicado' => '2026-12-07T10:00:00+01:00']));
+    [$s, $r] = api('datos', [], null, 'GET'); eq($s, 200); eq($r['alias'], ['abc', 'xy', 'abcdefghijklmn']); ok(!isset($r['omitidas']));
+});
+
 echo "\n$pasan pasan, $fallos fallan\n";
-@unlink($bd); @unlink($cfgf);
+@unlink($bd); @unlink($cfgf); @unlink(sys_get_temp_dir() . '/etymos_datos_' . getmypid() . '/palabras-publicadas.json'); @rmdir(sys_get_temp_dir() . '/etymos_datos_' . getmypid());
 exit($fallos ? 1 : 0);

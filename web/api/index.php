@@ -17,7 +17,7 @@ $accion = (string)($_GET['a'] ?? '');
 if (!preg_match('/^[a-z_]{2,20}$/', $accion)) responde(404, ['error' => 'No existe']);
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-if ($accion !== 'salud') {
+if (!in_array($accion, ['salud', 'datos'], true)) {
     // Defensa contra peticiones desde otras webs: exige una cabecera propia (los navegadores no la permiten entre sitios sin permiso)
     if (($_SERVER['HTTP_X_ETYMOS'] ?? '') !== '1') responde(403, ['error' => 'Petición no válida']);
     $tipo = strtolower((string)($_SERVER['CONTENT_TYPE'] ?? ''));

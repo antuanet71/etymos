@@ -1,0 +1,13 @@
+body.pagina-profe main{max-width:64rem;margin:0 auto;padding:1rem}
+.ad-fila{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}
+.ad-card{background:var(--card);border:var(--bw) solid var(--borde);border-radius:12px;padding:1rem;margin:.8rem 0}
+.ad-card h2{margin:.1rem 0 .5rem;font-size:1.3rem}
+.ad-tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:.8rem 0}
+.ad-tabs button[aria-pressed="true"]{background:var(--sel);color:#fff}
+.ad-tabla{width:100%;border-collapse:collapse;font-size:.95rem}
+.ad-tabla th,.ad-tabla td{text-align:left;padding:.35rem .5rem;border-bottom:1px solid var(--borde);vertical-align:middle}
+.ad-tabla select{font:inherit;padding:.2rem}
+.ad-msg{min-height:1.4rem;margin:.4rem 0}
+.ad-msg.mal{color:#a02a1a;font-weight:700}
+.ad-input{font:inherit;padding:.5rem .7rem;border:var(--bw) solid var(--borde2);border-radius:8px;background:#fff;min-width:16rem}
+.ad-peq{color:var(--tinta2);font-size:.9rem}

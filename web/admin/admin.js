@@ -1,0 +1,129 @@
+/* étymos · panel de administración. Solo muestra datos con textContent (nada de HTML que venga de la hoja o del alumnado).
+   La clave se guarda solo en esta pestaña (sessionStorage) y se pide de nuevo al cerrarla. */
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var clave = '';
+  try { clave = sessionStorage.getItem('etymos-admin') || ''; } catch (e) {}
+  var estado = { pestana: 'palabras', filtro: 'revisar', q: '' };
+
+  function el(tag, attrs, hijos) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') n.textContent = attrs[k]; else if (k === 'class') n.className = attrs[k];
+      else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), attrs[k]); else n.setAttribute(k, attrs[k]);
+    });
+    (hijos || []).forEach(function (h) { if (h) n.appendChild(typeof h === 'string' ? document.createTextNode(h) : h); });
+    return n;
+  }
+  function api(accion, datos) {
+    var cuerpo = Object.assign({ clave: clave }, datos || {});
+    return fetch('../api/?a=' + accion, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Etymos': '1' }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Error'); e.estado = r.status; throw e; } return j; }); });
+  }
+  function msg(texto, mal) { var m = document.getElementById('adMsg'); if (m) { m.textContent = texto || ''; m.className = 'ad-msg' + (mal ? ' mal' : ''); } }
+  function fallo(e) {
+    if (e.estado === 401) { clave = ''; try { sessionStorage.removeItem('etymos-admin'); } catch (x) {} return entrada('Clave incorrecta.'); }
+    if (e.estado === 503) return msg('El panel está apagado: falta admin_clave (de 20 caracteres o más) en la configuración del servidor.', true);
+    msg(e.message || 'No se ha podido', true);
+  }
+
+  function entrada(aviso) {
+    app.textContent = '';
+    var inp = el('input', { class: 'ad-input', type: 'password', autocomplete: 'current-password', 'aria-label': 'Clave de administración', placeholder: 'Clave de administración' });
+    var ir = function () { clave = inp.value; if (!clave) return; try { sessionStorage.setItem('etymos-admin', clave); } catch (e) {} inicio(); };
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ir(); });
+    app.appendChild(el('div', { class: 'ad-card' }, [el('h2', { text: 'Entrar' }), el('div', { class: 'ad-fila' }, [inp, el('button', { class: 'btn prim', text: 'entrar', onclick: ir })]), el('p', { id: 'adMsg', class: 'ad-msg' + (aviso ? ' mal' : ''), text: aviso || '' })]));
+    inp.focus();
+  }
+
+  function inicio() {
+    app.textContent = '';
+    var cab = el('div', { class: 'ad-card', id: 'adEstado' }, [el('h2', { text: 'Estado' }), el('p', { text: 'Cargando…' })]);
+    app.appendChild(cab);
+    app.appendChild(el('p', { id: 'adMsg', class: 'ad-msg' }));
+    app.appendChild(el('div', { class: 'ad-tabs', id: 'adTabs' }));
+    app.appendChild(el('div', { id: 'adCuerpo' }));
+    api('admin_estado').then(function (e) { pintaEstado(e); pestanas(); cuerpo(); }).catch(fallo);
+  }
+  function fechaEs(iso) { try { return new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+  function pintaEstado(e) {
+    var c = document.getElementById('adEstado'); c.textContent = '';
+    c.appendChild(el('h2', { text: 'Estado' }));
+    var p = e.publicado;
+    c.appendChild(el('p', { text: p ? 'Publicado el ' + fechaEs(p.fecha) + ': ' + p.palabras + ' palabras (' + p.mazo + ' en el mazo de Aprende), ' + p.piezas + ' piezas y ' + p.alias + ' alias.' : 'Todavía no hay nada publicado desde la hoja: el juego usa la copia incluida en la web.' }));
+    c.appendChild(el('div', { class: 'ad-fila' }, [el('button', { class: 'btn prim', text: 'publicar desde la hoja', onclick: publicar }), el('span', { class: 'ad-peq', text: 'Lee la hoja, comprueba y actualiza el juego al instante.' })]));
+  }
+  function publicar() {
+    msg('Publicando…');
+    api('admin_publicar').then(function (r) {
+      msg('Publicado: ' + r.palabras + ' palabras (' + r.mazo + ' en el mazo), ' + r.piezas + ' piezas, ' + r.alias + ' alias.' + (r.omitidas.length ? ' Sin publicar: ' + r.omitidas.slice(0, 8).join(', ') + (r.omitidas.length > 8 ? '…' : '') : ''));
+      return api('admin_estado').then(pintaEstado);
+    }).catch(fallo);
+  }
+  function pestanas() {
+    var t = document.getElementById('adTabs'); t.textContent = '';
+    [['palabras', 'Palabras'], ['propuestas', 'Propuestas del alumnado']].forEach(function (x) {
+      t.appendChild(el('button', { class: 'btn', 'aria-pressed': String(estado.pestana === x[0]), text: x[1], onclick: function () { estado.pestana = x[0]; pestanas(); cuerpo(); } }));
+    });
+  }
+  function cuerpo() { (estado.pestana === 'palabras' ? vistaPalabras : vistaPropuestas)(); }
+
+  var CACHE = null;
+  function vistaPalabras() {
+    var c = document.getElementById('adCuerpo'); c.textContent = 'Cargando…';
+    (CACHE ? Promise.resolve(CACHE) : api('admin_palabras').then(function (r) { CACHE = r.palabras; return CACHE; })).then(pintaPalabras).catch(fallo);
+  }
+  function pintaPalabras(lista) {
+    var c = document.getElementById('adCuerpo'); c.textContent = '';
+    var estados = ['todas', 'pendiente', 'ok', 'revisar', 'por completar', 'descartada'];
+    var sel = el('select', { 'aria-label': 'Filtrar por estado', onchange: function (ev) { estado.filtro = ev.target.value; pintaPalabras(lista); } }, estados.map(function (e) { var o = el('option', { value: e, text: e }); if (e === estado.filtro) o.selected = true; return o; }));
+    var q = el('input', { class: 'ad-input', type: 'search', placeholder: 'buscar palabra', value: estado.q, 'aria-label': 'Buscar palabra', oninput: function (ev) { estado.q = ev.target.value; fila(); } });
+    c.appendChild(el('div', { class: 'ad-fila' }, [sel, q]));
+    var tb = el('tbody'); c.appendChild(el('div', { class: 'ad-card' }, [el('table', { class: 'ad-tabla' }, [el('thead', {}, [el('tr', {}, ['Palabra', 'Partes', 'Curso', 'Estado', 'Solo ejemplo'].map(function (h) { return el('th', { text: h }); }))]), tb])]));
+    var cuenta = el('p', { class: 'ad-peq' }); c.appendChild(cuenta);
+    function fila() {
+      tb.textContent = ''; var n = 0, qq = estado.q.trim().toLowerCase();
+      lista.forEach(function (w) {
+        if (estado.filtro !== 'todas' && w.estado !== estado.filtro) return;
+        if (qq && w.palabra.toLowerCase().indexOf(qq) < 0) return;
+        if (++n > 150) return;
+        var es = el('select', { 'aria-label': 'Estado de ' + w.palabra, onchange: function (ev) { guarda(w, { estado: ev.target.value }, ev.target); } },
+          ['pendiente', 'ok', 'revisar', 'por completar', 'descartada'].map(function (e) { var o = el('option', { value: e, text: e }); if (e === w.estado) o.selected = true; return o; }));
+        var ej = el('input', { type: 'checkbox', 'aria-label': 'Solo ejemplo: ' + w.palabra, onchange: function (ev) { guarda(w, { ejemplo: ev.target.checked }, ev.target); } }); ej.checked = !!w.ejemplo;
+        tb.appendChild(el('tr', {}, [el('td', { text: w.palabra }), el('td', { text: w.partes }), el('td', { text: w.curso }), el('td', {}, [es]), el('td', {}, [ej])]));
+      });
+      cuenta.textContent = n > 150 ? 'Se muestran 150 de ' + n + ': afina la búsqueda.' : n + ' palabras.';
+    }
+    fila();
+  }
+  function guarda(w, cambio, ctl) {
+    ctl.disabled = true; msg('Guardando en la hoja y publicando…');
+    api('admin_palabra', Object.assign({ id: w.id }, cambio)).then(function (r) {
+      if (cambio.estado !== undefined) w.estado = cambio.estado; if (cambio.ejemplo !== undefined) w.ejemplo = cambio.ejemplo ? 'sí' : '';
+      msg('Hecho: «' + w.palabra + '» guardada en la hoja. Publicadas ' + r.palabras + ' palabras (' + r.mazo + ' en el mazo).');
+      return api('admin_estado').then(pintaEstado);
+    }).catch(function (e) { fallo(e); vistaPalabras(); }).then(function () { ctl.disabled = false; });
+  }
+
+  function vistaPropuestas() {
+    var c = document.getElementById('adCuerpo'); c.textContent = 'Cargando…';
+    api('admin_propuestas').then(function (r) {
+      c.textContent = '';
+      if (!r.propuestas.length) { c.appendChild(el('p', { class: 'ad-card', text: 'No hay propuestas nuevas.' })); return; }
+      var tb = el('tbody');
+      r.propuestas.forEach(function (p) {
+        var tr = el('tr', {}, [el('td', { text: p.fecha }), el('td', { text: p.palabra }), el('td', { text: p.nota }), el('td', {}, [
+          el('button', { class: 'btn', text: 'al Buzón de la hoja', onclick: function () { act(p, 'buzon', tr); } }),
+          el('button', { class: 'btn', text: 'descartar', onclick: function () { act(p, 'descartar', tr); } })])]);
+        tb.appendChild(tr);
+      });
+      c.appendChild(el('div', { class: 'ad-card' }, [el('table', { class: 'ad-tabla' }, [el('thead', {}, [el('tr', {}, ['Fecha', 'Palabra', 'Nota', ''].map(function (h) { return el('th', { text: h }); }))]), tb])]));
+    }).catch(fallo);
+  }
+  function act(p, accion, tr) {
+    api('admin_propuesta', { id: p.id, accion: accion }).then(function () { tr.remove(); msg(accion === 'buzon' ? '«' + p.palabra + '» añadida al Buzón de la hoja.' : 'Propuesta descartada.'); return api('admin_estado').then(pintaEstado); }).catch(fallo);
+  }
+
+  if (clave) inicio(); else entrada('');
+})();

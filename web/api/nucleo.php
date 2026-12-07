@@ -122,15 +122,18 @@ function limite_sumar(string $acc, int $seg): void {
 }
 
 /* ---------- datos del juego (palabras válidas y alias posibles) ---------- */
+require_once __DIR__ . '/datos.php';
 function datos_juego(): array {
     static $d = null;
     if ($d !== null) return $d;
-    $f = __DIR__ . '/../datos/palabras.json';
-    $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+    $j = null;
+    if (function_exists('datos_publicados')) $j = datos_publicados();
+    if (!$j) { $f = __DIR__ . '/../datos/palabras.json'; $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null; }
     $d = ['palabras' => [], 'alias' => []];
     if (!is_array($j)) return $d;
     foreach (($j['palabras'] ?? []) as $w) $d['palabras'][implode('', array_column($w['p'] ?? [], 't'))] = 1;
-    foreach (($j['elementos'] ?? []) as $e) {
+    if (!empty($j['alias'])) { foreach ($j['alias'] as $c) if (preg_match('/^[a-z]{3,10}$/', (string)$c)) $d['alias'][$c] = 1; }
+    else foreach (($j['elementos'] ?? []) as $e) {
         $c = (string)($e['clave'] ?? '');
         if (preg_match('/^[a-z]{3,10}$/', $c)) $d['alias'][$c] = 1;
     }
@@ -526,7 +529,20 @@ function a_proponer(?string $bearer, array $in): array {
 function manejar(string $accion, string $metodo, array $in, ?string $bearer): array {
     try {
         if ($accion === 'salud') return [200, a_salud()];
+        if ($accion === 'datos') { require_once __DIR__ . '/admin.php'; return [200, a_datos()]; }
         if ($metodo !== 'POST') throw new ApiError(405, 'Método no permitido');
+        if (strpos($accion, 'admin_') === 0) {
+            require_once __DIR__ . '/admin.php';
+            switch ($accion) {
+                case 'admin_estado': return [200, a_admin_estado($in)];
+                case 'admin_publicar': return [200, a_admin_publicar($in)];
+                case 'admin_palabras': return [200, a_admin_palabras($in)];
+                case 'admin_palabra': return [200, a_admin_palabra($in)];
+                case 'admin_propuestas': return [200, a_admin_propuestas($in)];
+                case 'admin_propuesta': return [200, a_admin_propuesta($in)];
+            }
+            throw new ApiError(404, 'No existe');
+        }
         switch ($accion) {
             case 'clase_crear': return [200, a_clase_crear($in)];
             case 'entrar': return [200, a_entrar($in)];

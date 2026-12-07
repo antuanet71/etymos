@@ -59,3 +59,12 @@ function hoja_leer(array $cfg, string $rango): array {
     $j = g_hoja($cfg, 'GET', '/values/' . rawurlencode($rango) . '?valueRenderOption=FORMATTED_VALUE');
     return $j['values'] ?? [];
 }
+
+/** Escribe valores en un rango (A1). $filas: lista de listas. Respeta el formato de la celda (no convierte textos en fechas ni números). */
+function hoja_escribir(array $cfg, string $rango, array $filas): void {
+    g_hoja($cfg, 'PUT', '/values/' . rawurlencode($rango) . '?valueInputOption=RAW', ['range' => $rango, 'majorDimension' => 'ROWS', 'values' => $filas]);
+}
+/** Añade filas al final de una pestaña. */
+function hoja_anexar(array $cfg, string $rango, array $filas): void {
+    g_hoja($cfg, 'POST', '/values/' . rawurlencode($rango) . ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', ['majorDimension' => 'ROWS', 'values' => $filas]);
+}
