@@ -51,3 +51,5 @@ body.pagina-rev{margin:0;overscroll-behavior:none}
 .rv-nueva .btn{flex:none;min-width:3.4rem}
 .rv-clave{margin-top:1.5rem;background:var(--card);border:var(--bw) solid var(--borde);border-radius:12px;padding:1rem}
 .rv-clave div{display:flex;gap:.5rem}
+
+.rv-buzon{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.8rem 0;padding:.7rem .9rem;border:var(--bw) dashed var(--borde2);border-radius:.8rem;font-size:.95rem}.rv-buzon span{flex:1;min-width:12rem}

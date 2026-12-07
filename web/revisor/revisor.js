@@ -67,7 +67,10 @@
 
   function cargar() {
     app.textContent = ''; app.appendChild(el('p', { class: 'rv-aviso', text: 'Cargando la hoja…' }));
-    return api('admin_rev_cargar').then(function (j) { D = j; ponModo(modo); sel = {}; saltadas = []; deshacer = []; pintar(); }).catch(fallo);
+    return api('admin_rev_cargar').then(function (j) {
+      D = j; ponModo(modo); sel = {}; saltadas = []; deshacer = [];
+      return api('admin_propuestas').then(function (r) { D.propuestas = r.propuestas || []; }, function () { D.propuestas = []; }).then(pintar);
+    }).catch(fallo);
   }
 
   /* ---------- qué tarjetas hay en cada pestaña ---------- */
@@ -116,7 +119,7 @@
       pila.appendChild(modo === 'piezas' ? cartaPieza(w) : carta(w));
     }
     app.appendChild(acciones(w));
-    if (modo === 'palabras') app.appendChild(nueva());
+    if (modo === 'palabras') { app.appendChild(buzon()); app.appendChild(nueva()); }
     app.appendChild(pie());
   }
 
@@ -312,6 +315,22 @@
     inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ir(); });
     var btn = el('button', { class: 'btn', type: 'button', 'aria-label': 'añadir palabra', title: 'añadir palabra', onclick: ir }, [icono('mas')]);
     return el('div', { class: 'rv-nueva' }, [el('div', { class: 'rv-campo' }, [inp]), btn]);
+  }
+  /* propuestas del alumnado que aún no son palabras de la hoja: un botón las completa todas con la IA y pasan a «Pendientes» */
+  function buzon() {
+    var ps = D.propuestas || [];
+    if (!ps.length) return el('div');
+    var txt = el('span', { text: ps.length + (ps.length === 1 ? ' propuesta del alumnado' : ' propuestas del alumnado') + ' sin completar: ' + ps.slice(0, 8).map(function (p) { return p.palabra; }).join(', ') + (ps.length > 8 ? '…' : '') + '.' });
+    var btn = el('button', { class: 'btn', type: 'button', text: 'completar con IA' });
+    btn.addEventListener('click', function () {
+      btn.disabled = true; var i = 0, mal = 0;
+      (function sig() {
+        if (i >= ps.length) { return cargar().then(function () { pestana = 'pendientes'; pintar(); aviso(mal ? 'Hecho; ' + mal + ' no se han podido completar.' : 'Listas: están en Pendientes.', !!mal); }); }
+        var p = ps[i++]; aviso('Pidiendo la etimología de «' + p.palabra + '» (' + i + ' de ' + ps.length + ')…');
+        api('admin_ia_anadir', { propuesta_id: p.id }).then(sig, function (e) { mal++; aviso('«' + p.palabra + '»: ' + (e.message || 'no se ha podido'), true); setTimeout(sig, 1200); });
+      })();
+    });
+    return el('div', { class: 'rv-buzon' }, [txt, btn]);
   }
   function pie() {
     var p = el('div', { class: 'rv-pie' }, [D.palabras.length + ' palabras en la hoja']);
