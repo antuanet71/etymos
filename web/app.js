@@ -237,7 +237,7 @@ function abreClase(){
     <p class="sub">Eres <strong>${p.alias}</strong>. Tu profe solo ve este alias, no tu nombre.</p>
     <ul class="cl-datos"><li><strong>${p.puntos}</strong> puntos</li><li>racha de <strong>${p.racha}</strong> ${p.racha===1?'día':'días'} (tu mejor: ${p.mejor})</li><li><strong>${Object.keys(p.guardadas||{}).length}</strong> palabras guardadas</li></ul>
     <p class="dlg-msg ${est==='ok'?'':'mal'}" aria-live="polite">${est==='caducada'?'Tu sesión ha caducado. Sal y vuelve a entrar con tu código.':est==='sinred'||Clase.pendientes()?`Hay ${Clase.pendientes()} cosas pendientes de enviar. Se mandarán cuando tengas conexión.`:'Todo guardado.'}</p>
-    <div class="acciones"><button class="btn" id="clPieza">Cambiar mi pieza</button><button class="btn" id="clSalir">Salir de mi clase</button><button class="btn prim" id="clCerrar">Cerrar</button></div>`;
+    <div class="acciones"><button class="btn" id="clPieza">Cambiar mi alias</button><button class="btn" id="clSalir">Salir de mi clase</button><button class="btn prim" id="clCerrar">Cerrar</button></div>`;
     $('#clCerrar').onclick=()=>d.close();
     $('#clPieza').onclick=()=>abreElegir();
     $('#clSalir').onclick=async()=>{await Clase.salir();location.reload()};
