@@ -993,7 +993,7 @@ const Clase=(()=>{
     try{r=await fetch('api/?a='+a,{method:'POST',headers:h,body:JSON.stringify(cuerpo||{})})}
     catch(e){const er=new Error('Sin conexión');er.red=true;throw er}
     let j={};try{j=await r.json()}catch(e){}
-    if(!r.ok){const er=new Error(j.error||'No se ha podido completar');er.estado=r.status;throw er}
+    if(!r.ok){const er=new Error((j.error||'No se ha podido completar')+(j.detalle?' ['+j.detalle+']':''));er.estado=r.status;throw er}
     return j;
   }
   const guarda=p=>{prog=p;pon(KP,p);avisa()};
@@ -1070,7 +1070,7 @@ const Store={
     try{r=await fetch('api/?a=proponer_libre',{method:'POST',headers:{'Content-Type':'application/json','X-Etymos':'1'},body:JSON.stringify({palabra:o.palabra,nota:o.nota||'',ejemplo_de:o.ejemploDe||''})})}
     catch(e){throw new Error('Sin conexión: inténtalo de nuevo cuando tengas internet.')}
     const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error||'No se ha podido enviar. Inténtalo de nuevo.');
+    if(!r.ok)throw new Error((j.error||'No se ha podido enviar. Inténtalo de nuevo.')+(j.detalle?' ['+j.detalle+']':''));
     if(!j.duplicada)await Local.enviar(Object.assign({},o,{ok:true}));   // ok = ya está en el servidor
     return j;
   },

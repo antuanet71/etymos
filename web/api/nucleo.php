@@ -619,6 +619,8 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
         return [$e->estado, ['error' => $e->getMessage()]];
     } catch (Throwable $e) {
         error_log('etymos: ' . $e->getMessage());
-        return [500, ['error' => 'Error del servidor']];
+        // detalle técnico corto (sin rutas) para poder diagnosticar; no contiene datos de nadie
+        $det = substr(preg_replace('~/[\w./-]+~', '', get_class($e) . ': ' . preg_replace('/\s+/', ' ', $e->getMessage())), 0, 160);
+        return [500, ['error' => 'Error del servidor', 'detalle' => $det]];
     }
 }
