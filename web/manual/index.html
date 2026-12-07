@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#efe4c6">
+<title>Manual de étymos</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../iconos/favicon-32.png?v=4">
+<link rel="apple-touch-icon" href="../iconos/apple-touch-icon.png?v=4">
+<style>
+:root{--fondo:#f4ecd8;--card:#fffaf0;--tinta:#2b1d0e;--suave:#6b5636;--lacre:#a23c24;--borde:#c9b68a}
+@media (prefers-color-scheme:dark){:root{--fondo:#221a10;--card:#2e2418;--tinta:#f1e6cc;--suave:#c9b68a;--lacre:#e0745a;--borde:#5b4a2e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:62rem;margin:0 auto;padding:1.2rem 1rem 4rem}
+.volver{display:inline-block;color:var(--lacre);font-weight:700;text-decoration:none;margin-bottom:.4rem}
+h1{font-size:2rem;margin:.2rem 0 .3rem;line-height:1.15}
+h2{font-size:1.5rem;margin:0 0 .3rem}
+h3{font-size:1.05rem;margin:1.2rem 0 .3rem}
+p{margin:.4rem 0}
+.sub{color:var(--suave)}
+nav.ind{display:flex;flex-wrap:wrap;gap:.45rem;margin:1rem 0 1.4rem}
+nav.ind a{color:inherit;text-decoration:none;border:2px solid var(--borde);background:var(--card);border-radius:999px;padding:.25rem .8rem;font-weight:700;font-size:.9rem}
+nav.ind a:hover{border-color:var(--lacre)}
+section.seccion{background:var(--card);border:2px solid var(--borde);border-radius:1rem;padding:1.1rem 1.1rem 1.3rem;margin:1.2rem 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:1.2rem;align-items:start}
+.cols.movil{grid-template-columns:minmax(0,1fr) 17rem}
+@media (max-width:760px){.cols,.cols.movil{grid-template-columns:minmax(0,1fr)}}
+video{width:100%;border-radius:.7rem;border:2px solid var(--borde);background:#000;display:block}
+.cols.movil video{max-width:17rem;margin:0 auto}
+ol.pasos{margin:.4rem 0;padding-left:1.3rem}
+ol.pasos li{margin:.35rem 0}
+.nota{border-left:4px solid var(--lacre);background:rgba(162,60,36,.08);padding:.5rem .8rem;border-radius:.3rem;margin:.8rem 0;font-size:.95rem}
+.ok{border-left-color:#2f6b2f;background:rgba(47,107,47,.1)}
+kbd,.cod{font-family:ui-monospace,Menlo,monospace;background:rgba(0,0,0,.07);border-radius:.3rem;padding:.05rem .35rem}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border-bottom:1px solid var(--borde);padding:.35rem .5rem;text-align:left;vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--suave)}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.8rem 0}
+@media (max-width:760px){.tres{grid-template-columns:minmax(0,1fr)}}
+.tres div{border:2px dashed var(--borde);border-radius:.8rem;padding:.7rem .8rem}
+.tres b{display:block}
+footer{color:var(--suave);font-size:.85rem;margin-top:2rem}
+footer a{color:inherit;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="volver" href="../">← volver a étymos</a>
+<h1>Manual de étymos</h1>
+<p class="sub">Cómo usar la app de etimología científica: jugando libre, como alumno dentro de una clase y como profe. Cada apartado trae un vídeo corto de lo que se hace en pantalla.</p>
+
+<div class="tres">
+  <div><b>Jugar libre</b>Sin código. Tu progreso se guarda solo en tu dispositivo; únicamente viajan, de forma anónima, las palabras u opiniones que tú decidas enviar.</div>
+  <div><b>Alumno en una clase</b>Con la ficha que da el profe: se guardan puntos, racha y palabras, y se ve tu alias.</div>
+  <div><b>Profe</b>Crea clases, imprime fichas con códigos y sigue el progreso por alias en un panel.</div>
+</div>
+
+<nav class="ind" aria-label="Índice">
+  <a href="#libre">1 · Jugar libre</a>
+  <a href="#profe">2 · Profe: crear la clase</a>
+  <a href="#alumno">3 · Alumno: entrar y jugar</a>
+  <a href="#panel">4 · Profe: el panel</a>
+  <a href="#codigos">5 · Códigos</a>
+  <a href="#privacidad">6 · Privacidad</a>
+  <a href="#dudas">7 · Preguntas frecuentes</a>
+  <a href="#revisor">8 · Revisar propuestas</a>
+</nav>
+
+<section class="seccion" id="libre">
+  <h2>1 · Jugar libre</h2>
+  <div class="cols movil">
+    <div>
+      <p>Para quien solo quiere aprender, sin clase. La primera vez aparece la pantalla de bienvenida con tres caminos.</p>
+      <ol class="pasos">
+        <li>Entra en <b>acercate.pro/apps/etymos</b> y elige <b>Jugar libre</b>.</li>
+        <li>En <b>Aprende</b> toca una ficha para partirla en sus raíces. Si te suena, pulsa <b>me la guardo</b>; si no, <b>no me suena</b>.</li>
+        <li><b>Piezas</b> es el diccionario de prefijos, sufijos y raíces. Junto a cada ejemplo hay una <b>flecha roja</b>: púlsala y se abre una ventanita con la definición de esa palabra. <b>Diccionario</b> reúne las palabras que has guardado.</li>
+        <li>¿Falta una palabra o un ejemplo? Pulsa el botón <b>+</b> de arriba y envíala: llega al profe sin nombre ni datos personales. La caja escribe siempre en minúsculas.</li>
+        <li>En <b>Aa</b> (Leer cómodo) puedes <b>dar tu opinión</b> con estrellas y un comentario, o escribir a <b>etymos@acercate.pro</b> para sugerir mejoras. No pongas tu nombre ni datos personales. Ahí también está el enlace a este manual.</li>
+        <li>Puedes instalarla como app desde el menú del navegador («Añadir a pantalla de inicio»).</li>
+      </ol>
+      <div class="nota">Si cambias de navegador o borras los datos, el progreso del modo libre se pierde: vive solo en ese dispositivo. Para conservarlo en cualquier móvil hace falta estar en una clase.</div>
+    </div>
+    <video controls playsinline preload="metadata" src="libre.mp4" aria-label="Vídeo: jugar libre"></video>
+  </div>
+</section>
+
+<section class="seccion" id="profe">
+  <h2>2 · Profe: crear la clase y las fichas</h2>
+  <div class="cols movil">
+    <div>
+      <ol class="pasos">
+        <li>Entra en la app y pulsa <b>Soy profe: crear una clase</b> (o abre <b>acercate.pro/apps/etymos/profe</b>).</li>
+        <li>Escribe el <b>centro</b> y la <b>localidad</b> (opcionales; se piden una sola vez), el <b>nombre de la clase</b> y el curso.</li>
+        <li>Pega la lista del alumnado, un nombre por línea. Los nombres <b>se quedan en tu navegador</b>: nunca se envían al servidor. Si no los pones, indica cuántas fichas quieres y saldrán en blanco.</li>
+        <li>Pulsa <b>Crear clase y fichas</b>. Verás tu <b>código de profe</b> (9 letras y números): <b>apúntalo en tu agenda</b>.</li>
+        <li><b>Imprimir fichas</b> o <b>Descargar lista (CSV)</b>. Cada ficha lleva el nombre, el alias inicial con su significado y el código personal del alumno.</li>
+      </ol>
+      <div class="nota">Los códigos de los alumnos solo se ven en este momento. Si alguien pierde su ficha, desde el panel puedes darle un código nuevo.</div>
+    </div>
+    <video controls playsinline preload="metadata" src="profe_crear.mp4" aria-label="Vídeo: crear la clase"></video>
+  </div>
+</section>
+
+<section class="seccion" id="alumno">
+  <h2>3 · Alumno: entrar con la ficha y jugar</h2>
+  <div class="cols movil">
+    <div>
+      <ol class="pasos">
+        <li>Abre étymos y pulsa <b>Tengo un código</b> (o el botón 🎒 de arriba).</li>
+        <li>Escribe el código de la ficha: 6 letras y números. Da igual mayúsculas o minúsculas, y el guion sale solo.</li>
+        <li>Elige tu <b>alias</b>. Salen 7 piezas con su significado (<i>deca: diez</i>). <b>Mantén pulsada</b> una pieza para ver palabras de ejemplo, y <b>Ver otras 7</b> para cambiar de opciones. Si dos eligen la misma a la vez, gana el primero y al otro le salen siete nuevas.</li>
+        <li>Desde entonces la app te saluda por tu alias: <i>hola <b>sfera</b>, aprende palabras</i>. Cada acción suma puntos y se guarda en la clase.</li>
+        <li>Puedes cambiar de alias cuando quieras desde 🎒 → <b>Cambiar mi alias</b>.</li>
+      </ol>
+      <div class="nota ok">Si cambias de móvil o de navegador, escribe tu código otra vez y recuperas puntos, racha y palabras guardadas: el progreso de clase vive en el servidor, asociado a tu código.</div>
+    </div>
+    <video controls playsinline preload="metadata" src="alumno.mp4" aria-label="Vídeo: entrar con la ficha y jugar"></video>
+  </div>
+
+  <h3>Cómo se puntúa</h3>
+  <table>
+    <tr><th>Actividad</th><th>Puntos</th></tr>
+    <tr><td>Guardar una palabra</td><td>1</td></tr>
+    <tr><td>Quiz: acierto</td><td>2 (+1 si no pides pista)</td></tr>
+    <tr><td>Corta: palabra sin fallos / con fallos</td><td>3 / 1</td></tr>
+    <tr><td>Constancia diaria</td><td>2 el primer día, y hasta 5 más según la racha</td></tr>
+    <tr><td>Máximo por día</td><td>40</td></tr>
+  </table>
+</section>
+
+<section class="seccion" id="panel">
+  <h2>4 · Profe: el panel y varias clases</h2>
+  <div class="cols movil">
+    <div>
+      <ol class="pasos">
+        <li>Entra en <b>acercate.pro/apps/etymos/profe</b>, escribe tu código de profe (9) y pulsa <b>Entrar a mi panel</b>. También puedes escribirlo en la app, en el campo del 🎒: reconoce que son 9 y te lleva al panel.</li>
+        <li>Arriba tienes los <b>filtros</b>: <b>Todas</b> las clases o una concreta. <b>+ Nueva clase</b> añade otra sin sacar otro código.</li>
+        <li>La tabla muestra, por alumno, estado, puntos, racha, días activos, palabras guardadas y aciertos en Quiz y Corta. Si has pegado los nombres en este navegador, salen junto al alias.</li>
+        <li>Más abajo: actividad de los últimos 14 días, <b>palabras que más cuestan</b> y <b>palabras más guardadas</b>.</li>
+        <li>Con cada alumno puedes dar un <b>código nuevo</b> (el anterior deja de valer) o <b>quitarlo</b>. <b>Añadir alumnos</b> crea fichas nuevas en la clase elegida.</li>
+        <li><b>Compartir mi código</b> abre el menú del móvil para mandártelo a ti mismo (mejor por WhatsApp «Tú» o Notas).</li>
+      </ol>
+      <div class="nota">En otro navegador solo verás alias, no nombres: los nombres no están en el servidor. Si quieres verlos allí, vuelve a pegar la lista al crear clases o guarda el CSV de las fichas.</div>
+    </div>
+    <video controls playsinline preload="metadata" src="panel.mp4" aria-label="Vídeo: el panel del profe"></video>
+  </div>
+</section>
+
+<section class="seccion" id="codigos">
+  <h2>5 · Los códigos</h2>
+  <table>
+    <tr><th>Quién</th><th>Formato</th><th>Para qué sirve</th></tr>
+    <tr><td>Alumno</td><td><span class="cod">K7M-2PQ</span> · 6 letras y números</td><td>Entrar en su clase y recuperar su progreso en cualquier dispositivo.</td></tr>
+    <tr><td>Profe</td><td><span class="cod">K7M-2PQ-H4X</span> · 9 letras y números</td><td>Entrar en el panel de todas sus clases. También vale el enlace <span class="cod">…/profe/#K7M-2PQ-H4X</span>.</td></tr>
+  </table>
+  <p>No hay ceros ni letras O, ni unos ni letras I, para evitar confusiones al copiar. Se escribe en mayúsculas o minúsculas y el guion se pone solo.</p>
+  <div class="nota">El código de profe <b>no se puede recuperar</b>: el servidor no guarda correos ni contraseñas. Apúntalo en tu agenda. Quien tenga ese código ve el panel, que muestra solo alias y progreso.</div>
+</section>
+
+<section class="seccion" id="privacidad">
+  <h2>6 · Privacidad, en pocas líneas</h2>
+  <ul>
+    <li>No se guardan <b>nombres, apellidos, correos, teléfonos ni direcciones IP</b>. Del alumnado solo se guarda un alias, su progreso y un código cifrado.</li>
+    <li>Los nombres que escribe el profe para imprimir las fichas <b>no salen de su navegador</b>.</li>
+    <li>El modo libre no envía tu progreso a ningún servidor. Solo llega lo que tú mandas a propósito (una palabra propuesta o una opinión), sin nombre ni datos personales.</li>
+    <li>No hay cookies de seguimiento, ni analítica, ni anuncios.</li>
+    <li>Las clases y todo su contenido se <b>borran solas el 31 de agosto</b>. El profe puede borrar una clase o quitar a un alumno antes.</li>
+  </ul>
+  <div class="nota">Antes de usar el modo clase con alumnado menor de 14 años conviene que la persona delegada de protección de datos del centro revise el texto informativo para las familias.</div>
+</section>
+
+<section class="seccion" id="dudas">
+  <h2>7 · Preguntas frecuentes</h2>
+  <h3>Se me ha perdido la ficha de un alumno</h3>
+  <p>En el panel, en la fila del alumno, pulsa <b>código nuevo</b>. El anterior deja de valer y se cierran sus sesiones.</p>
+  <h3>Un alumno ha entrado con otro alias del que quería</h3>
+  <p>Puede cambiarlo cuando quiera desde 🎒 → <b>Cambiar mi alias</b>. En tu panel se actualiza solo; si guardaste nombres en tu navegador, siguen asociados al alumno, no al alias.</p>
+  <h3>¿Puedo tener varias clases?</h3>
+  <p>Sí, hasta 15 con un mismo código de profe. Usa los filtros del panel para verlas por separado o todas juntas.</p>
+  <h3>He perdido mi código de profe</h3>
+  <p>No se puede recuperar. Las clases siguen funcionando para el alumnado, pero tendrás que crear un espacio nuevo para ver un panel.</p>
+  <h3>La app no se actualiza en el móvil</h3>
+  <p>Ciérrala del todo y ábrela dos veces. En el ordenador, <kbd>Ctrl</kbd>+<kbd>F5</kbd>. Si instalaste la app hace tiempo y el icono no cambia, desinstálala y vuelve a instalarla.</p>
+  <h3>¿Funciona sin conexión?</h3>
+  <p>Sí. Lo que haces en una clase se guarda en cola y se envía cuando vuelve la conexión.</p>
+  <h3>¿Cuándo salen las palabras nuevas que se aprueban?</h3>
+  <p>Se publican solas unos segundos después de aprobarlas y aparecen la siguiente vez que se abre la app.</p>
+</section>
+
+<section class="seccion" id="revisor">
+  <h2>8 · Para quien administra: propuestas, revisor y opiniones</h2>
+  <ol class="pasos">
+    <li>Cada palabra o ejemplo que propone el alumnado llega solo al <b>Buzón</b> de la hoja de cálculo y al panel de administración (pestaña <b>Propuestas del alumnado</b>). Si has configurado el aviso, suena una notificación en el móvil.</li>
+    <li>Abre el <b>revisor</b> (botón «abrir el revisor» del panel, o <b>…/etymos/revisor</b>; se puede instalar como app propia). Debajo de las tarjetas verás las propuestas sin completar: pulsa <b>completar con IA</b> y pasan a <b>Pendientes</b> con su etimología. Si la IA no puede con alguna, te dice el motivo.</li>
+    <li>Cada pendiente es una tarjeta: <b>arriba</b> = bien, <b>izquierda</b> = eliminar, <b>derecha</b> = corregir, <b>abajo</b> = deshacer. También hay botones. Elige curso en la tarjeta, o <b>solo ejemplo</b> (también manteniéndola pulsada).</li>
+    <li>Arriba cambias entre <b>Palabras</b> y <b>Prefijos y sufijos</b>. Las piezas que propone la IA aparecen en <b>Propuestas</b> y no llegan al juego hasta que las apruebes; puedes marcar <b>alias</b> para que se ofrezca como otra forma.</li>
+    <li>Lo aprobado se <b>publica solo</b> unos segundos después. La hoja sigue siendo la fuente: también puedes editarla a mano y pulsar <b>publicar desde la hoja</b> en el panel.</li>
+    <li>La pestaña <b>Opiniones</b> del panel muestra las estrellas y comentarios recibidos y la media.</li>
+  </ol>
+</section>
+
+<footer>Manual de étymos · versión de diciembre de 2026. Los vídeos usan datos de demostración. · <a href="../">volver a étymos</a></footer>
+</div>
+</body>
+</html>
