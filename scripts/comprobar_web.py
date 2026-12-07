@@ -8,6 +8,8 @@ for f in web.rglob('*'):
     t = f.read_text(encoding='utf-8', errors='ignore')
     for u in re.findall(r'https?://[^\s"\'<>)]+', t):
         if 'w3.org' in u or '%{' in u: continue
+        # el servidor (PHP, no el navegador) habla con Google para leer y escribir la hoja
+        if f.name == 'google.php' and re.match(r'https://(www\.googleapis\.com/auth/spreadsheets|oauth2\.googleapis\.com/token|sheets\.googleapis\.com/v4/spreadsheets/)', u): continue
         mal.append(f'{f.relative_to(web)}: enlace externo {u}')
     if re.search(r'(password|clave|secret|token)\s*[=:]\s*["\'][^"\']{6,}', t, re.I) and f.suffix not in ('.txt',):
         mal.append(f'{f.relative_to(web)}: parece contener un secreto')
