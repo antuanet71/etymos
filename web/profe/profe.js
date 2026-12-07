@@ -75,7 +75,8 @@
         h('div', { class: 'txt' }, 'ya puedes jugar en étymos, tu alias es'),
         h('div', { class: 'ali' }, [h('b', null, t.alias + (SIGN[t.alias] ? ':' : '')), SIGN[t.alias] ? ' ' + SIGN[t.alias] : '']),
         h('div', { class: 'url' }, ['podrás elegir otro alias en étymos', h('br'), sinProto(location.origin + location.pathname.replace(/profe\/?$/, ''))]),
-        h('div', { class: 'cod' }, fmt(t.codigo))
+        h('div', { class: 'cod' }, fmt(t.codigo)),
+        h('div', { class: 'gu' }, 'Guárdalo bien o apúntalo en tu agenda')
       ]);
     }));
   }

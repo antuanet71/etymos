@@ -255,7 +255,7 @@ function abreClase(){
       <p class="dlg-msg" id="clMsg" aria-live="polite"></p>
       <div class="acciones"><button class="btn prim" type="submit">Entrar</button><button class="btn" type="button" id="clCerrar">Cerrar</button></div>
     </form>
-    <p class="sub"><a href="profe/">Soy profe: crear una clase</a></p>`;
+    <div class="acciones" style="justify-content:flex-start;margin-top:.4rem"><a class="btn" href="profe/">Soy profe: crear una clase</a></div>`;
     $('#clCerrar').onclick=()=>d.close();
     const cc=$('#clCod');cc.oninput=ev=>{const borra=ev&&ev.inputType&&ev.inputType.indexOf('delete')===0;const l=cc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,9);cc.value=l.replace(/(.{3})(?=.)/g,'$1-')+(l.length===3&&!borra?'-':'')};
     $('#frmClase').onsubmit=async ev=>{
