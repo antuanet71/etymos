@@ -52,7 +52,20 @@
     c.appendChild(el('h2', { text: 'Estado' }));
     var p = e.publicado;
     c.appendChild(el('p', { text: p ? 'Publicado el ' + fechaEs(p.fecha) + ': ' + p.palabras + ' palabras (' + p.mazo + ' en el mazo de Aprende), ' + p.piezas + ' piezas y ' + p.alias + ' alias.' : 'Todavía no hay nada publicado desde la hoja: el juego usa la copia incluida en la web.' }));
+    var pal = el('input', { class: 'ad-input', type: 'text', placeholder: 'palabra para probar la IA', 'aria-label': 'Palabra para probar la IA', maxlength: '40' });
+    var res = el('div', { class: 'ad-peq', id: 'adIA' });
+    c.appendChild(el('div', { class: 'ad-fila' }, [pal, el('button', { class: 'btn', text: 'probar la IA', onclick: function () { probarIA(pal.value, res); } })]));
+    c.appendChild(res);
     c.appendChild(el('div', { class: 'ad-fila' }, [el('button', { class: 'btn prim', text: 'publicar desde la hoja', onclick: publicar }), el('span', { class: 'ad-peq', text: 'Lee la hoja, comprueba y actualiza el juego al instante.' })]));
+  }
+  function probarIA(palabra, caja) {
+    caja.textContent = 'Consultando a la IA…';
+    api('admin_ia_probar', { palabra: palabra }).then(function (r) {
+      var p = r.propuesta; caja.textContent = '';
+      [['Palabra', p.palabra], ['Parte 1', p.parte1 + ' = ' + p.significado1 + ' (' + p.idioma1 + ')'], ['Parte 2', p.parte2 + ' = ' + p.significado2 + ' (' + p.idioma2 + ')'], ['Literal', p.literal], ['Uso', p.uso]]
+        .forEach(function (x) { caja.appendChild(el('div', {}, [el('strong', { text: x[0] + ': ' }), x[1]])); });
+      caja.appendChild(el('div', { text: r.aviso + '. Compruébala antes de usarla.' }));
+    }).catch(function (e) { caja.textContent = ''; fallo(e); });
   }
   function publicar() {
     msg('Publicando…');

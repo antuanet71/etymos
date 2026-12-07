@@ -3,6 +3,7 @@
 if (!defined('ETYMOS')) { http_response_code(404); exit; }
 require_once __DIR__ . '/google.php';
 require_once __DIR__ . '/datos.php';
+require_once __DIR__ . '/ia.php';
 
 function admin_auth(array $in): void {
     $clave = (string)cfg('admin_clave', '');
@@ -85,4 +86,13 @@ function a_admin_propuesta(array $in): array {
     g_seguro(fn() => hoja_anexar(g_cfg(), 'Buzón!A:D', [[$p['fecha'], $p['palabra'], $p['nota'], 'nueva']]));
     q('UPDATE propuestas SET estado=? WHERE id=?', ['enviada', $p['id']]);
     return ['ok' => true];
+}
+
+/** Prueba de la IA con una palabra: devuelve la propuesta, sin escribir nada en la hoja. */
+function a_admin_ia_probar(array $in): array {
+    admin_auth($in);
+    if (!limite_ok('ia', 60, 3600)) throw new ApiError(429, 'Muchas consultas a la IA en la última hora');
+    $p = trim((string)($in['palabra'] ?? ''));
+    limite_sumar('ia', 3600);
+    return g_seguro(fn() => ['propuesta' => ia_propuesta_palabra($p), 'aviso' => 'Propuesta de la IA, sin verificar']);
 }
