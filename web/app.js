@@ -41,9 +41,9 @@ const GUIONES=[...new Set(WORDS.map(w=>w.guion))];
 const cap=s=>s;
 
 /* ---------- ajustes ---------- */
-const DEF={size:100,dys:false,esp:false,hc:false,tex:true,rm:false,tema:'auto'};
+const DEF={size:100,fuente:'atkinson',esp:false,hc:false,tex:true,rm:false,tema:'auto'};
 let S={...DEF},guardado=false;
-try{const j=localStorage.getItem('scriptorium-ajustes');if(j){S={...DEF,...JSON.parse(j)};guardado=true}}catch(e){}
+try{const j=localStorage.getItem('scriptorium-ajustes');if(j){const o=JSON.parse(j);if(o.dys&&!o.fuente)o.fuente='lexend';delete o.dys;S={...DEF,...o};guardado=true}}catch(e){}
 if(!guardado&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)S.rm=true;
 const dark=window.matchMedia('(prefers-color-scheme: dark)');
 function efectivo(){
@@ -53,12 +53,13 @@ function efectivo(){
 }
 function aplicar(){
   root.style.fontSize=(17*S.size/100)+'px';
-  root.dataset.dys=S.dys?'on':'off'; root.dataset.esp=S.esp?'on':'off';
+  root.dataset.fuente=S.fuente; root.dataset.esp=S.esp?'on':'off';
   root.dataset.hc=S.hc?'on':'off'; root.dataset.tex=S.tex?'on':'off'; root.dataset.rm=S.rm?'on':'off';
   root.dataset.eff=efectivo();
   $('#rango').value=S.size; $('#tamVal').textContent=S.size+'%';
   $$('.sw').forEach(b=>b.setAttribute('aria-checked',String(!!S[b.dataset.k])));
   $$('[data-tema]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tema===S.tema)));
+  $$('[data-fuente]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fuente===S.fuente)));
   try{localStorage.setItem('scriptorium-ajustes',JSON.stringify(S))}catch(e){}
 }
 dark.addEventListener('change',aplicar);
@@ -761,6 +762,7 @@ $('#menos').onclick=()=>{S.size=Math.max(85,S.size-10);aplicar()};
 $('#mas').onclick=()=>{S.size=Math.min(180,S.size+10);aplicar()};
 $$('.sw').forEach(b=>b.onclick=()=>{S[b.dataset.k]=!S[b.dataset.k];aplicar()});
 $$('[data-tema]').forEach(b=>b.onclick=()=>{S.tema=b.dataset.tema;aplicar()});
+$$('[data-fuente]').forEach(b=>b.onclick=()=>{S.fuente=b.dataset.fuente;aplicar()});
 $('#reset').onclick=()=>{S={...DEF};aplicar()};
 
 $('#nPal').textContent=WORDS.length;

@@ -35,7 +35,10 @@
 :root[data-eff="dia"]{color-scheme:light}
 :root[data-hc="on"]{--suave:#1b1208;--tinta:#000;--tinta2:#1b1208;--card:#fffdf3;--card2:#f6e9bf;--borde:#000;--borde2:#4a3a1c;--lacre:#6d1606;--bw:2px}
 :root[data-hc="on"][data-eff="noche"]{--suave:#fff;--tinta:#fff;--tinta2:#fff;--card:#000;--card2:#140d06;--borde:#fff;--borde2:#d9c7a0;--lacre:#ffc9a8;--bg:#000}
-:root[data-dys="on"]{--f-display:'Lexend','Verdana',sans-serif;--f-body:'Lexend','Verdana',sans-serif;--ls:.045em;--ws:.16em;--lh:1.85}
+:root[data-fuente="lexend"]{--f-display:'Lexend','Verdana',sans-serif;--f-body:'Lexend','Verdana',sans-serif;--ls:.045em;--ws:.16em;--lh:1.85}
+:root[data-fuente="serif"]{--f-display:Charter,'Bitstream Charter','Sitka Text',Cambria,Georgia,serif;--f-body:Charter,'Bitstream Charter','Sitka Text',Cambria,Georgia,serif}
+:root[data-fuente="sans"]{--f-display:system-ui,-apple-system,'Segoe UI',Roboto,Verdana,sans-serif;--f-body:system-ui,-apple-system,'Segoe UI',Roboto,Verdana,sans-serif}
+.chip.f-lexend{font-family:'Lexend',sans-serif}.chip.f-atkinson{font-family:'Atkinson Hyperlegible',sans-serif}.chip.f-serif{font-family:Charter,'Bitstream Charter','Sitka Text',Cambria,Georgia,serif}.chip.f-sans{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Verdana,sans-serif}
 :root[data-esp="on"]{--ls:.045em;--ws:.16em;--lh:1.95}
 :root[data-rm="on"] *,:root[data-rm="on"] *::before,:root[data-rm="on"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 
@@ -513,7 +516,15 @@ dialog.dlg textarea{min-height:5rem}
     </div>
     <p class="muestra">Biosfera: esfera de la vida</p>
   </div>
-  <div class="fila"><span id="l-dys"><strong>Cambiar de fuente</strong><small>Tipografía Lexend y más espacio entre letras</small></span><button class="sw" role="switch" aria-checked="false" aria-labelledby="l-dys" data-k="dys"><span></span></button></div>
+  <div class="seg">
+    <strong id="l-fuente">Cambiar de fuente</strong>
+    <div class="chips" role="group" aria-labelledby="l-fuente">
+      <button class="chip f-atkinson" data-fuente="atkinson" aria-pressed="true">Atkinson</button>
+      <button class="chip f-lexend" data-fuente="lexend" aria-pressed="false">Lexend</button>
+      <button class="chip f-serif" data-fuente="serif" aria-pressed="false">Con serifa</button>
+      <button class="chip f-sans" data-fuente="sans" aria-pressed="false">Sencilla</button>
+    </div>
+  </div>
   <div class="fila"><span id="l-esp"><strong>Más espacio entre líneas</strong><small>Interlineado y palabras más separadas</small></span><button class="sw" role="switch" aria-checked="false" aria-labelledby="l-esp" data-k="esp"><span></span></button></div>
   <div class="fila"><span id="l-hc"><strong>Contraste alto</strong><small>Tinta negra y bordes marcados</small></span><button class="sw" role="switch" aria-checked="false" aria-labelledby="l-hc" data-k="hc"><span></span></button></div>
   <div class="fila"><span id="l-tex"><strong>Textura de pergamino</strong><small>Desactívala para un fondo liso</small></span><button class="sw" role="switch" aria-checked="true" aria-labelledby="l-tex" data-k="tex"><span></span></button></div>
@@ -912,9 +923,9 @@ const GUIONES=[...new Set(WORDS.map(w=>w.guion))];
 const cap=s=>s;
 
 /* ---------- ajustes ---------- */
-const DEF={size:100,dys:false,esp:false,hc:false,tex:true,rm:false,tema:'auto'};
+const DEF={size:100,fuente:'atkinson',esp:false,hc:false,tex:true,rm:false,tema:'auto'};
 let S={...DEF},guardado=false;
-try{const j=localStorage.getItem('scriptorium-ajustes');if(j){S={...DEF,...JSON.parse(j)};guardado=true}}catch(e){}
+try{const j=localStorage.getItem('scriptorium-ajustes');if(j){const o=JSON.parse(j);if(o.dys&&!o.fuente)o.fuente='lexend';delete o.dys;S={...DEF,...o};guardado=true}}catch(e){}
 if(!guardado&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)S.rm=true;
 const dark=window.matchMedia('(prefers-color-scheme: dark)');
 function efectivo(){
@@ -924,12 +935,13 @@ function efectivo(){
 }
 function aplicar(){
   root.style.fontSize=(17*S.size/100)+'px';
-  root.dataset.dys=S.dys?'on':'off'; root.dataset.esp=S.esp?'on':'off';
+  root.dataset.fuente=S.fuente; root.dataset.esp=S.esp?'on':'off';
   root.dataset.hc=S.hc?'on':'off'; root.dataset.tex=S.tex?'on':'off'; root.dataset.rm=S.rm?'on':'off';
   root.dataset.eff=efectivo();
   $('#rango').value=S.size; $('#tamVal').textContent=S.size+'%';
   $$('.sw').forEach(b=>b.setAttribute('aria-checked',String(!!S[b.dataset.k])));
   $$('[data-tema]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tema===S.tema)));
+  $$('[data-fuente]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fuente===S.fuente)));
   try{localStorage.setItem('scriptorium-ajustes',JSON.stringify(S))}catch(e){}
 }
 dark.addEventListener('change',aplicar);
@@ -1877,6 +1889,7 @@ $('#menos').onclick=()=>{S.size=Math.max(85,S.size-10);aplicar()};
 $('#mas').onclick=()=>{S.size=Math.min(180,S.size+10);aplicar()};
 $$('.sw').forEach(b=>b.onclick=()=>{S[b.dataset.k]=!S[b.dataset.k];aplicar()});
 $$('[data-tema]').forEach(b=>b.onclick=()=>{S.tema=b.dataset.tema;aplicar()});
+$$('[data-fuente]').forEach(b=>b.onclick=()=>{S.fuente=b.dataset.fuente;aplicar()});
 $('#reset').onclick=()=>{S={...DEF};aplicar()};
 
 $('#nPal').textContent=WORDS.length;

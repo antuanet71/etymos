@@ -26,7 +26,10 @@
 :root[data-eff="dia"]{color-scheme:light}
 :root[data-hc="on"]{--suave:#1b1208;--tinta:#000;--tinta2:#1b1208;--card:#fffdf3;--card2:#f6e9bf;--borde:#000;--borde2:#4a3a1c;--lacre:#6d1606;--bw:2px}
 :root[data-hc="on"][data-eff="noche"]{--suave:#fff;--tinta:#fff;--tinta2:#fff;--card:#000;--card2:#140d06;--borde:#fff;--borde2:#d9c7a0;--lacre:#ffc9a8;--bg:#000}
-:root[data-dys="on"]{--f-display:'Lexend','Verdana',sans-serif;--f-body:'Lexend','Verdana',sans-serif;--ls:.045em;--ws:.16em;--lh:1.85}
+:root[data-fuente="lexend"]{--f-display:'Lexend','Verdana',sans-serif;--f-body:'Lexend','Verdana',sans-serif;--ls:.045em;--ws:.16em;--lh:1.85}
+:root[data-fuente="serif"]{--f-display:Charter,'Bitstream Charter','Sitka Text',Cambria,Georgia,serif;--f-body:Charter,'Bitstream Charter','Sitka Text',Cambria,Georgia,serif}
+:root[data-fuente="sans"]{--f-display:system-ui,-apple-system,'Segoe UI',Roboto,Verdana,sans-serif;--f-body:system-ui,-apple-system,'Segoe UI',Roboto,Verdana,sans-serif}
+.chip.f-lexend{font-family:'Lexend',sans-serif}.chip.f-atkinson{font-family:'Atkinson Hyperlegible',sans-serif}.chip.f-serif{font-family:Charter,'Bitstream Charter','Sitka Text',Cambria,Georgia,serif}.chip.f-sans{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Verdana,sans-serif}
 :root[data-esp="on"]{--ls:.045em;--ws:.16em;--lh:1.95}
 :root[data-rm="on"] *,:root[data-rm="on"] *::before,:root[data-rm="on"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 
