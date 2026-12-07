@@ -110,7 +110,7 @@ try:
             r.fulfill(status=200, content_type='application/json', body=_j.dumps(out))
         rv = nav.new_context().new_page(); rv.on('pageerror', lambda e: errores.append(str(e))); rv.route('**/api/?a=*', simula)
         rv.goto(B + 'revisor/'); rv.fill('input[type=password]', 'x' * 20); rv.keyboard.press('Enter'); rv.wait_for_selector('.rv-carta')
-        ok(rv.inner_text('.rv-pal') == 'eritropoyesis' and 'Pendientes 2' in rv.inner_text('.rv-tabs'), 'el revisor enseña las pendientes como tarjetas')
+        ok(rv.inner_text('.rv-pal') == 'eritropoyesis' and 'Pendientes 2' in rv.inner_text('#app'), 'el revisor enseña las pendientes como tarjetas')
         rv.click('.rv-cursos .btn:nth-child(1)'); rv.click('.rv-acciones .bien'); rv.wait_for_timeout(450)
         g = [b for a, b in llam if a == 'admin_rev_guardar']; ok(g and g[0]['estado'] == 'ok' and g[0]['curso'] == '1º ESO', 'aprobar guarda estado y curso en la hoja')
         bx = rv.locator('.rv-carta').bounding_box(); rv.mouse.move(bx['x'] + bx['width'] / 2, bx['y'] + 60); rv.mouse.down(); rv.mouse.move(bx['x'] + bx['width'] / 2 - 160, bx['y'] + 65, steps=6); rv.mouse.up(); rv.wait_for_timeout(500)

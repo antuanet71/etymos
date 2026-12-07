@@ -64,7 +64,34 @@ function a_admin_rev_cargar(array $in): array {
             'lit' => $f[8], 'uso' => $f[9], 'curso' => $f[11], 'estado' => d_norm((string)$f[12]), 'nota' => $f[13], 'ejemplo' => d_norm((string)$f[14]) === 'si'];
     }
     $id = (string)cfg('hoja_id', ''); $gid = preg_replace('/\D/', '', (string)cfg('hoja_gid', '204957940'));
-    return ['palabras' => $out, 'cursos' => REV_CURSOS, 'hoja' => preg_match('/^[A-Za-z0-9_-]{20,}$/', $id) ? "https://docs.google.com/spreadsheets/d/$id/edit#gid=$gid" : ''];
+    $pz = []; $piezas = g_seguro(fn() => hoja_leer(g_cfg(), "'Prefijos y sufijos'!A1:J2000"));
+    foreach (array_slice($piezas, 1) as $i => $f) {
+        $f = array_pad($f, 10, '');
+        if (trim((string)$f[0]) === '') continue;
+        $pz[] = ['fila' => $i + 2, 'clave' => $f[0], 'forma' => $f[1], 'tipo' => $f[2], 'idioma' => $f[3], 'significado' => $f[4], 'ejemplos' => $f[5],
+            'estado' => d_norm((string)$f[6]), 'nota' => $f[7], 'alias' => in_array(d_norm((string)$f[8]), ['true', 'verdadero', 'si', 'x', '1'], true), 'variantes' => $f[9]];
+    }
+    return ['palabras' => $out, 'piezas' => $pz, 'cursos' => REV_CURSOS, 'hoja' => preg_match('/^[A-Za-z0-9_-]{20,}$/', $id) ? "https://docs.google.com/spreadsheets/d/$id/edit#gid=$gid" : ''];
+}
+/** Cambia el estado y/o la marca de alias de una pieza (prefijo, sufijo o raíz). */
+function a_admin_rev_guardar_pieza(array $in): array {
+    admin_auth($in);
+    $fila = (int)($in['fila'] ?? 0); $clave = (string)($in['clave_pieza'] ?? '');
+    if ($fila < 2 || $fila > 5000 || $clave === '') throw new ApiError(400, 'Fila no válida');
+    $g = g_cfg();
+    return g_seguro(function () use ($in, $fila, $clave, $g) {
+        $act = array_pad(hoja_leer($g, "'Prefijos y sufijos'!A$fila:J$fila")[0] ?? [], 10, '');
+        if (d_norm((string)$act[0]) !== d_norm($clave)) throw new ApiError(409, 'La hoja ha cambiado: recarga las tarjetas');
+        $estado = (string)$act[6]; $alias = in_array(d_norm((string)$act[8]), ['true', 'verdadero', 'si', 'x', '1'], true);
+        if (array_key_exists('estado', $in)) {
+            $e = (string)$in['estado'];
+            if (!in_array($e, ['propuesta', 'pendiente', 'ok', 'revisar', 'descartada'], true)) throw new ApiError(400, 'Estado no válido');
+            $estado = $e;
+        }
+        if (array_key_exists('alias', $in)) $alias = (bool)$in['alias'];
+        hoja_escribir($g, "'Prefijos y sufijos'!G$fila:I$fila", [[$estado, (string)$act[7], $alias]]);
+        return ['fila' => $fila, 'estado' => d_norm($estado), 'alias' => $alias];
+    });
 }
 /** Cambia estado, curso y/o «solo ejemplo» de una fila. Comprueba que la fila sigue siendo esa palabra. */
 function a_admin_rev_guardar(array $in): array {
@@ -135,14 +162,14 @@ function a_admin_ia_probar(array $in): array {
 
 function clave_pieza(string $parte): string { return substr(str_replace(' ', '', d_norm(str_replace('-', '', $parte))), 0, 16); }
 
-/** Piezas de la propuesta que aún no están en la hoja (filas listas para añadir a «Prefijos y sufijos», en «revisar»). */
+/** Piezas de la propuesta que aún no están en la hoja (filas listas para añadir a «Prefijos y sufijos», en «propuesta»). */
 function piezas_nuevas(array $g, array $p): array {
     $claves = array_map(fn($r) => (string)($r[0] ?? ''), array_slice(hoja_leer($g, "'Prefijos y sufijos'!A1:A2000"), 1));
     $nuevas = [];
     foreach ([1, 2] as $n) {
         $k = clave_pieza($p["parte$n"]);
         if ($k === '' || in_array($k, $claves, true) || isset($nuevas[$k])) continue;
-        $nuevas[$k] = [$k, $p["forma$n"], $p["tipo$n"], $p["idioma$n"], $p["significado$n"], $p['palabra'], 'revisar', 'Pieza propuesta por la IA, sin verificar', false];
+        $nuevas[$k] = [$k, $p["forma$n"], $p["tipo$n"], $p["idioma$n"], $p["significado$n"], $p['palabra'], 'propuesta', 'Pieza propuesta por la IA, sin verificar', false];
     }
     return $nuevas;
 }

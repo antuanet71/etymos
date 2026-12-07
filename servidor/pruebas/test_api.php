@@ -308,6 +308,27 @@ T('revisor: cargar tarjetas y guardar estado, curso y solo ejemplo con sus regla
     eq(api('admin_rev_guardar', ['clave' => ADM, 'fila' => 1, 'palabra' => 'biosfera'])[0], 400);
     unset($GLOBALS['ETYMOS_HOJA_FALSA']);
 });
+T('revisor: piezas (prefijos y sufijos) se cargan y se guardan estado y alias', function () {
+    $pz = ['poyesis', '-poyesis', 'sufijo', 'griego', 'creación', 'autopoyesis', 'propuesta', 'IA', ''];
+    $esc = [];
+    $GLOBALS['ETYMOS_HOJA_FALSA'] = function ($m, $ruta, $cuerpo) use (&$esc, &$pz) {
+        $r = rawurldecode($ruta);
+        if ($m === 'GET' && strpos($r, 'Palabras!A1:O2000') !== false) return ['values' => [['Id']]];
+        if ($m === 'GET' && strpos($r, 'Prefijos y sufijos\'!A1:J2000') !== false) return ['values' => [['Clave'], $pz]];
+        if ($m === 'GET' && strpos($r, 'Prefijos y sufijos\'!A2:J2') !== false) return ['values' => [$pz]];
+        if ($m === 'PUT') { $esc[] = [$r, $cuerpo['values'][0]]; }
+        return [];
+    };
+    nuevo_ip('10.7.1.1'); [$s, $r] = api('admin_rev_cargar', ['clave' => ADM]); eq($s, 200, json_encode($r));
+    eq(count($r['piezas']), 1); eq($r['piezas'][0]['estado'], 'propuesta'); eq($r['piezas'][0]['forma'], '-poyesis'); eq($r['piezas'][0]['fila'], 2);
+    nuevo_ip('10.7.1.2');
+    [$s, $r] = api('admin_rev_guardar_pieza', ['clave' => ADM, 'fila' => 2, 'clave_pieza' => 'poyesis', 'estado' => 'ok', 'alias' => true]); eq($s, 200, json_encode($r));
+    eq($esc[0][1], ['ok', 'IA', true]); ok(strpos($esc[0][0], 'G2:I2') !== false);
+    eq(api('admin_rev_guardar_pieza', ['clave' => ADM, 'fila' => 2, 'clave_pieza' => 'otra', 'estado' => 'ok'])[0], 409);
+    eq(api('admin_rev_guardar_pieza', ['clave' => ADM, 'fila' => 2, 'clave_pieza' => 'poyesis', 'estado' => 'raro'])[0], 400);
+    eq(api('admin_rev_guardar_pieza', ['fila' => 2, 'clave_pieza' => 'poyesis', 'estado' => 'ok'])[0], 401);
+    unset($GLOBALS['ETYMOS_HOJA_FALSA']);
+});
 T('IA: completar una propuesta la añade a la hoja como «revisar» con sus piezas nuevas, y no repite', function () {
     $filas = []; $sal = [];
     $GLOBALS['ETYMOS_HOJA_FALSA'] = function ($m, $ruta, $cuerpo) use (&$sal) {
@@ -322,7 +343,7 @@ T('IA: completar una propuesta la añade a la hoja como «revisar» con sus piez
     q('INSERT INTO propuestas (fecha, palabra, nota) VALUES (?,?,?)', ['2026-12-07', 'eufemismo', 'nota']); $pid = (int)bd()->lastInsertId();
     [$s, $r] = api('admin_ia_anadir', ['clave' => ADM, 'propuesta_id' => $pid]); eq($s, 200);
     eq($r['id'], 9); eq($r['piezas_nuevas'], ['eu', 'femismo']);
-    eq(count($sal), 2); eq($sal[0][1][0][1], 'eufemismo'); eq($sal[0][1][0][12], 'pendiente'); eq($sal[0][1][0][0], 9); eq($sal[1][1][0][6], 'revisar'); eq($sal[1][1][0][0], 'eu');
+    eq(count($sal), 2); eq($sal[0][1][0][1], 'eufemismo'); eq($sal[0][1][0][12], 'pendiente'); eq($sal[0][1][0][0], 9); eq($sal[1][1][0][6], 'propuesta'); eq($sal[1][1][0][0], 'eu');
     eq(fila('SELECT estado FROM propuestas WHERE id=?', [$pid])['estado'], 'enviada');
     $GLOBALS['ETYMOS_IA_FALSA'] = fn($s, $u) => '{"palabra":"biosfera","parte1":"bio","significado1":"vida","idioma1":"griego","parte2":"sfera","significado2":"esfera","idioma2":"griego","literal":"x","uso":"y"}';
     eq(api('admin_ia_anadir', ['clave' => ADM, 'palabra' => 'biosfera'])[0], 409);   // ya existe: no se duplica
@@ -372,8 +393,8 @@ T('propuestas del modo libre: llegan al servidor, en minúsculas, sin duplicar y
     eq(api('proponer_libre', ['palabra' => array_keys(datos_juego()['palabras'])[0]])[1]['duplicada'], true); // ya está en étymos
     foreach (['<script>', 'dos palabras', 'ab', str_repeat('a', 41), "x'; DROP TABLE propuestas;--"] as $m) eq(api('proponer_libre', ['palabra' => $m])[0], 400);
     eq(count($av), 1);                                                                                  // lo rechazado no avisa
-    for ($i = 0; $i < 4; $i++) eq(api('proponer_libre', ['palabra' => 'palabrota' . chr(97 + $i)])[0], 200);
-    eq(api('proponer_libre', ['palabra' => 'palabrotaz'])[0], 429, 'a la sexta en una hora debe frenar');
+    for ($i = 0; $i < 29; $i++) eq(api('proponer_libre', ['palabra' => 'palabrota' . str_repeat('b', $i + 1)])[0], 200);
+    eq(api('proponer_libre', ['palabra' => 'palabrotaz'])[0], 429, 'a la 31ª en una hora debe frenar');
     nuevo_ip('10.7.0.2'); eq(api('proponer_libre', ['palabra' => 'otrapalabra'])[0], 200);
     $GLOBALS['ETYMOS_AVISO_FALSO'] = fn($t) => null;
 });

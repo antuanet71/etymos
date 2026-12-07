@@ -539,7 +539,7 @@ function a_proponer(?string $bearer, array $in): array {
     $de = strtolower(trim((string)($in['ejemplo_de'] ?? '')));
     if ($de !== '' && !preg_match('/^[a-z0-9]{1,16}$/', $de)) $de = '';   // clave de la pieza de la que es ejemplo (opcional)
     if (isset(datos_juego()['palabras'][$pal])) return ['duplicada' => true, 'motivo' => 'ya está entre las palabras de étymos.'];
-    if (!limite_ok('proponer', 10, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
+    if (!limite_ok('proponer', 60, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
     limite_sumar('proponer', 3600);
     insertar_propuesta($pal, $nota, $a['clase_id'], $de);
     avisar_propuesta($pal, $de);
@@ -599,8 +599,8 @@ function a_proponer_libre(array $in): array {
     if (!preg_match('/^[\p{L}\-]{3,40}$/u', $pal) || mb_strlen($nota) > 300) throw new ApiError(400, 'Escribe una sola palabra, solo con letras');
     if (isset(datos_juego()['palabras'][$pal])) return ['duplicada' => true, 'motivo' => 'ya está entre las palabras de étymos.'];
     if (fila('SELECT id FROM propuestas WHERE palabra=? AND estado=?', [$pal, 'nueva'])) return ['duplicada' => true, 'motivo' => 'ya la han propuesto y está pendiente de revisar.'];
-    if (!limite_ok('proponer_libre', 5, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
-    if ((int)(fila("SELECT COUNT(*) AS n FROM propuestas WHERE estado='nueva' AND clase_id IS NULL")['n'] ?? 0) >= 300) throw new ApiError(429, 'Ahora mismo hay demasiadas propuestas pendientes. Inténtalo más adelante.');
+    if (!limite_ok('proponer_libre', 30, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
+    if ((int)(fila("SELECT COUNT(*) AS n FROM propuestas WHERE estado='nueva' AND clase_id IS NULL")['n'] ?? 0) >= 500) throw new ApiError(429, 'Ahora mismo hay demasiadas propuestas pendientes. Inténtalo más adelante.');
     limite_sumar('proponer_libre', 3600);
     insertar_propuesta($pal, $nota, null, $de);
     avisar_propuesta($pal, $de);
@@ -621,6 +621,7 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
                 case 'admin_palabras': return [200, a_admin_palabras($in)];
                 case 'admin_rev_cargar': return [200, a_admin_rev_cargar($in)];
                 case 'admin_rev_guardar': return [200, a_admin_rev_guardar($in)];
+                case 'admin_rev_guardar_pieza': return [200, a_admin_rev_guardar_pieza($in)];
                 case 'admin_propuestas': return [200, a_admin_propuestas($in)];
                 case 'admin_opiniones': return [200, a_admin_opiniones($in)];
                 case 'admin_opinion': return [200, a_admin_opinion($in)];

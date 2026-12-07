@@ -7,6 +7,7 @@
   var clave = '';
   try { clave = sessionStorage.getItem('etymos-admin') || ''; } catch (e) {}
   var D = null;                         // { palabras, cursos, hoja }
+  var modo = 'palabras';                // palabras | piezas
   var pestana = 'pendientes';
   var sel = {};                         // fila -> { curso, ejemplo } elegidos en la tarjeta antes de decidir
   var forzada = null;                   // tarjeta que vuelve tras «deshacer»: sale la primera
@@ -29,6 +30,7 @@
     return fetch('../api/?a=' + accion, Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Etymos': '1' }, body: JSON.stringify(cuerpo) }, opciones || {}))
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Error'); e.estado = r.status; throw e; } return j; }); });
   }
+  function apiPieza(t) { var d = { fila: t.fila, clave_pieza: t.clave_pieza }; if (t.estado !== undefined) d.estado = t.estado; if (t.alias !== undefined) d.alias = t.alias; return api('admin_rev_guardar_pieza', d); }
   /* iconos de trazo simple, del color del texto del botón */
   var ICONOS = {
     eliminar: 'M6 6l12 12M18 6L6 18',
@@ -65,30 +67,41 @@
 
   function cargar() {
     app.textContent = ''; app.appendChild(el('p', { class: 'rv-aviso', text: 'Cargando la hoja…' }));
-    return api('admin_rev_cargar').then(function (j) { D = j; sel = {}; saltadas = []; deshacer = []; pintar(); }).catch(fallo);
+    return api('admin_rev_cargar').then(function (j) { D = j; ponModo(modo); sel = {}; saltadas = []; deshacer = []; pintar(); }).catch(fallo);
   }
 
   /* ---------- qué tarjetas hay en cada pestaña ---------- */
   function conDatos(w) { return !!(w.p1 && w.p2); }
-  var FILTROS = {
+  var FILTROS_W = {
     pendientes: function (w) { return w.estado === 'pendiente' && conDatos(w); },
     corregir: function (w) { return w.estado === 'revisar'; },
     sincurso: function (w) { return w.estado === 'ok' && !w.curso && !w.ejemplo; }
   };
+  var FILTROS_P = {
+    propuestas: function (w) { return w.estado === 'propuesta'; },
+    sinvalidar: function (w) { return w.estado === 'pendiente'; },
+    corregir: function (w) { return w.estado === 'revisar'; }
+  };
+  var FILTROS = FILTROS_W;
+  function items() { return modo === 'piezas' ? (D.piezas || []) : D.palabras; }
+  function ponModo(m) { modo = m; FILTROS = m === 'piezas' ? FILTROS_P : FILTROS_W; pestana = m === 'piezas' ? 'propuestas' : 'pendientes'; forzada = null; }
   function lista(p) {
-    var l = D.palabras.filter(FILTROS[p]);
+    var l = items().filter(FILTROS[p]);
     var s = l.filter(function (w) { return saltadas.indexOf(w.fila) >= 0; });
     var r = l.filter(function (w) { return saltadas.indexOf(w.fila) < 0; }).concat(s);
     var f = r.filter(function (w) { return w.fila === forzada; })[0];
     return f ? [f].concat(r.filter(function (w) { return w !== f; })) : r;
   }
-  function cuenta(p) { return D.palabras.filter(FILTROS[p]).length; }
-  function porFila(f) { return D.palabras.filter(function (w) { return w.fila === f; })[0]; }
+  function cuenta(p) { return items().filter(FILTROS[p]).length; }
+  function porFila(f) { return items().filter(function (w) { return w.fila === f; })[0]; }
 
   /* ---------- pantalla ---------- */
   function pintar() {
     app.textContent = '';
-    var nombres = { pendientes: 'Pendientes', corregir: 'Corregir', sincurso: 'Sin curso' };
+    var nombres = modo === 'piezas' ? { propuestas: 'Propuestas', sinvalidar: 'Sin validar', corregir: 'Corregir' } : { pendientes: 'Pendientes', corregir: 'Corregir', sincurso: 'Sin curso' };
+    app.appendChild(el('div', { class: 'rv-tabs rv-modo', role: 'group', 'aria-label': 'Qué se revisa' }, [['palabras', 'Palabras'], ['piezas', 'Prefijos y sufijos']].map(function (m) {
+      return el('button', { class: 'btn', type: 'button', 'aria-pressed': m[0] === modo ? 'true' : 'false', text: m[1], onclick: function () { if (modo !== m[0]) { ponModo(m[0]); pintar(); } } });
+    })));
     var tabs = el('div', { class: 'rv-tabs', role: 'group', 'aria-label': 'Qué revisar' }, Object.keys(nombres).map(function (k) {
       return el('button', { class: 'btn', type: 'button', 'aria-pressed': k === pestana ? 'true' : 'false', text: nombres[k] + ' ' + cuenta(k), onclick: function () { pestana = k; pintar(); } });
     }));
@@ -98,12 +111,12 @@
     var pila = el('div', { class: 'rv-pila' });
     app.appendChild(pila);
     if (!w) {
-      pila.appendChild(el('p', { class: 'rv-vacio', text: pestana === 'pendientes' ? 'No quedan palabras pendientes.' : pestana === 'corregir' ? 'Nada por corregir.' : 'Todas las palabras aprobadas tienen curso o son solo ejemplo.' }));
+      pila.appendChild(el('p', { class: 'rv-vacio', text: pestana === 'corregir' ? 'Nada por corregir.' : modo === 'piezas' ? 'No quedan piezas en esta lista.' : pestana === 'pendientes' ? 'No quedan palabras pendientes.' : 'Todas las palabras aprobadas tienen curso o son solo ejemplo.' }));
     } else {
-      pila.appendChild(carta(w));
+      pila.appendChild(modo === 'piezas' ? cartaPieza(w) : carta(w));
     }
     app.appendChild(acciones(w));
-    app.appendChild(nueva());
+    if (modo === 'palabras') app.appendChild(nueva());
     app.appendChild(pie());
   }
 
@@ -119,6 +132,21 @@
     if (w.nota) c.appendChild(el('p', { class: 'rv-nota', text: w.nota }));
     var s = sel[w.fila] || { curso: w.curso, ejemplo: w.ejemplo };
     c.appendChild(chips(w, s, c));
+    ['bien', 'eliminar', 'revisar', 'deshacer'].forEach(function (k) { c.appendChild(el('div', { class: 'rv-sello ' + k, 'aria-hidden': 'true', text: k === 'revisar' ? 'corregir' : k })); });
+    gestos(c, w);
+    return c;
+  }
+  function cartaPieza(w) {
+    var c = el('div', { class: 'rv-carta', tabindex: '0', 'aria-label': 'Tarjeta de ' + w.forma });
+    c.appendChild(el('div', { class: 'rv-pal', text: w.forma }));
+    c.appendChild(el('p', { class: 'rv-t' }, [el('em', { text: (w.tipo || 'pieza') + (w.idioma ? ' · ' + w.idioma : '') + ': ' }), w.significado]));
+    if (w.ejemplos) c.appendChild(el('p', { class: 'rv-t' }, [el('em', { text: 'Ejemplos: ' }), w.ejemplos]));
+    if (w.variantes) c.appendChild(el('p', { class: 'rv-t' }, [el('em', { text: 'Variantes: ' }), w.variantes]));
+    if (w.nota) c.appendChild(el('p', { class: 'rv-nota', text: w.nota }));
+    var al = (sel[w.fila] || { alias: w.alias }).alias;
+    var fila = el('div', { class: 'rv-cursos' }, [el('button', { class: 'btn solo', type: 'button', 'aria-pressed': al ? 'true' : 'false', text: 'alias (sale como otra forma)',
+      onclick: function (ev) { ev.stopPropagation(); sel[w.fila] = { alias: !al }; pintar(); } })]);
+    c.appendChild(fila);
     ['bien', 'eliminar', 'revisar', 'deshacer'].forEach(function (k) { c.appendChild(el('div', { class: 'rv-sello ' + k, 'aria-hidden': 'true', text: k === 'revisar' ? 'corregir' : k })); });
     gestos(c, w);
     return c;
@@ -160,7 +188,7 @@
       if (ev.target.closest('button')) return;
       activo = true; movido = false; x0 = ev.clientX; y0 = ev.clientY; dx = dy = 0; c.classList.remove('vuelta');
       try { c.setPointerCapture(ev.pointerId); } catch (e) {}
-      largo = setTimeout(function () { if (!movido) { largo = null; activo = false; elegir(w, ((sel[w.fila] || { ejemplo: w.ejemplo }).ejemplo) ? { curso: '', ejemplo: false } : { curso: '', ejemplo: true }); } }, 650);
+      if (modo === 'palabras') largo = setTimeout(function () { if (!movido) { largo = null; activo = false; elegir(w, ((sel[w.fila] || { ejemplo: w.ejemplo }).ejemplo) ? { curso: '', ejemplo: false } : { curso: '', ejemplo: true }); } }, 650);
     });
     c.addEventListener('pointermove', function (ev) {
       if (!activo) return;
@@ -190,6 +218,7 @@
     if (!w) return;
     var s = sel[w.fila] || { curso: w.curso, ejemplo: w.ejemplo };
     var cambios = null;
+    if (modo === 'piezas') return decidirPieza(w, que, carta, dx, dy);
     if (que === 'eliminar') cambios = { estado: 'descartada' };
     else if (que === 'revisar') {
       if (pestana === 'corregir') { saltadas.push(w.fila); return fuera(carta, dx, dy); }          // en «Corregir», a la derecha = saltar
@@ -205,6 +234,17 @@
     guardar(w.fila, w.palabra, cambios);
     fuera(carta, dx, dy);
   }
+  function decidirPieza(w, que, carta, dx, dy) {
+    var al = (sel[w.fila] || { alias: w.alias }).alias, cambios;
+    if (que === 'eliminar') cambios = { estado: 'descartada' };
+    else if (que === 'revisar') { if (pestana === 'corregir') { saltadas.push(w.fila); return fuera(carta, dx, dy); } cambios = { estado: 'revisar' }; }
+    else cambios = { estado: 'ok', alias: !!al };
+    if (forzada === w.fila) forzada = null;
+    deshacer.push({ modo: 'piezas', fila: w.fila, palabra: w.forma, clave: w.clave, previo: { estado: w.estado, alias: !!w.alias } });
+    Object.assign(w, cambios); delete sel[w.fila];
+    guardar(w.fila, w.forma, cambios, w.clave);
+    fuera(carta, dx, dy);
+  }
   function vuelta0(c) { if (c) { c.classList.add('vuelta'); c.style.transform = ''; Array.prototype.forEach.call(c.querySelectorAll('.rv-sello'), function (s) { s.style.opacity = 0; }); } }
   function fuera(c, dx, dy) {
     if (!c) return pintar();
@@ -214,18 +254,20 @@
   }
   function volver() {
     var u = deshacer.pop(); if (!u) return;
+    if ((u.modo || 'palabras') !== modo) ponModo(u.modo || 'palabras');
     var w = porFila(u.fila); if (!w) return;
     Object.assign(w, u.previo);
     var i = saltadas.indexOf(u.fila); if (i >= 0) saltadas.splice(i, 1);
-    guardar(u.fila, u.palabra, { estado: u.previo.estado, curso: u.previo.curso, ejemplo: u.previo.ejemplo });
+    if (modo === 'piezas') guardar(u.fila, u.palabra, { estado: u.previo.estado, alias: u.previo.alias }, u.clave);
+    else guardar(u.fila, u.palabra, { estado: u.previo.estado, curso: u.previo.curso, ejemplo: u.previo.ejemplo });
     // vuelve a la pestaña donde estaba la tarjeta
-    pestana = FILTROS.pendientes(w) ? 'pendientes' : FILTROS.corregir(w) ? 'corregir' : FILTROS.sincurso(w) ? 'sincurso' : pestana;
+    pestana = Object.keys(FILTROS).filter(function (k) { return FILTROS[k](w); })[0] || pestana;
     forzada = w.fila; pintar();
   }
 
   /* ---------- guardar en la hoja (de una en una) y publicar al terminar ---------- */
-  function guardar(fila, palabra, cambios) {
-    cola.push(Object.assign({ fila: fila, palabra: palabra }, cambios));
+  function guardar(fila, palabra, cambios, clv) {
+    cola.push(Object.assign({ fila: fila, palabra: palabra }, clv ? { clave_pieza: clv } : {}, cambios));
     hayCambios = true; estadoGuardado('guardando…'); procesar();
   }
   function procesar() {
@@ -233,7 +275,8 @@
     var t = cola.shift();
     if (!t) { estadoGuardado(errores ? 'hay errores' : 'guardado', !!errores); programaPublicar(); return; }
     enMarcha = true;
-    api('admin_rev_guardar', t).then(function () { enMarcha = false; procesar(); }).catch(function (e) {
+    var pieza = t.clave_pieza !== undefined;
+    (pieza ? apiPieza(t) : api('admin_rev_guardar', t)).then(function () { enMarcha = false; procesar(); }).catch(function (e) {
       enMarcha = false; errores++;
       if (e.estado === 401) return fallo(e);
       var msg = e.estado === 409 ? 'La hoja ha cambiado mientras revisabas. Recargo las tarjetas.' : 'No se ha podido guardar «' + t.palabra + '»: ' + (e.message || '');
