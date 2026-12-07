@@ -194,7 +194,7 @@ function pintaClase(){
 
 async function abreElegir(aviso){
   const d=$('#dlgClase');
-  d.innerHTML='<h2 id="t-clase">Elige tu pieza</h2><p class="sub">Será tu nombre en el juego: tu profe solo verá esta pieza. Puedes cambiarla cuando quieras.</p><p class="dlg-msg" id="clMsg" aria-live="polite">Cargando…</p><div class="cl-piezas" id="clLista"></div><div class="acciones"><button class="btn" id="clOtras" disabled>Ver otras 7</button><button class="btn prim" id="clCerrar">Cerrar</button></div>';
+  d.innerHTML='<h2 id="t-clase">Elige tu alias</h2><p class="sub">Una de las piezas de étymos. Será tu nombre en el juego: tu profe solo verá esta pieza. Puedes cambiarla cuando quieras.</p><p class="dlg-msg" id="clMsg" aria-live="polite">Cargando…</p><div class="cl-piezas" id="clLista"></div><p class="cl-pista">Mantén pulsada una pieza para ver palabras de ejemplo.</p><div class="acciones"><button class="btn" id="clOtras" disabled>Ver otras 7</button><button class="btn prim" id="clCerrar">Cerrar</button></div>';
   $('#clCerrar').onclick=()=>d.close();
   if(!d.open)d.showModal();
   let mostradas=[];
@@ -203,15 +203,23 @@ async function abreElegir(aviso){
     const m=$('#clMsg');
     let r;
     try{r=await Clase.api('alias_libres',{})}catch(e){m.className='dlg-msg mal';m.textContent=e.red?'No hay conexión.':(e.message||'No se ha podido cargar.');return}
-    const libres=r.libres.filter(x=>x!==r.actual);
+    let libres=r.libres.filter(x=>x!==r.actual);const conFicha=libres.filter(x=>ELEM.has(kk(x)));if(conFicha.length>=7)libres=conFicha;
     let otras=libres.filter(x=>!mostradas.includes(x));
     if(otras.length<7){mostradas=[];otras=libres}
     const siete=mezcla(otras).slice(0,7);
     mostradas=mostradas.concat(siete);
     m.className='dlg-msg'+(msg?' mal':'');
     m.textContent=msg||'Ahora eres «'+r.actual+'». Toca una pieza para quedártela.';
-    $('#clLista').innerHTML=siete.map(x=>`<button type="button" class="cl-pz" data-a="${x}">${x}</button>`).join('');
+    $('#clLista').innerHTML=siete.map(x=>{const e=ELEM.get(kk(x));return `<button type="button" class="ladrillo cl-pz" data-a="${x}"><b>${x}</b>${e?`<small>${e.s}</small>`:''}</button>`}).join('');
     $('#clOtras').disabled=libres.length<=7;
+    $$('.cl-pz',d).forEach(b=>{
+      let t=null,largo=false;const k=kk(b.dataset.a);
+      const ver=()=>{largo=true;if(ELEM.has(k))abrePieza(k,true)};
+      b.addEventListener('pointerdown',()=>{largo=false;clearTimeout(t);t=setTimeout(ver,500)});
+      ['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>clearTimeout(t)));
+      b.addEventListener('contextmenu',ev=>{ev.preventDefault();if(!largo)ver()});
+      b.addEventListener('click',ev=>{if(largo){ev.preventDefault();ev.stopImmediatePropagation();largo=false}},true);
+    });
     $$('.cl-pz',d).forEach(b=>b.onclick=async()=>{
       $$('.cl-pz',d).forEach(x=>x.disabled=true);
       try{const p=await Clase.api('elegir_alias',{alias:b.dataset.a});Clase.fija(p);d.close();pintaClase()}

@@ -19,6 +19,17 @@
     (kids == null ? [] : [].concat(kids)).forEach(function (c) { if (c != null && c !== false) e.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c))); });
     return e;
   }
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function fechaEs(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[3]) + ' de ' + MESES[+m[2] - 1] + ' de ' + m[1] : String(iso || ''); }
+  var SIGN = {};   // significado de cada pieza (para las fichas), de los datos públicos del juego
+  fetch('../datos/palabras.json').then(function (r) { return r.json(); }).then(function (d) { (d.elementos || []).forEach(function (e) { SIGN[e.clave] = e.s; }); }).catch(function () {});
+  function sinProto(u) { return String(u).replace(/^https?:\/\//, ''); }
+  function compartir(ev) {
+    var u = enlace();
+    if (navigator.share) { navigator.share({ title: 'étymos · enlace privado de mi clase', text: 'Enlace privado de mi clase en étymos (no lo compartas con nadie más):', url: u }).catch(function () {}); }
+    else if (navigator.clipboard) { navigator.clipboard.writeText(u).then(function () { ev.target.textContent = 'Copiado'; }); }
+  }
+  var COMPARTE = navigator.share ? 'Compartir enlace' : 'Copiar enlace';
   function fmt(c) { return String(c).replace(/^(.{3})(.+)$/, '$1-$2'); }
   function limpia() { while (APP.firstChild) APP.removeChild(APP.firstChild); }
   function lee(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -50,8 +61,8 @@
       return h('div', { class: 'pf-ficha' }, [
         h('div', { class: 'nom' }, t.nombre || ' '),
         h('div', { class: 'cod' }, fmt(t.codigo)),
-        h('div', { class: 'ali' }, 'Tu pieza al empezar: ' + t.alias),
-        h('div', { class: 'url' }, 'Entra en ' + location.origin + location.pathname.replace(/profe\/?$/, '') + ' → 🎒 Mi clase')
+        h('div', { class: 'ali' }, [h('small', null, 'Tu pieza al empezar'), h('b', null, t.alias), SIGN[t.alias] ? h('span', null, SIGN[t.alias]) : ' ']),
+        h('div', { class: 'url' }, 'Entra en ' + sinProto(location.origin + location.pathname.replace(/profe\/?$/, '')) + ' y pulsa 🎒')
       ]);
     }));
   }
@@ -125,10 +136,10 @@
     APP.appendChild(h('section', { class: 'pf-caja pf-noprint' }, [
       h('h2', null, 'Clase «' + nombre + '» creada'),
       h('p', { class: 'pf-mal' }, 'Guarda este enlace privado: es la única llave de tu clase.'),
-      h('div', { class: 'pf-llave' }, enlace()),
-      h('p', { class: 'pf-nota' }, 'Cualquiera que tenga este enlace puede ver el panel de la clase, así que no lo compartas. Si lo pierdes no se puede recuperar. La clase se borra sola el ' + caduca + '.'),
+      h('div', { class: 'pf-llave' }, sinProto(enlace())),
+      h('p', { class: 'pf-nota' }, 'Cualquiera que tenga este enlace puede ver el panel de la clase, así que no lo compartas. Si lo pierdes no se puede recuperar. La clase se borra sola el ' + fechaEs(caduca) + '.'),
       h('div', { class: 'pf-fila' }, [
-        btn('Copiar enlace', function (ev) { navigator.clipboard && navigator.clipboard.writeText(enlace()).then(function () { ev.target.textContent = 'Copiado'; }); }, 'prim'),
+        btn(COMPARTE, compartir, 'prim'),
         btn('Ir al panel', function () { cargaPanel(); })
       ])
     ]));
@@ -162,7 +173,7 @@
         h('div', null, [h('b', null, sem), 'esta semana']),
         h('div', null, [h('b', null, al.filter(function (x) { return x.estado === 'inactivo' || x.estado === 'sinentrar'; }).length), 'sin actividad reciente'])
       ]),
-      h('p', { class: 'pf-nota' }, 'La clase se borra sola el ' + panel.clase.caduca + '.'),
+      h('p', { class: 'pf-nota' }, 'La clase se borra sola el ' + fechaEs(panel.clase.caduca) + '.'),
       h('div', { class: 'pf-fila pf-noprint' }, [
         btn('Actualizar', function () { cargaPanel(); }),
         btn('Añadir alumnos', anadir),
@@ -203,9 +214,9 @@
     ]));
     APP.appendChild(h('section', { class: 'pf-caja pf-noprint' }, [
       h('h2', null, 'Tu enlace privado'),
-      h('div', { class: 'pf-llave' }, enlace()),
+      h('div', { class: 'pf-llave' }, sinProto(enlace())),
       h('div', { class: 'pf-fila' }, [
-        btn('Copiar enlace', function (ev) { navigator.clipboard && navigator.clipboard.writeText(enlace()).then(function () { ev.target.textContent = 'Copiado'; }); }),
+        btn(COMPARTE, compartir),
         btn('Cerrar el panel', function () { token = null; history.replaceState(null, '', location.pathname); vistaCrear(); }),
         btn('Borrar la clase…', borrar, 'peligro')
       ])

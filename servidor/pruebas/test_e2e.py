@@ -21,9 +21,12 @@ try:
         prof.goto(B + 'profe/'); prof.fill('#cNom', '1º ESO A'); prof.fill('#cNombres', 'Ana García\nLuis <b>Pérez</b>\n=cmd|x')
         prof.click('text=Crear clase y fichas'); prof.wait_for_selector('.pf-ficha', timeout=8000)
         token = prof.url.split('#')[1]; ok(len(token) >= 30, 'el enlace privado queda en la barra de direcciones')
-        fich = prof.eval_on_selector_all('.pf-ficha', "els=>els.map(e=>({n:e.querySelector('.nom').textContent,a:e.querySelector('.ali').textContent.replace('Tu pieza al empezar: ',''),c:e.querySelector('.cod').textContent}))")
+        fich = prof.eval_on_selector_all('.pf-ficha', "els=>els.map(e=>({n:e.querySelector('.nom').textContent,a:e.querySelector('.ali b').textContent,c:e.querySelector('.cod').textContent}))")
         ok(len(fich) == 3 and fich[1]['n'] == 'Luis <b>Pérez</b>', 'tres fichas con los nombres (texto escapado, sin HTML)')
-        ok(prof.locator('.pf-ficha b').count() == 0, 'el nombre con etiquetas no se interpreta como HTML')
+        ok(prof.locator('.pf-nota').first.text_content().find('de agosto de 20') > 0, 'la caducidad sale con fecha europea: ' + prof.locator('.pf-nota').first.text_content()[-30:])
+        ok('https://' not in prof.locator('.pf-llave').first.text_content(), 'el enlace se muestra sin https://')
+        ok(len(prof.locator('.pf-ficha .ali span').first.text_content().strip()) > 2, 'la ficha trae el significado de la pieza')
+        ok(prof.locator('.pf-ficha .nom b').count() == 0, 'el nombre con etiquetas no se interpreta como HTML')
         ok(all(re.match(r'^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$', f['c']) for f in fich), 'códigos con el formato esperado')
         # el servidor no tiene nombres
         con = subprocess.run(['php', '-r', "define('ETYMOS',1);require '%s/web/api/nucleo.php';echo json_encode(filas('SELECT * FROM alumnos')).json_encode(filas('SELECT * FROM clases'));" % RAIZ], env=env, capture_output=True, text=True).stdout
@@ -32,6 +35,8 @@ try:
         al = ctx.new_page(); al.on('pageerror', lambda e: errores.append(str(e))); al.goto(B)
         al.wait_for_selector('.ladrillo[data-i]'); al.click('#btnClase'); al.type('#clCod', fich[0]['c'].lower().replace('-', '')); ok(al.input_value('#clCod') == fich[0]['c'], 'el código se pasa a mayúsculas al escribir'); al.click('#frmClase button[type=submit]')
         al.wait_for_selector('.cl-pz', timeout=8000); ok(al.locator('.cl-pz').count() == 7, 'se ofrecen siete piezas, no todas')
+        ok(al.locator('.cl-pz small').count() == 7, 'cada pieza muestra su significado')
+        al.locator('.cl-pz').first.dispatch_event('contextmenu'); al.wait_for_selector('#dlgPieza[open]', timeout=4000); ok(al.locator('#dlgPieza .rz-ej li').count() > 0, 'al mantener pulsada se ven ejemplos'); al.click('#pzCerrar')
         antes = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)"); al.click('#clOtras'); al.wait_for_timeout(600)
         desp = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)"); ok(len(desp) == 7 and not set(antes) & set(desp), 'Ver otras 7 trae siete distintas')
         nueva = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)")[3]; al.click('.cl-pz[data-a="%s"]' % nueva); al.wait_for_timeout(500); fich[0]['nueva'] = nueva
