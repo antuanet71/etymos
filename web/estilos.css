@@ -144,8 +144,8 @@ meter{width:min(18rem,100%);height:1rem;flex:1 1 10rem}
 .centro{text-align:center}
 .lacres{display:flex;justify-content:center;gap:.4rem;margin:.8rem 0}
 
-.tiles{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.3rem;font-size:clamp(1.6rem,7vw,2.6rem);margin:1rem auto .6rem;padding:.8rem .6rem;max-width:100%;touch-action:none;user-select:none;cursor:ew-resize;border-radius:8px;border:var(--bw) dashed var(--borde2)}
-.tile{display:grid;place-items:center;width:1.05em;height:1.5em;background:var(--card2);border:var(--bw) solid var(--borde);border-radius:4px;font-family:var(--f-display);text-transform:lowercase;flex:none}
+.tiles{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:0;font-size:clamp(.95rem,calc(150vw / var(--n,10)),2.6rem);margin:1rem auto .6rem;padding:.8rem .6rem;max-width:100%;touch-action:none;user-select:none;cursor:ew-resize;border-radius:8px;border:var(--bw) dashed var(--borde2)}
+.tile{display:grid;place-items:center;min-width:.42em;height:1.5em;padding:0 .02em;background:none;border:0;font-family:var(--f-display);text-transform:lowercase;flex:none}
 .cortebar{flex:none;width:.2em;height:1.9em;margin:0 .12em;border-radius:3px;background:var(--lacre);transform:skewX(-16deg);pointer-events:none;box-shadow:0 0 0 2px var(--card)}
 .mando{display:flex;gap:.7rem;justify-content:center;margin-top:.4rem}
 .mando .btn{min-width:3.6rem}

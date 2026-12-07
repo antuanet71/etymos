@@ -60,9 +60,10 @@
     return h('div', { class: 'pf-fichas' }, lista.map(function (t) {
       return h('div', { class: 'pf-ficha' }, [
         h('div', { class: 'nom' }, t.nombre || ' '),
-        h('div', { class: 'cod' }, fmt(t.codigo)),
-        h('div', { class: 'ali' }, [h('small', null, 'Tu pieza al empezar'), h('b', null, t.alias), SIGN[t.alias] ? h('span', null, SIGN[t.alias]) : ' ']),
-        h('div', { class: 'url' }, 'Entra en ' + sinProto(location.origin + location.pathname.replace(/profe\/?$/, '')) + ' y pulsa 🎒')
+        h('div', { class: 'txt' }, 'ya puedes jugar en étymos, tu alias es'),
+        h('div', { class: 'ali' }, [h('b', null, t.alias + (SIGN[t.alias] ? ':' : '')), SIGN[t.alias] ? ' ' + SIGN[t.alias] : '']),
+        h('div', { class: 'url' }, ['podrás elegir otro alias en étymos', h('br'), sinProto(location.origin + location.pathname.replace(/profe\/?$/, ''))]),
+        h('div', { class: 'cod' }, fmt(t.codigo))
       ]);
     }));
   }

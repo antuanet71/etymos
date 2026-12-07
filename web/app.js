@@ -180,9 +180,13 @@ const Store={
 };
 
 /* ---------- mi clase: entrar con el código personal ---------- */
+let ALIAS_VISTO=null,LISTO=false;
+function aliasAct(){const p=Clase.activa()&&Clase.progreso();return p&&p.alias||null}
+function saludo(resto){const a=aliasAct();return a?`hola <strong>${a}</strong>, ${resto}`:null}
 function pintaClase(){
   const b=$('#btnClase'),p=Clase.progreso();
   document.body.classList.toggle('clase',Clase.activa());
+  if(LISTO&&aliasAct()!==ALIAS_VISTO&&typeof ir==='function'){ALIAS_VISTO=aliasAct();const y=window.scrollY;ir();window.scrollTo(0,y)}
   if(!b)return;
   if(Clase.activa()&&p){
     b.innerHTML=`<span aria-hidden="true">${p.puntos}&nbsp;pts</span><span class="sr">Mi clase: ${p.alias}, ${p.puntos} puntos</span>`;
@@ -304,7 +308,7 @@ function renderMazo(){
   rellena();
   const el=$('#v-mazo'), vis=WORDS.filter(visible), tot=vis.length, g=vis.filter(w=>M.gua[w.palabra]).length;
   const fin=!M.muro.length;
-  el.innerHTML=`<h2 class="titulo-sec" id="t-mazo">Aprende palabras</h2>
+  el.innerHTML=`<h2 class="titulo-sec" id="t-mazo">${saludo('aprende palabras')||'Aprende palabras'}</h2>
   <div id="caja">${cajaHtml()}</div>
   <p class="mz-aviso" id="mzAviso" aria-hidden="true">${M.aviso}</p>
   <div class="muro">${M.muro.map((w,i)=>w===M.sel?`<span class="ladrillo hueco" aria-hidden="true"><span>${w.palabra}</span></span>`:`<button class="ladrillo" data-i="${i}"${M.cam?` aria-pressed="${M.cam.has(w)}"`:''}>${w.palabra}</button>`).join('')}${fin?'':(M.cam?`<button class="ladrillo mas" id="mzTodas">todas</button><button class="ladrillo mas" id="mzMas">${M.cam.size?'cambiar '+M.cam.size:'cancelar'}</button>`:'<button class="ladrillo mas" id="mzMas">cambiar</button>')}</div>
@@ -509,7 +513,7 @@ function renderQuiz(foco){
     <div class="acciones" style="justify-content:flex-start"><a class="btn prim" href="#mazo">Ir a Aprende</a></div>`;return;
   }
   if(Q.estado==='intro'){
-    el.innerHTML=`<h2 class="titulo-sec">Quiz</h2><p class="sub">Te enseño una palabra que ya conoces (o has visto) y tú averiguas qué significa otra que comparte una raíz con ella. Si te atascas, puedes pedir hasta tres pistas. Salen de las palabras que has guardado; hasta ocho preguntas por ronda.</p>
+    el.innerHTML=`<h2 class="titulo-sec">${saludo('¿comenzamos el quiz?')||'Quiz'}</h2><p class="sub">Te enseño una palabra que ya conoces (o has visto) y tú averiguas qué significa otra que comparte una raíz con ella. Si te atascas, puedes pedir hasta tres pistas. Salen de las palabras que has guardado; hasta ocho preguntas por ronda.</p>
     <div class="acciones" style="justify-content:flex-start"><button class="btn prim" id="empezar">Empezar la ronda</button></div>`;
     $('#empezar').onclick=()=>{nuevaRonda();renderQuiz(true)};return;
   }
@@ -525,7 +529,7 @@ function renderQuiz(foco){
   el.innerHTML=`<div class="meta"><span>Pregunta ${Q.i+1} de ${Q.lista.length}</span><span>Aciertos ${Q.ok}${Q.racha>1?` · Racha ${Q.racha}`:''}</span></div>
   <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="${Q.lista.length}" aria-valuenow="${Q.i}"><i style="width:${Q.i/Q.lista.length*100}%"></i></div>
   <div class="fila-q">
-    <div class="conoces-b"><p class="etq">${q.vista?'Has visto':'Ya conoces'}</p>${raicesHtml(q.A,true)}</div>
+    <div class="conoces-b"><p class="etq">${saludo(q.vista?'has visto esta palabra':'ya conoces esta palabra')||(q.vista?'Has visto':'Ya conoces')}</p>${raicesHtml(q.A,true)}</div>
     <div class="pregunta-b"><h2 class="enun" id="foco" tabindex="-1"><span aria-hidden="true">¿Qué significará:</span><span class="sr">¿Qué significará «${q.B.palabra}»?</span></h2>
       <div class="raices peq entera" aria-hidden="true"><div class="raiz izq"><span class="raiz-t">${q.B.palabra}</span></div></div></div>
     <button class="btn ghost pedir-b" id="pedir"></button>
@@ -568,7 +572,7 @@ function nuevaPalabraC(){Object.assign(C,{paso:1,pos:0,fallos:0,errores:0,hechas
 function renderC(foco){
   const el=$('#corta');
   if(C.estado==='intro'){
-    el.innerHTML=`<h2 class="titulo-sec">Corta</h2><p class="sub">Mueve la barra entre las letras para partir la palabra y después averigua qué significa cada parte. Cinco palabras por ronda.</p>
+    el.innerHTML=`<h2 class="titulo-sec">${saludo('¿cortamos palabras?')||'Corta'}</h2><p class="sub">Mueve la barra entre las letras para partir la palabra y después averigua qué significa cada parte. Cinco palabras por ronda.</p>
     <div class="acciones" style="justify-content:flex-start"><button class="btn prim" id="empC">Empezar</button></div>`;
     $('#empC').onclick=()=>{Object.assign(C,{estado:'juego',lista:shuffle(WORDS).slice(0,5),i:0,limpias:0});nuevaPalabraC();renderC(true)};return;
   }
@@ -585,7 +589,7 @@ function renderC(foco){
     if(C.pos==null)C.pos=0;
     el.innerHTML=cab+`<h2 class="enun" id="foco" tabindex="-1">¿Dónde se parte esta palabra?</h2>
     <p class="sub">Arrastra la barra, toca una letra o usa las flechas. Después pulsa Cortar.</p>
-    <div class="tiles" id="tiles" role="slider" tabindex="0" aria-label="Barra de corte de ${w.palabra}" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${C.pos}">${letras.map(ch=>`<span class="tile">${ch}</span>`).join('')}</div>
+    <div class="tiles" id="tiles" role="slider" tabindex="0" style="--n:${n+1}" aria-label="Barra de corte de ${w.palabra}" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${C.pos}">${letras.map(ch=>`<span class="tile">${ch}</span>`).join('')}</div>
     <div class="mando"><button class="btn" id="izq" aria-label="Mover la barra a la izquierda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn prim" id="cortar">Cortar aquí</button><button class="btn" id="der" aria-label="Mover la barra a la derecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <p class="msg" id="msg" aria-live="polite">${C.msg}</p>`;
     const T=$('#tiles');
@@ -769,7 +773,7 @@ function muestraIntro(){
   $('#introOk').onclick=()=>{try{localStorage.setItem('etymos-intro','1')}catch(e){}d.close()};
 }
 if(location.hash!==''&&location.hash!=='#mazo'){try{history.replaceState(null,'',location.pathname+location.search+'#mazo')}catch(e){location.hash='#mazo'}}
-Store.cargar().then(e=>{M.gua=e.guardadas;M.pos=e.pospuestas;M.curso=e.perfil.curso;ir();setTimeout(muestraIntro,400)}).catch(()=>{ir();setTimeout(muestraIntro,400)});
+Store.cargar().then(e=>{M.gua=e.guardadas;M.pos=e.pospuestas;M.curso=e.perfil.curso;ir();setTimeout(muestraIntro,400)}).catch(()=>{ir();setTimeout(muestraIntro,400)}).finally(()=>{LISTO=true;ALIAS_VISTO=aliasAct()});
 };
 
 (function(){

@@ -30,10 +30,7 @@ table.pf-tabla{border-collapse:collapse;width:100%;font-size:.92rem}
 .pf-barras span{flex:1;background:var(--lacre,#a23c24);min-height:2px;border-radius:3px 3px 0 0}
 .pf-fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:.7rem}
 .pf-ficha{border:2px dashed var(--borde,#8a6a3c);border-radius:.8rem;padding:.7rem .8rem;background:#fffaf0;break-inside:avoid}
-.pf-ficha .nom{font-weight:700;min-height:1.3em}
-.pf-ficha .cod{font-family:ui-monospace,monospace;font-size:2.3rem;letter-spacing:.08em;font-weight:700;margin:.2rem 0;line-height:1.1}
-.pf-ficha .ali{margin-top:.2rem;line-height:1.2}.pf-ficha .ali small{display:block;font-size:.75rem;opacity:.7}.pf-ficha .ali b{display:block;font-size:1.6rem;font-style:italic;font-weight:700}.pf-ficha .ali span{display:block;font-size:1rem;opacity:.85}
-.pf-ficha .url{font-size:.8rem;opacity:.8;margin-top:.3rem}
+.pf-ficha{text-align:center}.pf-ficha .nom{font-weight:700;font-size:1.15rem;min-height:1.4em}.pf-ficha .txt{font-size:.85rem;opacity:.8;margin-top:.2rem}.pf-ficha .ali{font-size:1.5rem;font-style:italic;line-height:1.2;margin:.25rem 0 .5rem;opacity:.85}.pf-ficha .ali b{opacity:1;font-weight:700}.pf-ficha .url{font-size:.8rem;opacity:.75;line-height:1.35}.pf-ficha .cod{font-family:inherit;font-size:2.6rem;letter-spacing:.06em;font-weight:700;margin-top:.5rem;line-height:1.1}
 .pf-lista{margin:0;padding-left:1.2rem}
 @media print{
   .pf-cab,.pf-noprint,.skip{display:none!important}
