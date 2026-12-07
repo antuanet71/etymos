@@ -157,10 +157,20 @@ function normaliza_profe(string $c): ?string {
     return preg_match('/^[A-HJ-NP-Z2-9]{9}$/', $c) ? $c : null;
 }
 
+/** Alias ya usados en el mismo colegio (espacio del profe): no se repiten entre sus clases, pero sí pueden repetirse en otros colegios. */
+function alias_usados(int $clase_id, int $excluir = 0): array {
+    $c = fila('SELECT espacio_id FROM clases WHERE id=?', [$clase_id]);
+    $esp = $c && $c['espacio_id'] !== null ? (int)$c['espacio_id'] : 0;
+    $filas = $esp
+        ? filas('SELECT a.alias FROM alumnos a JOIN clases c ON c.id=a.clase_id WHERE c.espacio_id=? AND a.id<>?', [$esp, $excluir])
+        : filas('SELECT alias FROM alumnos WHERE clase_id=? AND id<>?', [$clase_id, $excluir]);
+    return array_column($filas, 'alias');
+}
+
 function crear_alumnos(int $clase_id, int $n): array {
     $pool = datos_juego()['alias'];
     if (count($pool) < 30) throw new ApiError(500, 'alias');
-    $usados = array_column(filas('SELECT alias FROM alumnos WHERE clase_id=?', [$clase_id]), 'alias');
+    $usados = alias_usados($clase_id);
     $libres = array_values(array_diff($pool, $usados));
     if (count($libres) < $n) throw new ApiError(400, 'No caben tantos alumnos');
     shuffle($libres);
@@ -494,7 +504,7 @@ function borrar_clase(int $id): void {
 
 function a_alias_libres(?string $bearer): array {
     $a = jugador_auth($bearer);
-    $usados = array_column(filas('SELECT alias FROM alumnos WHERE clase_id=? AND id<>?', [$a['clase_id'], $a['id']]), 'alias', 'alias');
+    $usados = array_flip(alias_usados((int)$a['clase_id'], (int)$a['id']));
     $libres = array_values(array_filter(datos_juego()['alias'], fn($x) => !isset($usados[$x])));
     sort($libres);
     return ['actual' => $a['alias'], 'libres' => $libres];
@@ -508,7 +518,7 @@ function a_elegir_alias(?string $bearer, array $in): array {
     return con_transaccion(function () use ($a0, $nuevo) {
         $a = carga_bloqueada((int)$a0['id']);
         if ($a['alias'] !== $nuevo) {
-            if (fila('SELECT id FROM alumnos WHERE clase_id=? AND alias=?', [$a['clase_id'], $nuevo])) throw new ApiError(409, 'Esa pieza ya la tiene otra persona de tu clase');
+            if (in_array($nuevo, alias_usados((int)$a['clase_id'], (int)$a['id']), true)) throw new ApiError(409, 'Esa pieza ya la tiene otra persona de tu colegio');
             try { q('UPDATE alumnos SET alias=? WHERE id=?', [$nuevo, $a['id']]); }
             catch (PDOException $e) { throw new ApiError(409, 'Esa pieza acaba de elegirla otra persona de tu clase'); } // dos a la vez: gana el primero
             $a['alias'] = $nuevo;

@@ -155,6 +155,7 @@ T('varias clases en un mismo espacio: filtro, total y aislamiento entre espacios
     [$s, $r] = api('clase_crear', ['token' => strtolower(substr($tok, 0, 3) . '-' . substr($tok, 3, 3) . '-' . substr($tok, 6)), 'nombre' => '2º ESO B', 'curso' => 2, 'n' => 4]); eq($s, 200, json_encode($r));
     eq($r['token'], $tok, 'el código de profe no debe cambiar'); $cid2 = $r['clase']['id']; ok($cid2 !== $cid);
     [$s, $p] = api('panel', ['token' => $tok]); eq(count($p['clases']), 2); eq(count($p['alumnos']), 38); eq($p['sel'], 0);
+    $al = array_column($p['alumnos'], 'alias'); eq(count(array_unique($al)), count($al), 'el alias no se repite entre las clases del mismo colegio');
     [$s, $p] = api('panel', ['token' => $tok, 'clase_id' => $cid2]); eq(count($p['alumnos']), 4); eq($p['sel'], $cid2);
     foreach ($p['alumnos'] as $a) eq($a['clase_id'], $cid2);
     [$s, $p] = api('panel', ['token' => $tok, 'clase_id' => $cid]); eq(count($p['alumnos']), 34);
@@ -295,7 +296,7 @@ T('IA: completar una propuesta la añade a la hoja como «revisar» con sus piez
     q('INSERT INTO propuestas (fecha, palabra, nota) VALUES (?,?,?)', ['2026-12-07', 'eufemismo', 'nota']); $pid = (int)bd()->lastInsertId();
     [$s, $r] = api('admin_ia_anadir', ['clave' => ADM, 'propuesta_id' => $pid]); eq($s, 200);
     eq($r['id'], 9); eq($r['piezas_nuevas'], ['eu', 'femismo']);
-    eq(count($sal), 2); eq($sal[0][1][0][1], 'eufemismo'); eq($sal[0][1][0][12], 'revisar'); eq($sal[0][1][0][0], 9); eq($sal[1][1][0][6], 'revisar'); eq($sal[1][1][0][0], 'eu');
+    eq(count($sal), 2); eq($sal[0][1][0][1], 'eufemismo'); eq($sal[0][1][0][12], 'pendiente'); eq($sal[0][1][0][0], 9); eq($sal[1][1][0][6], 'revisar'); eq($sal[1][1][0][0], 'eu');
     eq(fila('SELECT estado FROM propuestas WHERE id=?', [$pid])['estado'], 'enviada');
     $GLOBALS['ETYMOS_IA_FALSA'] = fn($s, $u) => '{"palabra":"biosfera","parte1":"bio","significado1":"vida","idioma1":"griego","parte2":"sfera","significado2":"esfera","idioma2":"griego","literal":"x","uso":"y"}';
     eq(api('admin_ia_anadir', ['clave' => ADM, 'palabra' => 'biosfera'])[0], 409);   // ya existe: no se duplica
@@ -323,7 +324,7 @@ T('IA: completa en su propia fila una palabra «por completar» (sin tocar otras
     eq(api('admin_ia_completar', ['clave' => ADM, 'fila' => 339, 'palabra' => 'Otra'])[0], 409);          // la hoja no coincide
     [$s, $r] = api('admin_ia_completar', ['clave' => ADM, 'fila' => 339, 'palabra' => 'Bisexual']); eq($s, 200);
     eq($r['piezas_nuevas'], ['bi', 'sexual']);
-    eq($esc[0][1][0], 'bi'); eq($esc[0][1][6], 'de dos sexos'); eq($esc[1][1], ['revisar', 'Completada por la IA, sin verificar']);
+    eq($esc[0][1][0], 'bi'); eq($esc[0][1][6], 'de dos sexos'); eq($esc[1][1], ['pendiente', 'Completada por la IA, sin verificar']);
     $filaHoja[2] = 'ya hay datos'; $filaHoja[12] = 'revisar';
     eq(api('admin_ia_completar', ['clave' => ADM, 'fila' => 339, 'palabra' => 'Bisexual'])[0], 409);        // no sobrescribe una fila con datos
     eq(api('admin_ia_completar', ['clave' => ADM, 'fila' => 1, 'palabra' => 'x'])[0], 400);

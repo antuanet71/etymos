@@ -1077,10 +1077,14 @@ const Store={
   enviadas(){return Local.enviadas()},
   /* propuestas hechas antes de que el modo libre las enviara al servidor (solo quedaron en este navegador): se reenvían solas */
   async reenviaPendientes(){
-    if(Clase.activa())return;
     const pend=Local.enviadas().filter(e=>!e.ok&&e.palabra).slice(0,5);
     for(const e of pend){
       try{
+        if(Clase.activa()){   // con clase activa las propuestas viajan por la clase
+          try{await Clase.api('proponer',{palabra:e.palabra,nota:e.nota||'',ejemplo_de:e.ejemploDe||''});Local.marcaEnviada(e.palabra)}
+          catch(er){if(er.estado===400)Local.marcaEnviada(e.palabra);else if(er.estado===429)return}
+          continue;
+        }
         const r=await fetch('api/?a=proponer_libre',{method:'POST',headers:{'Content-Type':'application/json','X-Etymos':'1'},body:JSON.stringify({palabra:e.palabra,nota:e.nota||'',ejemplo_de:e.ejemploDe||''})});
         if(r.status===429)return;
         if(r.ok||r.status===400)Local.marcaEnviada(e.palabra);   // 400: no es una palabra válida, no se vuelve a intentar
@@ -1838,12 +1842,19 @@ ALL.forEach(w=>w.p.forEach((x,i)=>{const k=kk(x.t);if(!ELEM.has(k))ELEM.set(k,{k
   const e=ELEM.get(k);if(e.auto)e.pos.add(i)}));
 ELEM.forEach(e=>{if(e.auto){e.tipo=e.pos.size>1?'r':[...e.pos][0]?'s':'p';e.label=e.tipo==='p'?e.t+'-':e.tipo==='s'?'-'+e.t:e.t}});
 EJ.forEach(x=>{x.partes.forEach(p=>{const e=ELEM.get(p.k);if(e&&!e.ej.includes(x))e.ej.push(x)})});
+/* variantes (pedo/podo): las dos fichas se muestran juntas y comparten ejemplos */
+(typeof DATOS!=='undefined'?DATOS.elementos:[]).forEach(d=>{const e=ELEM.get(kk(d.clave));if(!e||!d.v)return;
+  e.v=d.v.map(kk).filter(x=>x!==e.k&&ELEM.has(x))});
+const _ej0=new Map([...ELEM.values()].map(e=>[e.k,e.ej.slice()]));
+ELEM.forEach(e=>{if(e.v&&e.v.length)e.v.forEach(x=>(_ej0.get(x)||[]).forEach(j=>{if(!e.ej.includes(j))e.ej.push(j)}))});
+const etq=e=>e.label+(e.v&&e.v.length?` (o ${e.v.map(x=>ELEM.get(x).label).join(', ')})`:'');
 ELEM.forEach(e=>e.ej.sort((a,b)=>a.w.localeCompare(b.w,'es')));
 const glosa=x=>x.lit||(x.partes.every(p=>ELEM.has(p.k))?x.partes.map(p=>ELEM.get(p.k).s.split(',')[0]).join(SEP):'');
 const RZ={q:'',t:'todos',o:'todas',abrir:null};
 function ejHtml(x,cur){
   return `<li><span class="rz-w">${x.partes.map(p=>{const e=ELEM.get(p.k);
-    if(!e||p.k===cur)return `<span class="${p.k===cur?'rz-act':''}">${p.t}</span>`;
+    const es=p.k===cur||((ELEM.get(cur)||{}).v||[]).includes(p.k);
+    if(!e||es)return `<span class="${es?'rz-act':''}">${p.t}</span>`;
     return `<button class="rz-link" data-k="${p.k}" aria-label="${p.t}: ver ${e.label}">${p.t}</button>`}).join(SEP)}</span>${x.pal&&x.pal.uso?`<button type="button" class="rz-def" data-ej="${x.id}" aria-label="ver qué significa ${x.w}">›</button>`:''}${glosa(x)?` <span class="rz-g">${glosa(x)}</span>`:''}</li>`;
 }
 function renderRaices(){
@@ -1855,7 +1866,7 @@ function renderRaices(){
   L.sort((a,b)=>norm(a.label.replace(/-/g,'')).localeCompare(norm(b.label.replace(/-/g,'')),'es'));
   $('#cuentaR').textContent=q?`${L.length} piezas encontradas`:RZ.l?`${L.length} piezas con la letra ${RZ.l}`:'';
   $('#fichasR').innerHTML=L.length?L.map(e=>`<details class="ficha" data-k="${e.k}" ${RZ.abrir===e.k?'open':''}>
-    <summary><span class="f-main"><span class="f-pal">${e.label}</span><span class="f-lit">${e.s}</span></span><span class="origen o-${e.o}">${TIPOS[e.tipo]} · ${LANG[e.o]}</span></summary>
+    <summary><span class="f-main"><span class="f-pal">${etq(e)}</span><span class="f-lit">${e.s}</span></span><span class="origen o-${e.o}">${TIPOS[e.tipo]} · ${LANG[e.o]}</span></summary>
     <div class="ficha-cuerpo">${e.ej.length?`<p class="rz-t">Se usa en palabras como:</p><ul class="rz-ej">${e.ej.map(x=>ejHtml(x,e.k)).join('')}</ul>`:'<p class="rz-t">Todavía no hay palabras de ejemplo.</p>'}<p class="env-p"><button class="btn ghost" data-env="${e.k}">Enviar otro ejemplo</button></p></div></details>`).join(''):'<p class="vacio card">No hay nada con esa búsqueda.</p>';
   $$('.rz-link').forEach(b=>b.onclick=()=>abrirRaiz(b.dataset.k));
   enlazaDef(document);
@@ -1883,7 +1894,7 @@ function abrePieza(k,nuevo){
   const e=ELEM.get(k);if(!e)return;const d=$('#dlgPieza');
   if(nuevo)PZ.pila=[];PZ.pila.push(k);
   d.innerHTML=`<p class="pz-o"><span class="origen o-${e.o}">${TIPOS[e.tipo]} · ${LANG[e.o]}</span></p>
-  <h2 id="t-pieza" class="pz-t">${e.label}</h2><p class="pz-s">${e.s}</p>
+  <h2 id="t-pieza" class="pz-t">${etq(e)}</h2><p class="pz-s">${e.s}</p>
   ${e.ej.length?`<p class="rz-t">Se usa en palabras como:</p><ul class="rz-ej">${e.ej.map(x=>ejHtml(x,e.k)).join('')}</ul>`:'<p class="rz-t">Todavía no hay palabras de ejemplo.</p>'}
   <div class="acciones">${PZ.pila.length>1?'<button class="btn" type="button" id="pzAtras">‹ volver</button>':''}<button class="btn prim" type="button" id="pzCerrar">cerrar</button></div>`;
   $$('.rz-link',d).forEach(b=>b.onclick=()=>abrePieza(b.dataset.k));

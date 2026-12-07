@@ -90,7 +90,7 @@ function piezas_nuevas(array $g, array $p): array {
     return $nuevas;
 }
 
-/** Pide a la IA la etimología de una palabra y la AÑADE A LA HOJA como «revisar» (más las piezas que falten).
+/** Pide a la IA la etimología de una palabra y la AÑADE A LA HOJA como «pendiente» (más las piezas que falten).
  *  Nada de esto llega al juego hasta que se apruebe. Con $propuesta_id marca la propuesta del alumnado como enviada. */
 function a_admin_ia_anadir(array $in): array {
     admin_auth($in);
@@ -110,15 +110,15 @@ function a_admin_ia_anadir(array $in): array {
         $max = 0; foreach (array_slice($ids, 1) as $r) { if (d_norm((string)($r[1] ?? '')) === d_norm($p['palabra'])) throw new ApiError(409, '«' . $p['palabra'] . '» ya está en la hoja'); $max = max($max, (int)($r[0] ?? 0)); }
         $nuevas = piezas_nuevas($g, $p);
         hoja_anexar($g, 'Palabras!A:O', [[$max + 1, $p['palabra'], clave_pieza($p['parte1']), $p['significado1'], $p['idioma1'], clave_pieza($p['parte2']), $p['significado2'], $p['idioma2'],
-            $p['literal'], $p['uso'], 'Propuesta del alumnado', '', 'revisar', $de !== '' ? 'Ejemplo propuesto para «' . $de . '». IA, sin verificar' : 'Propuesta por la IA, sin verificar', $de !== '' ? 'sí' : '']]);
+            $p['literal'], $p['uso'], 'Propuesta del alumnado', '', 'pendiente', $de !== '' ? 'Ejemplo propuesto para «' . $de . '». IA, sin verificar' : 'Propuesta por la IA, sin verificar', $de !== '' ? 'sí' : '']]);
         if ($nuevas) hoja_anexar($g, "'Prefijos y sufijos'!A:I", array_values($nuevas));
         if ($prop) q('UPDATE propuestas SET estado=? WHERE id=?', ['enviada', $prop['id']]);
-        return ['propuesta' => $p, 'id' => $max + 1, 'piezas_nuevas' => array_keys($nuevas), 'aviso' => 'Añadida a la hoja como «revisar»: no llega al juego hasta que la apruebes'];
+        return ['propuesta' => $p, 'id' => $max + 1, 'piezas_nuevas' => array_keys($nuevas), 'aviso' => 'Añadida a la hoja como «pendiente»: la verás como tarjeta en el revisor y no llega al juego hasta que la apruebes'];
     });
 }
 
 /** Completa con la IA una fila de la hoja que solo tiene la palabra (estado «por completar»): rellena partes, significados, literal y uso
- *  EN ESA MISMA FILA, la pasa a «revisar» y añade las piezas que falten. No llega al juego hasta que se apruebe. */
+ *  EN ESA MISMA FILA, la pasa a «pendiente» y añade las piezas que falten. No llega al juego hasta que se apruebe. */
 function a_admin_ia_completar(array $in): array {
     admin_auth($in);
     if (!limite_ok('ia', 60, 3600)) throw new ApiError(429, 'Muchas consultas a la IA en la última hora');
@@ -134,7 +134,7 @@ function a_admin_ia_completar(array $in): array {
         $p = ia_propuesta_palabra((string)$act[1]);
         $nuevas = piezas_nuevas($g, $p);
         hoja_escribir($g, "Palabras!C$fila:J$fila", [[clave_pieza($p['parte1']), $p['significado1'], $p['idioma1'], clave_pieza($p['parte2']), $p['significado2'], $p['idioma2'], $p['literal'], $p['uso']]]);
-        hoja_escribir($g, "Palabras!M$fila:N$fila", [['revisar', 'Completada por la IA, sin verificar']]);
+        hoja_escribir($g, "Palabras!M$fila:N$fila", [['pendiente', 'Completada por la IA, sin verificar']]);
         if ($nuevas) hoja_anexar($g, "'Prefijos y sufijos'!A:I", array_values($nuevas));
         return ['propuesta' => $p, 'piezas_nuevas' => array_keys($nuevas)];
     });

@@ -42,7 +42,7 @@ s = s.replace(m.group(0), '<script src="app.js"></script>')
 # 5) la versión pública oculta el aviso de «muestra de diseño»
 css += "\n.aviso{display:none!important}\n"
 # 6) metadatos de la app instalable
-una(r'<title>etymos</title>', '<title>étymos · las palabras de la ciencia</title>\n<meta name="description" content="Aprende las palabras de la ciencia partiéndolas en sus raíces griegas y latinas.">\n<meta name="theme-color" content="#efe4c6">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" type="image/png" sizes="32x32" href="iconos/favicon-32.png">\n<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">\n<meta name="referrer" content="no-referrer">')
+una(r'<title>etymos</title>', '<title>étymos · las palabras de la ciencia</title>\n<meta name="description" content="Aprende las palabras de la ciencia partiéndolas en sus raíces griegas y latinas.">\n<meta name="theme-color" content="#efe4c6">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" type="image/png" sizes="32x32" href="iconos/favicon-32.png?v=3">\n<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png?v=3">\n<meta name="referrer" content="no-referrer">')
 web = raiz / 'web'
 (web / 'index.html').write_text(s, encoding='utf-8')
 (web / 'estilos.css').write_text(css, encoding='utf-8')

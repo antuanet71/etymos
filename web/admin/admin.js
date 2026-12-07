@@ -5,7 +5,7 @@
   var app = document.getElementById('app');
   var clave = '';
   try { clave = sessionStorage.getItem('etymos-admin') || ''; } catch (e) {}
-  var estado = { pestana: 'palabras', filtro: 'revisar', q: '' };
+  var estado = { pestana: 'palabras', filtro: 'pendiente', q: '' };
 
   function el(tag, attrs, hijos) {
     var n = document.createElement(tag);
@@ -73,7 +73,7 @@
     caja.textContent = 'La IA está trabajando…';
     api('admin_ia_anadir', datos).then(function (r) {
       var p = r.propuesta;
-      caja.textContent = '«' + p.palabra + '» (' + p.parte1 + ' + ' + p.parte2 + ': ' + p.literal + ') añadida a la hoja como «revisar»' + (r.piezas_nuevas.length ? ', con las piezas nuevas ' + r.piezas_nuevas.join(', ') : '') + '. No llega al juego hasta que la apruebes.';
+      caja.textContent = '«' + p.palabra + '» (' + p.parte1 + ' + ' + p.parte2 + ': ' + p.literal + ') añadida a la hoja como «pendiente»; la verás como tarjeta en el revisor' + (r.piezas_nuevas.length ? ', con las piezas nuevas ' + r.piezas_nuevas.join(', ') : '') + '. No llega al juego hasta que la apruebes.';
       CACHE = null; if (tr) tr.remove();
       return api('admin_estado').then(pintaEstado).then(function () { var c = document.getElementById('adMsg'); });
     }).catch(function (e) { caja.textContent = ''; fallo(e); });
@@ -124,12 +124,12 @@
     }
     fila();
   }
-  /* Completa con la IA una fila «por completar» en la propia hoja; queda en «revisar». Devuelve siempre una promesa que se resuelve. */
+  /* Completa con la IA una fila «por completar» en la propia hoja; queda «pendiente». Devuelve siempre una promesa que se resuelve. */
   function completa(w, btn) {
     btn.disabled = true; msg('La IA está completando «' + w.palabra + '»…');
     return api('admin_ia_completar', { fila: w.fila, palabra: w.palabra }).then(function (r) {
-      var p = r.propuesta; w.estado = 'revisar'; w.partes = p.parte1 + ' + ' + p.parte2; w.lit = p.literal;
-      msg('«' + w.palabra + '»: ' + p.parte1 + ' (' + p.significado1 + ') + ' + p.parte2 + ' (' + p.significado2 + ') = ' + p.literal + '. Queda en «revisar»' + (r.piezas_nuevas.length ? ', con las piezas nuevas ' + r.piezas_nuevas.join(', ') : '') + '.');
+      var p = r.propuesta; w.estado = 'pendiente'; w.partes = p.parte1 + ' + ' + p.parte2; w.lit = p.literal;
+      msg('«' + w.palabra + '»: ' + p.parte1 + ' (' + p.significado1 + ') + ' + p.parte2 + ' (' + p.significado2 + ') = ' + p.literal + '. Queda «pendiente» para valorarla en el revisor' + (r.piezas_nuevas.length ? ', con las piezas nuevas ' + r.piezas_nuevas.join(', ') : '') + '.');
     }).catch(function (e) { fallo(e); btn.disabled = false; });
   }
   function vistaPropuestas() {

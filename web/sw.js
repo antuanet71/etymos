@@ -1,7 +1,7 @@
 /* étymos · service worker: la app funciona sin conexión.
    - La carcasa (HTML, JS, fuentes, iconos) se guarda al instalar y se renueva al cambiar VERSION.
    - Las palabras (datos/) se piden primero a la red y, si no hay conexión, se usan las guardadas. */
-const VERSION = 'etymos-v2';
+const VERSION = 'etymos-v3';
 const CARCASA = ['./', 'index.html', 'app.js', 'estilos.css', 'fuentes.css', 'manifest.webmanifest', 'datos/palabras.json', 'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/apple-touch-icon.png', 'iconos/favicon-32.png',
   'fuentes/atkinson-hyperlegible-latin-400-normal.woff2', 'fuentes/atkinson-hyperlegible-latin-400-italic.woff2', 'fuentes/atkinson-hyperlegible-latin-700-normal.woff2', 'fuentes/atkinson-hyperlegible-latin-700-italic.woff2',
   'fuentes/atkinson-hyperlegible-latin-ext-400-normal.woff2', 'fuentes/atkinson-hyperlegible-latin-ext-400-italic.woff2', 'fuentes/atkinson-hyperlegible-latin-ext-700-normal.woff2', 'fuentes/atkinson-hyperlegible-latin-ext-700-italic.woff2',
