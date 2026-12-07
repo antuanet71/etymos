@@ -276,5 +276,6 @@
     return p;
   }
 
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
   if (clave) cargar(); else entrada();
 })();
