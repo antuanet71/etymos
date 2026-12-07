@@ -415,5 +415,4 @@ dialog.dlg textarea{min-height:5rem}
 .ini-op{display:grid;gap:.6rem;margin-top:.5rem}.ini-op .btn{display:block;text-align:left;width:100%}.ini-op .btn strong{display:block}.ini-op .btn small{display:block;font-weight:400;font-size:.82rem;opacity:.85;margin-top:.15rem}
 .cl-pista{font-size:.82rem;opacity:.75;text-align:center;margin:.2rem 0}
 
-body:not(.clase) #btnEnv{display:none!important}
 .aviso{display:none!important}

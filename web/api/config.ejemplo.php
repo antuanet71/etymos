@@ -24,4 +24,13 @@ return [
     // Hoja de cálculo del banco de palabras y clave de la cuenta de servicio de Google (JSON guardado FUERA de public)
     'hoja_id'       => 'ID_DE_LA_HOJA',
     'google_cuenta' => '/var/www/acercate.pro/etymos-google.json',
+
+    // Panel de administración: clave larga (24 caracteres o más) y enlace al revisor (Apps Script)
+    // 'admin_clave' => '...',
+    // 'revisor_url' => 'dirección del revisor (la que empieza por https y termina en /exec)',
+    // IA (clave de la consola de Anthropic)
+    // 'anthropic_clave' => 'sk-ant-...',
+    // Avisos al móvil cuando llega una propuesta (opcionales): un tema de ntfy (app gratuita) y/o un correo
+    // 'aviso_ntfy'   => 'dirección del tema de ntfy: https, el servidor de ntfy, una barra y un texto largo aleatorio',
+    // 'aviso_correo' => 'tu@correo.es',
 ];

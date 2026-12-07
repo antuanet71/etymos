@@ -527,6 +527,45 @@ function a_proponer(?string $bearer, array $in): array {
     if (!limite_ok('proponer', 10, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
     limite_sumar('proponer', 3600);
     q('INSERT INTO propuestas (fecha, palabra, nota, clase_id, ejemplo_de) VALUES (?,?,?,?,?)', [hoy(), $pal, $nota, $a['clase_id'], $de]);
+    avisar_propuesta($pal, $de);
+    return ['duplicada' => false];
+}
+
+/** Avisa al móvil del profe (ntfy y/o correo, según la configuración) de que hay una propuesta nueva. Nunca rompe el envío. */
+function avisar_propuesta(string $pal, string $de): void {
+    try {
+        $topic = (string)cfg('aviso_ntfy', ''); $correo = (string)cfg('aviso_correo', '');
+        if ($topic === '' && $correo === '') return;
+        $k = hmac('aviso'); $r = fila('SELECT desde, n FROM limites WHERE clave=?', [$k]);   // tope: 20 avisos por hora entre todos
+        if ($r && ahora() - (int)$r['desde'] <= 3600) { if ((int)$r['n'] >= 20) return; q('UPDATE limites SET n=n+1 WHERE clave=?', [$k]); }
+        else { q('DELETE FROM limites WHERE clave=?', [$k]); q('INSERT INTO limites (clave, desde, n) VALUES (?,?,1)', [$k, ahora()]); }
+        $n = (int)(fila("SELECT COUNT(*) AS n FROM propuestas WHERE estado='nueva'")['n'] ?? 0);
+        $texto = 'Nueva propuesta en étymos: ' . $pal . ($de !== '' ? ' (ejemplo de ' . $de . ')' : '') . ($n > 1 ? ". Hay $n por revisar." : '.');
+        if (isset($GLOBALS['ETYMOS_AVISO_FALSO'])) { ($GLOBALS['ETYMOS_AVISO_FALSO'])($texto); return; }
+        if (strpos($topic, 'https://') === 0) {
+            $ch = curl_init($topic);
+            curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $texto, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_HTTPHEADER => ['Title: etymos', 'Click: ' . (string)cfg('aviso_enlace', ''), 'Content-Type: text/plain; charset=utf-8']]);
+            curl_exec($ch); curl_close($ch);
+        }
+        if ($correo !== '' && filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            @mail($correo, '=?UTF-8?B?' . base64_encode('étymos: nueva propuesta') . '?=', $texto, 'Content-Type: text/plain; charset=UTF-8' . "\r\n" . 'From: ' . (string)cfg('aviso_de', 'etymos@acercate.pro'));
+        }
+    } catch (Throwable $e) { error_log('etymos aviso: ' . $e->getMessage()); }
+}
+
+/** Propuesta desde el modo libre (sin clase): sin datos personales, con límites por IP y tope de pendientes. */
+function a_proponer_libre(array $in): array {
+    $pal = mb_strtolower(trim((string)($in['palabra'] ?? '')), 'UTF-8'); $nota = trim((string)($in['nota'] ?? ''));
+    $de = strtolower(trim((string)($in['ejemplo_de'] ?? ''))); if ($de !== '' && !preg_match('/^[a-z0-9]{1,16}$/', $de)) $de = '';
+    if (!preg_match('/^[\p{L}\-]{3,40}$/u', $pal) || mb_strlen($nota) > 300) throw new ApiError(400, 'Escribe una sola palabra, solo con letras');
+    if (isset(datos_juego()['palabras'][$pal])) return ['duplicada' => true, 'motivo' => 'ya está entre las palabras de étymos.'];
+    if (fila('SELECT id FROM propuestas WHERE palabra=? AND estado=?', [$pal, 'nueva'])) return ['duplicada' => true, 'motivo' => 'ya la han propuesto y está pendiente de revisar.'];
+    if (!limite_ok('proponer_libre', 5, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
+    if ((int)(fila("SELECT COUNT(*) AS n FROM propuestas WHERE estado='nueva' AND clase_id IS NULL")['n'] ?? 0) >= 300) throw new ApiError(429, 'Ahora mismo hay demasiadas propuestas pendientes. Inténtalo más adelante.');
+    limite_sumar('proponer_libre', 3600);
+    q('INSERT INTO propuestas (fecha, palabra, nota, clase_id, ejemplo_de) VALUES (?,?,?,?,?)', [hoy(), $pal, $nota, null, $de]);
+    avisar_propuesta($pal, $de);
     return ['duplicada' => false];
 }
 
@@ -542,7 +581,6 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
                 case 'admin_estado': return [200, a_admin_estado($in)];
                 case 'admin_publicar': return [200, a_admin_publicar($in)];
                 case 'admin_palabras': return [200, a_admin_palabras($in)];
-                case 'admin_palabra': return [200, a_admin_palabra($in)];
                 case 'admin_propuestas': return [200, a_admin_propuestas($in)];
                 case 'admin_propuesta': return [200, a_admin_propuesta($in)];
                 case 'admin_ia_probar': return [200, a_admin_ia_probar($in)];
@@ -558,6 +596,7 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
             case 'salir': return [200, a_salir($bearer)];
             case 'lote': return [200, a_lote($bearer, $in)];
             case 'proponer': return [200, a_proponer($bearer, $in)];
+            case 'proponer_libre': return [200, a_proponer_libre($in)];
             case 'alias_libres': return [200, a_alias_libres($bearer)];
             case 'elegir_alias': return [200, a_elegir_alias($bearer, $in)];
             case 'panel': return [200, a_panel($in)];

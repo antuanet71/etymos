@@ -1057,7 +1057,14 @@ const Store={
   evento(t,k,x){if(Clase.activa())Clase.mete(Object.assign({t,k},x||{}))},
   async enviar(o){
     if(Clase.activa())return Clase.api('proponer',{palabra:o.palabra,nota:o.nota||'',ejemplo_de:o.ejemploDe||''});
-    return Local.enviar(o);
+    /* modo libre: la propuesta también llega al servidor (sin datos personales); si no hay conexión, se avisa */
+    let r;
+    try{r=await fetch('api/?a=proponer_libre',{method:'POST',headers:{'Content-Type':'application/json','X-Etymos':'1'},body:JSON.stringify({palabra:o.palabra,nota:o.nota||'',ejemplo_de:o.ejemploDe||''})})}
+    catch(e){throw new Error('Sin conexión: inténtalo de nuevo cuando tengas internet.')}
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'No se ha podido enviar. Inténtalo de nuevo.');
+    if(!j.duplicada)await Local.enviar(o);
+    return j;
   },
   enviadas(){return Local.enviadas()},
   async ajustes(a){return Local.ajustes(a)}

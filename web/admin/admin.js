@@ -56,6 +56,8 @@
     var res = el('div', { class: 'ad-peq', id: 'adIA' });
     c.appendChild(el('div', { class: 'ad-fila' }, [pal, el('button', { class: 'btn', text: 'probar la IA', onclick: function () { probarIA(pal.value, res); } }), el('button', { class: 'btn', text: 'añadir a la hoja', onclick: function () { anadirIA({ palabra: pal.value }, res); } })]));
     c.appendChild(res);
+    if (e.revisor && e.revisor.indexOf('https://') === 0) c.appendChild(el('div', { class: 'ad-fila' }, [el('a', { class: 'btn prim', href: e.revisor, target: '_blank', rel: 'noopener noreferrer', text: 'abrir el revisor' }), el('span', { class: 'ad-peq', text: 'Las palabras se revisan allí; aquí solo se publican.' })]));
+    else c.appendChild(el('p', { class: 'ad-peq', text: 'Falta revisor_url en la configuración del servidor para poner aquí el enlace al revisor.' }));
     c.appendChild(el('div', { class: 'ad-fila' }, [el('button', { class: 'btn prim', text: 'publicar desde la hoja', onclick: publicar }), el('span', { class: 'ad-peq', text: 'Lee la hoja, comprueba y actualiza el juego al instante.' })]));
   }
   function probarIA(palabra, caja) {
@@ -107,7 +109,7 @@
       (function sigue() { if (i >= cola.length) { return pintaPalabras(lista); } completa(cola[i++], ev.target).then(sigue); })();
     } }) : null;
     c.appendChild(el('div', { class: 'ad-fila' }, [sel, q, todas]));
-    var tb = el('tbody'); c.appendChild(el('div', { class: 'ad-card' }, [el('table', { class: 'ad-tabla' }, [el('thead', {}, [el('tr', {}, ['Palabra', 'Partes', 'Curso', 'Estado', 'Solo ejemplo', ''].map(function (h) { return el('th', { text: h }); }))]), tb])]));
+    var tb = el('tbody'); c.appendChild(el('div', { class: 'ad-card' }, [el('table', { class: 'ad-tabla' }, [el('thead', {}, [el('tr', {}, ['Palabra', 'Partes', 'Curso', 'Estado', ''].map(function (h) { return el('th', { text: h }); }))]), tb])]));
     var cuenta = el('p', { class: 'ad-peq' }); c.appendChild(cuenta);
     function fila() {
       tb.textContent = ''; var n = 0, qq = estado.q.trim().toLowerCase();
@@ -115,11 +117,8 @@
         if (estado.filtro !== 'todas' && w.estado !== estado.filtro) return;
         if (qq && w.palabra.toLowerCase().indexOf(qq) < 0) return;
         if (++n > 150) return;
-        var es = el('select', { 'aria-label': 'Estado de ' + w.palabra, onchange: function (ev) { guarda(w, { estado: ev.target.value }, ev.target); } },
-          ['pendiente', 'ok', 'revisar', 'por completar', 'descartada'].map(function (e) { var o = el('option', { value: e, text: e }); if (e === w.estado) o.selected = true; return o; }));
-        var ej = el('input', { type: 'checkbox', 'aria-label': 'Solo ejemplo: ' + w.palabra, onchange: function (ev) { guarda(w, { ejemplo: ev.target.checked }, ev.target); } }); ej.checked = !!w.ejemplo;
         var ia = w.estado === 'por completar' ? el('button', { class: 'btn', text: 'completar con IA', onclick: function (ev) { completa(w, ev.target).then(function () { pintaPalabras(lista); }); } }) : null;
-        tb.appendChild(el('tr', {}, [el('td', { text: w.palabra }), el('td', { text: w.partes }), el('td', { text: w.curso }), el('td', {}, [es]), el('td', {}, [ej]), el('td', {}, [ia])]));
+        tb.appendChild(el('tr', {}, [el('td', { text: w.palabra }), el('td', { text: w.partes }), el('td', { text: w.curso }), el('td', { text: w.estado }), el('td', {}, [ia])]));
       });
       cuenta.textContent = n > 150 ? 'Se muestran 150 de ' + n + ': afina la búsqueda.' : n + ' palabras.';
     }
@@ -133,15 +132,6 @@
       msg('«' + w.palabra + '»: ' + p.parte1 + ' (' + p.significado1 + ') + ' + p.parte2 + ' (' + p.significado2 + ') = ' + p.literal + '. Queda en «revisar»' + (r.piezas_nuevas.length ? ', con las piezas nuevas ' + r.piezas_nuevas.join(', ') : '') + '.');
     }).catch(function (e) { fallo(e); btn.disabled = false; });
   }
-  function guarda(w, cambio, ctl) {
-    ctl.disabled = true; msg('Guardando en la hoja y publicando…');
-    api('admin_palabra', Object.assign({ id: w.id }, cambio)).then(function (r) {
-      if (cambio.estado !== undefined) w.estado = cambio.estado; if (cambio.ejemplo !== undefined) w.ejemplo = cambio.ejemplo ? 'sí' : '';
-      msg('Hecho: «' + w.palabra + '» guardada en la hoja. Publicadas ' + r.palabras + ' palabras (' + r.mazo + ' en el mazo).');
-      return api('admin_estado').then(pintaEstado);
-    }).catch(function (e) { fallo(e); vistaPalabras(); }).then(function () { ctl.disabled = false; });
-  }
-
   function vistaPropuestas() {
     var c = document.getElementById('adCuerpo'); c.textContent = 'Cargando…';
     api('admin_propuestas').then(function (r) {

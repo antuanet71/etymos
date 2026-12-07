@@ -31,7 +31,8 @@ function a_admin_estado(array $in): array {
     $n = fila('SELECT COUNT(*) AS n FROM propuestas WHERE estado=?', ['nueva']);
     return ['publicado' => $p ? ['fecha' => $p['publicado'] ?? '', 'palabras' => count($p['palabras']), 'piezas' => count($p['elementos']), 'alias' => count($p['alias'] ?? []),
             'mazo' => count(array_filter($p['palabras'], fn($w) => empty($w['ejemplo'])))] : null,
-        'propuestas_nuevas' => (int)($n['n'] ?? 0)];
+        'propuestas_nuevas' => (int)($n['n'] ?? 0),
+        'revisor' => strpos((string)cfg('revisor_url', ''), 'https://') === 0 ? (string)cfg('revisor_url') : ''];
 }
 function a_admin_publicar(array $in): array {
     admin_auth($in);
@@ -48,28 +49,6 @@ function a_admin_palabras(array $in): array {
         $out[] = ['fila' => $i + 2, 'id' => (string)$f[0], 'palabra' => $f[1], 'partes' => trim($f[2] . ' + ' . $f[5]), 'lit' => $f[8], 'curso' => $f[11], 'estado' => $f[12], 'ejemplo' => $f[14], 'nota' => $f[13]];
     }
     return ['palabras' => $out];
-}
-/** Cambia estado / ejemplo / curso de una palabra (por su Id) y vuelve a publicar. */
-function a_admin_palabra(array $in): array {
-    admin_auth($in);
-    $id = trim((string)($in['id'] ?? ''));
-    if (!preg_match('/^\d{1,6}$/', $id)) throw new ApiError(400, 'Id no válido');
-    return g_seguro(function () use ($in, $id) {
-        $g = g_cfg();
-        $col = hoja_leer($g, 'Palabras!A1:A2000');
-        $fila = null; foreach ($col as $i => $r) if (($r[0] ?? '') === $id) { $fila = $i + 1; break; }
-        if (!$fila) throw new ApiError(404, 'No existe esa palabra en la hoja');
-        if (isset($in['estado'])) {
-            $e = (string)$in['estado']; if (!in_array($e, ESTADOS_OK, true)) throw new ApiError(400, 'Estado no válido');
-            hoja_escribir($g, "Palabras!M$fila", [[$e]]);
-        }
-        if (isset($in['ejemplo'])) hoja_escribir($g, "Palabras!O$fila", [[$in['ejemplo'] ? 'sí' : '']]);
-        if (isset($in['curso'])) {
-            $c = (string)$in['curso']; if (!in_array($c, ['', '1º ESO', '2º ESO', '3º ESO', '4º ESO'], true)) throw new ApiError(400, 'Curso no válido');
-            hoja_escribir($g, "Palabras!L$fila", [[$c]]);
-        }
-        return datos_publicar($g);
-    });
 }
 function a_admin_propuestas(array $in): array {
     admin_auth($in);

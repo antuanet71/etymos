@@ -3,12 +3,13 @@
 $bd = sys_get_temp_dir() . '/etymos_test_' . getmypid() . '.sqlite';
 @unlink($bd);
 $cfgf = sys_get_temp_dir() . '/etymos_cfg_' . getmypid() . '.php';
-file_put_contents($cfgf, "<?php return ['dsn'=>'sqlite:$bd','pepper'=>'" . str_repeat('x7', 20) . "','zona'=>'Europe/Madrid','admin_clave'=>'" . str_repeat('Ab3', 8) . "','datos_dir'=>'" . sys_get_temp_dir() . '/etymos_datos_' . getmypid() . "'];");
+file_put_contents($cfgf, "<?php return ['dsn'=>'sqlite:$bd','pepper'=>'" . str_repeat('x7', 20) . "','zona'=>'Europe/Madrid','admin_clave'=>'" . str_repeat('Ab3', 8) . "','aviso_ntfy'=>'https://ntfy.invalid/prueba','revisor_url'=>'https://script.google.com/macros/s/prueba/exec','datos_dir'=>'" . sys_get_temp_dir() . '/etymos_datos_' . getmypid() . "'];");
 putenv('ETYMOS_CONFIG=' . $cfgf);
 define('ETYMOS', 1);
 require __DIR__ . '/../../web/api/nucleo.php';
 $GLOBALS['ETYMOS_AHORA'] = strtotime('2026-12-07 10:00:00 Europe/Madrid');
 $_SERVER['REMOTE_ADDR'] = '10.0.0.1';
+$GLOBALS['ETYMOS_AVISO_FALSO'] = fn($t) => null;   // los avisos al móvil no salen a la red en las pruebas
 
 const ADM = 'Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3';   // clave de administrador de la configuración de prueba
 $fallos = 0; $pasan = 0;
@@ -334,6 +335,30 @@ T('IA: un objeto ya estructurado (herramienta) se valida igual que el texto', fu
     $p = ia_interpreta($o); eq($p['tipo1'], 'prefijo'); eq($p['idioma2'], 'latín');
     $o['no_seguro'] = true; try { ia_interpreta($o); eq(1, 2); } catch (RuntimeException $e) { ok(strpos($e->getMessage(), 'no está segura') !== false); }
 });
+
+T('propuestas del modo libre: llegan al servidor, en minúsculas, sin duplicar y con límite por IP', function () {
+    nuevo_ip('10.7.0.1'); $av = []; $GLOBALS['ETYMOS_AVISO_FALSO'] = function ($t) use (&$av) { $av[] = $t; };
+    [$s, $r] = api('proponer_libre', ['palabra' => 'ERITROPOYESIS', 'nota' => 'glóbulos', 'ejemplo_de' => 'eritro']); eq($s, 200); eq($r['duplicada'], false);
+    $f = fila('SELECT * FROM propuestas WHERE palabra=? ORDER BY id DESC', ['eritropoyesis']); ok($f, 'no se guardó'); eq($f['ejemplo_de'], 'eritro'); eq($f['clase_id'], null);
+    eq(count($av), 1); ok(strpos($av[0], 'eritropoyesis') !== false && strpos($av[0], 'eritro') !== false);
+    eq(api('proponer_libre', ['palabra' => 'eritropoyesis'])[1]['duplicada'], true);                    // ya pendiente
+    eq(api('proponer_libre', ['palabra' => array_keys(datos_juego()['palabras'])[0]])[1]['duplicada'], true); // ya está en étymos
+    foreach (['<script>', 'dos palabras', 'ab', str_repeat('a', 41), "x'; DROP TABLE propuestas;--"] as $m) eq(api('proponer_libre', ['palabra' => $m])[0], 400);
+    eq(count($av), 1);                                                                                  // lo rechazado no avisa
+    for ($i = 0; $i < 4; $i++) eq(api('proponer_libre', ['palabra' => 'palabrota' . chr(97 + $i)])[0], 200);
+    eq(api('proponer_libre', ['palabra' => 'palabrotaz'])[0], 429, 'a la sexta en una hora debe frenar');
+    nuevo_ip('10.7.0.2'); eq(api('proponer_libre', ['palabra' => 'otrapalabra'])[0], 200);
+    $GLOBALS['ETYMOS_AVISO_FALSO'] = fn($t) => null;
+});
+T('avisos al móvil: como mucho 20 por hora y el panel ve el enlace al revisor', function () {
+    $av = []; $GLOBALS['ETYMOS_AVISO_FALSO'] = function ($t) use (&$av) { $av[] = $t; };
+    q('DELETE FROM limites WHERE clave=?', [hmac('aviso')]);
+    for ($i = 0; $i < 30; $i++) { nuevo_ip('10.8.0.' . ($i + 1)); api('proponer_libre', ['palabra' => 'aviso' . str_repeat(chr(97 + $i % 26), 2) . chr(97 + intdiv($i, 26))]); }
+    eq(count($av), 20);
+    nuevo_ip('10.8.1.1'); [$s, $r] = api('admin_estado', ['clave' => ADM]); eq($r['revisor'], 'https://script.google.com/macros/s/prueba/exec');
+    $GLOBALS['ETYMOS_AVISO_FALSO'] = fn($t) => null;
+});
+T('admin: ya no se puede cambiar el estado de una palabra desde el panel (se revisa en el revisor)', function () { nuevo_ip('10.8.2.1'); eq(api('admin_palabra', ['clave' => ADM, 'id' => '1', 'estado' => 'ok'])[0], 404); });
 
 echo "\n$pasan pasan, $fallos fallan\n";
 @unlink($bd); @unlink($cfgf); @unlink(sys_get_temp_dir() . '/etymos_datos_' . getmypid() . '/palabras-publicadas.json'); @rmdir(sys_get_temp_dir() . '/etymos_datos_' . getmypid());
