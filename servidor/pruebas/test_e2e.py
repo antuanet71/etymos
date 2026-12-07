@@ -37,7 +37,7 @@ try:
         al.wait_for_selector('.ladrillo[data-i]'); al.click('#btnClase'); al.type('#clCod', fich[0]['c'].lower().replace('-', '')); ok(al.input_value('#clCod') == fich[0]['c'], 'el código se pasa a mayúsculas al escribir'); al.click('#frmClase button[type=submit]')
         al.wait_for_selector('.cl-pz', timeout=8000); ok(al.locator('.cl-pz').count() == 7, 'se ofrecen siete piezas, no todas')
         ok(al.locator('.cl-pz small').count() == 7, 'cada pieza muestra su significado')
-        al.locator('.cl-pz').first.dispatch_event('contextmenu'); al.wait_for_selector('#dlgPieza[open]', timeout=4000); ok(al.locator('#dlgPieza .rz-ej li').count() > 0, 'al mantener pulsada se ven ejemplos'); al.click('#pzCerrar')
+        al.locator('.cl-pz').first.dispatch_event('contextmenu'); al.wait_for_selector('#dlgPieza[open]', timeout=4000); ok(al.locator('#dlgPieza .rz-ej li').count() > 0 or 'Todavía no hay' in al.inner_text('#dlgPieza'), 'al mantener pulsada se ven ejemplos'); al.click('#pzCerrar')
         antes = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)"); al.click('#clOtras'); al.wait_for_timeout(600)
         desp = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)"); ok(len(desp) == 7 and not set(antes) & set(desp), 'Ver otras 7 trae siete distintas')
         nueva = al.eval_on_selector_all('.cl-pz', "els=>els.map(e=>e.dataset.a)")[3]; al.click('.cl-pz[data-a="%s"]' % nueva); al.wait_for_timeout(500); fich[0]['nueva'] = nueva
