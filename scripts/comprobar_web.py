@@ -4,7 +4,7 @@ import re, sys, pathlib
 web = pathlib.Path(__file__).resolve().parent.parent / 'web'
 mal = []
 for f in web.rglob('*'):
-    if not f.is_file() or f.suffix in ('.woff2', '.png', '.txt'): continue
+    if not f.is_file() or f.suffix in ('.woff2', '.png', '.txt', '.mp4'): continue
     t = f.read_text(encoding='utf-8', errors='ignore')
     for u in re.findall(r'https?://[^\s"\'<>)]+', t):
         if 'w3.org' in u or '%{' in u: continue
