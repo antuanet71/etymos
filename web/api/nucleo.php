@@ -543,6 +543,7 @@ function a_proponer(?string $bearer, array $in): array {
     limite_sumar('proponer', 3600);
     insertar_propuesta($pal, $nota, $a['clase_id'], $de);
     avisar_propuesta($pal, $de);
+    propuesta_a_la_hoja();
     return ['duplicada' => false];
 }
 
@@ -552,6 +553,19 @@ function insertar_propuesta(string $pal, string $nota, $clase, string $de): void
     try { q($sql, $p); return; } catch (PDOException $e) { error_log('etymos propuesta: ' . $e->getMessage()); }
     try { bd()->exec("ALTER TABLE propuestas ADD COLUMN ejemplo_de VARCHAR(20) NOT NULL DEFAULT ''"); } catch (Throwable $e) { error_log('etymos alter: ' . $e->getMessage()); }
     q($sql, $p);
+}
+
+/** Manda la propuesta al Buzón de la hoja (sin datos personales) y la marca como enviada. Si falla, queda «nueva» para el panel. Nunca rompe el envío. */
+function propuesta_a_la_hoja(?int $id = null): void {
+    try {
+        if ((string)cfg('hoja_id', '') === '' && !isset($GLOBALS['ETYMOS_HOJA_FALSA'])) return;
+        require_once __DIR__ . '/admin.php';
+        $ps = $id ? filas('SELECT * FROM propuestas WHERE id=? AND estado=?', [$id, 'nueva']) : filas('SELECT * FROM propuestas WHERE estado=? ORDER BY id LIMIT 100', ['nueva']);
+        if (!$ps) return;
+        $filas = array_map(fn($p) => [$p['fecha'], $p['palabra'], (($p['ejemplo_de'] ?? '') !== '' ? '[ejemplo de ' . $p['ejemplo_de'] . '] ' : '') . $p['nota'], 'nueva'], $ps);
+        g_seguro(fn() => hoja_anexar(g_cfg(), 'Buzón!A:D', $filas));
+        foreach ($ps as $p) q('UPDATE propuestas SET estado=? WHERE id=?', ['enviada', $p['id']]);
+    } catch (Throwable $e) { error_log('etymos buzon: ' . $e->getMessage()); }
 }
 
 /** Avisa al móvil del profe (ntfy y/o correo, según la configuración) de que hay una propuesta nueva. Nunca rompe el envío. */
@@ -604,6 +618,7 @@ function a_proponer_libre(array $in): array {
     limite_sumar('proponer_libre', 3600);
     insertar_propuesta($pal, $nota, null, $de);
     avisar_propuesta($pal, $de);
+    propuesta_a_la_hoja();
     return ['duplicada' => false];
 }
 

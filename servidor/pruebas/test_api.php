@@ -308,6 +308,17 @@ T('revisor: cargar tarjetas y guardar estado, curso y solo ejemplo con sus regla
     eq(api('admin_rev_guardar', ['clave' => ADM, 'fila' => 1, 'palabra' => 'biosfera'])[0], 400);
     unset($GLOBALS['ETYMOS_HOJA_FALSA']);
 });
+T('propuestas: llegan solas al Buzón de la hoja (sin datos personales) y, si falla, quedan para el panel', function () {
+    $sal = []; $falla = false;
+    $GLOBALS['ETYMOS_HOJA_FALSA'] = function ($m, $ruta, $cuerpo) use (&$sal, &$falla) { if ($falla) throw new RuntimeException('sin red'); if ($m === 'POST') $sal[] = [rawurldecode($ruta), $cuerpo['values']]; return []; };
+    nuevo_ip('10.7.3.1');
+    eq(api('proponer_libre', ['palabra' => 'cardiopatia', 'nota' => 'corazón', 'ejemplo_de' => 'cardio'])[0], 200);
+    ok(count($sal) >= 1 && strpos($sal[0][0], 'Buz') !== false); $m = array_values(array_filter($sal[0][1], fn($f) => $f[1] === 'cardiopatia')); eq(count($m), 1); eq($m[0][2], '[ejemplo de cardio] corazón'); eq($m[0][3], 'nueva'); eq(count($m[0]), 4);
+    eq(fila('SELECT estado FROM propuestas WHERE palabra=?', ['cardiopatia'])['estado'], 'enviada');
+    $falla = true; eq(api('proponer_libre', ['palabra' => 'nefropatia'])[0], 200);
+    eq(fila('SELECT estado FROM propuestas WHERE palabra=?', ['nefropatia'])['estado'], 'nueva');
+    unset($GLOBALS['ETYMOS_HOJA_FALSA']);
+});
 T('revisor: piezas (prefijos y sufijos) se cargan y se guardan estado y alias', function () {
     $pz = ['poyesis', '-poyesis', 'sufijo', 'griego', 'creación', 'autopoyesis', 'propuesta', 'IA', ''];
     $esc = [];

@@ -136,6 +136,7 @@ function a_admin_opinion(array $in): array {
 }
 function a_admin_propuestas(array $in): array {
     admin_auth($in);
+    propuesta_a_la_hoja();   // las que no llegaron al Buzón en su momento
     return ['propuestas' => filas('SELECT p.id, p.fecha, p.palabra, p.nota, p.estado, p.ejemplo_de FROM propuestas p WHERE p.estado=? ORDER BY p.id DESC LIMIT 200', ['nueva'])];
 }
 /** Pasa una propuesta del alumnado al Buzón de la hoja y la marca como enviada. */
