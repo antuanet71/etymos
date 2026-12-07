@@ -29,6 +29,20 @@
     return fetch('../api/?a=' + accion, Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Etymos': '1' }, body: JSON.stringify(cuerpo) }, opciones || {}))
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Error'); e.estado = r.status; throw e; } return j; }); });
   }
+  /* iconos de trazo simple, del color del texto del botón */
+  var ICONOS = {
+    eliminar: 'M6 6l12 12M18 6L6 18',
+    atras: 'M9 7L5 11l4 4M5 11h8a5 5 0 0 1 0 10h-3',
+    revisar: 'M6 3v18M6 4h11l-3 4.5 3 4.5H6',
+    bien: 'M4 12.5l5 5L20 6.5',
+    mas: 'M12 5v14M5 12h14'
+  };
+  function icono(k) {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '26'); s.setAttribute('height', '26'); s.setAttribute('aria-hidden', 'true');
+    p.setAttribute('d', ICONOS[k]); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '2.6'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+    s.appendChild(p); return s;
+  }
   function aviso(t, mal) { var a = document.getElementById('rvAviso'); if (a) { a.textContent = t || ''; a.className = 'rv-aviso' + (mal ? ' mal' : ''); } }
   function estadoGuardado(t, mal) { indic.textContent = t || ''; indic.className = 'rv-guardado' + (mal ? ' mal' : ''); }
 
@@ -38,7 +52,7 @@
     var inp = el('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Clave de administración', placeholder: 'Clave de administración' });
     var ir = function () { clave = inp.value; if (!clave) return; try { sessionStorage.setItem('etymos-admin', clave); } catch (e) {} cargar(); };
     inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ir(); });
-    app.appendChild(el('div', { class: 'rv-clave' }, [el('h2', { text: 'Entrar' }), el('div', {}, [inp, el('button', { class: 'btn prim', type: 'button', text: 'entrar', onclick: ir })]), el('p', { class: 'rv-aviso' + (texto ? ' mal' : ''), text: texto || '' })]));
+    app.appendChild(el('div', { class: 'rv-clave' }, [el('h2', { text: 'Entrar' }), el('div', {}, [el('div', { class: 'rv-campo' }, [inp]), el('button', { class: 'btn prim', type: 'button', text: 'entrar', onclick: ir })]), el('p', { class: 'rv-aviso' + (texto ? ' mal' : ''), text: texto || '' })]));
     inp.focus();
   }
   function fallo(e) {
@@ -122,12 +136,12 @@
   function elegir(w, s) { sel[w.fila] = s; pintar(); }
 
   function acciones(w) {
-    var b = function (cls, simbolo, etq, f) { var x = el('button', { class: 'btn ' + cls, type: 'button', 'aria-label': etq, title: etq, text: simbolo, onclick: f }); if (!w && cls !== 'atras') x.disabled = true; return x; };
+    var b = function (cls, simbolo, etq, f) { var x = el('button', { class: 'btn ' + cls, type: 'button', 'aria-label': etq, title: etq, onclick: f }, [icono(cls)]); if (!w && cls !== 'atras') x.disabled = true; return x; };
     var barra = el('div', { class: 'rv-acciones' }, [
-      b('eliminar', '✕', 'eliminar', function () { decidir(w, 'eliminar'); }),
-      b('atras', '↶', 'deshacer', function () { volver(); }),
-      b('revisar', '⚑', 'a corregir', function () { decidir(w, 'revisar'); }),
-      b('bien', '✓', 'bien', function () { decidir(w, 'bien'); })]);
+      b('eliminar', '', 'eliminar', function () { decidir(w, 'eliminar'); }),
+      b('atras', '', 'deshacer', function () { volver(); }),
+      b('revisar', '', 'a corregir', function () { decidir(w, 'revisar'); }),
+      b('bien', '', 'bien', function () { decidir(w, 'bien'); })]);
     barra.querySelector('.atras').disabled = !deshacer.length;
     return barra;
   }
@@ -253,8 +267,8 @@
         .catch(function (e) { btn.disabled = false; aviso(e.message || 'No se ha podido', true); });
     };
     inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ir(); });
-    var btn = el('button', { class: 'btn', type: 'button', 'aria-label': 'añadir palabra', text: '➕', onclick: ir });
-    return el('div', { class: 'rv-nueva' }, [inp, btn]);
+    var btn = el('button', { class: 'btn', type: 'button', 'aria-label': 'añadir palabra', title: 'añadir palabra', onclick: ir }, [icono('mas')]);
+    return el('div', { class: 'rv-nueva' }, [el('div', { class: 'rv-campo' }, [inp]), btn]);
   }
   function pie() {
     var p = el('div', { class: 'rv-pie' }, [D.palabras.length + ' palabras en la hoja']);
