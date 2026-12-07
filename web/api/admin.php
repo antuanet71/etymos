@@ -73,7 +73,7 @@ function a_admin_palabra(array $in): array {
 }
 function a_admin_propuestas(array $in): array {
     admin_auth($in);
-    return ['propuestas' => filas('SELECT p.id, p.fecha, p.palabra, p.nota, p.estado FROM propuestas p WHERE p.estado=? ORDER BY p.id DESC LIMIT 200', ['nueva'])];
+    return ['propuestas' => filas('SELECT p.id, p.fecha, p.palabra, p.nota, p.estado, p.ejemplo_de FROM propuestas p WHERE p.estado=? ORDER BY p.id DESC LIMIT 200', ['nueva'])];
 }
 /** Pasa una propuesta del alumnado al Buzón de la hoja y la marca como enviada. */
 function a_admin_propuesta(array $in): array {
@@ -125,12 +125,13 @@ function a_admin_ia_anadir(array $in): array {
     limite_sumar('ia', 3600);
     return g_seguro(function () use ($palabra, $prop) {
         $g = g_cfg();
-        $p = ia_propuesta_palabra($palabra);
+        $de = $prop ? (string)($prop['ejemplo_de'] ?? '') : '';
+        $p = ia_propuesta_palabra($palabra, $de);
         $ids = hoja_leer($g, 'Palabras!A1:B2000');
         $max = 0; foreach (array_slice($ids, 1) as $r) { if (d_norm((string)($r[1] ?? '')) === d_norm($p['palabra'])) throw new ApiError(409, '«' . $p['palabra'] . '» ya está en la hoja'); $max = max($max, (int)($r[0] ?? 0)); }
         $nuevas = piezas_nuevas($g, $p);
         hoja_anexar($g, 'Palabras!A:O', [[$max + 1, $p['palabra'], clave_pieza($p['parte1']), $p['significado1'], $p['idioma1'], clave_pieza($p['parte2']), $p['significado2'], $p['idioma2'],
-            $p['literal'], $p['uso'], 'Propuesta del alumnado', '', 'revisar', 'Propuesta por la IA, sin verificar', '']]);
+            $p['literal'], $p['uso'], 'Propuesta del alumnado', '', 'revisar', $de !== '' ? 'Ejemplo propuesto para «' . $de . '». IA, sin verificar' : 'Propuesta por la IA, sin verificar', $de !== '' ? 'sí' : '']]);
         if ($nuevas) hoja_anexar($g, "'Prefijos y sufijos'!A:I", array_values($nuevas));
         if ($prop) q('UPDATE propuestas SET estado=? WHERE id=?', ['enviada', $prop['id']]);
         return ['propuesta' => $p, 'id' => $max + 1, 'piezas_nuevas' => array_keys($nuevas), 'aviso' => 'Añadida a la hoja como «revisar»: no llega al juego hasta que la apruebes'];

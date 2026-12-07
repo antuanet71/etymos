@@ -68,6 +68,9 @@ function bd(): PDO {
                 try { $pdo->exec('ALTER TABLE clases ADD COLUMN espacio_id INTEGER NULL'); } catch (Throwable $e) {}
             }
         }
+        // propuestas: de qué pieza es el ejemplo (bases anteriores)
+        $cols = array_column($pdo->query('PRAGMA table_info(propuestas)')->fetchAll(), 'name');
+        if ($cols && !in_array('ejemplo_de', $cols, true)) { try { $pdo->exec("ALTER TABLE propuestas ADD COLUMN ejemplo_de VARCHAR(20) NOT NULL DEFAULT ''"); } catch (Throwable $e) {} }
     }
     return $pdo;
 }
@@ -94,7 +97,7 @@ function esquema(string $motor): array {
         "CREATE INDEX IF NOT EXISTS idx_eventos_dia ON eventos (alumno_id, dia)",
         "CREATE INDEX IF NOT EXISTS idx_eventos_palabra ON eventos (palabra)",
         "CREATE TABLE IF NOT EXISTS limites (clave CHAR(64) NOT NULL PRIMARY KEY, desde INT NOT NULL, n INT NOT NULL)$fin",
-        "CREATE TABLE IF NOT EXISTS propuestas (id $pk, fecha CHAR(10) NOT NULL, palabra VARCHAR(60) NOT NULL, nota VARCHAR(300) NOT NULL, clase_id $u NULL, estado VARCHAR(12) NOT NULL DEFAULT 'nueva')$fin",
+        "CREATE TABLE IF NOT EXISTS propuestas (id $pk, fecha CHAR(10) NOT NULL, palabra VARCHAR(60) NOT NULL, nota VARCHAR(300) NOT NULL, clase_id $u NULL, estado VARCHAR(12) NOT NULL DEFAULT 'nueva', ejemplo_de VARCHAR(20) NOT NULL DEFAULT '')$fin",
     ];
 }
 
@@ -518,10 +521,12 @@ function a_proponer(?string $bearer, array $in): array {
     $a = jugador_auth($bearer);
     $pal = mb_strtolower(trim((string)($in['palabra'] ?? '')), 'UTF-8'); $nota = trim((string)($in['nota'] ?? ''));
     if ($pal === '' || mb_strlen($pal) > 60 || mb_strlen($nota) > 300) throw new ApiError(400, 'Texto no válido');
+    $de = strtolower(trim((string)($in['ejemplo_de'] ?? '')));
+    if ($de !== '' && !preg_match('/^[a-z0-9]{1,16}$/', $de)) $de = '';   // clave de la pieza de la que es ejemplo (opcional)
     if (isset(datos_juego()['palabras'][$pal])) return ['duplicada' => true, 'motivo' => 'ya está entre las palabras de étymos.'];
     if (!limite_ok('proponer', 10, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
     limite_sumar('proponer', 3600);
-    q('INSERT INTO propuestas (fecha, palabra, nota, clase_id) VALUES (?,?,?,?)', [hoy(), $pal, $nota, $a['clase_id']]);
+    q('INSERT INTO propuestas (fecha, palabra, nota, clase_id, ejemplo_de) VALUES (?,?,?,?,?)', [hoy(), $pal, $nota, $a['clase_id'], $de]);
     return ['duplicada' => false];
 }
 

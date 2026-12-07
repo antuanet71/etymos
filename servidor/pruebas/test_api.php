@@ -10,6 +10,7 @@ require __DIR__ . '/../../web/api/nucleo.php';
 $GLOBALS['ETYMOS_AHORA'] = strtotime('2026-12-07 10:00:00 Europe/Madrid');
 $_SERVER['REMOTE_ADDR'] = '10.0.0.1';
 
+const ADM = 'Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3';   // clave de administrador de la configuración de prueba
 $fallos = 0; $pasan = 0;
 function T(string $n, callable $f): void {
     global $fallos, $pasan;
@@ -181,6 +182,28 @@ T('proponer: la palabra se guarda siempre en minúsculas', function () {
     [$s, $r] = api('proponer', ['palabra' => 'BIOSFERA'], $b); eq($r['duplicada'], true);   // también detecta duplicados escritos en mayúsculas
 });
 
+T('proponer ejemplo: se guarda de qué pieza es, y al completarlo con IA queda como «solo ejemplo» en la hoja', function () {
+    nuevo_ip('10.0.0.3'); $x = fila('SELECT id FROM alumnos LIMIT 1'); $b = token(); q('INSERT INTO sesiones (token_hash, alumno_id, creada) VALUES (?,?,?)', [hmac('s|' . $b), $x['id'], hoy()]);
+    eq(api('proponer', ['palabra' => 'Eritropoyesis', 'nota' => 'glóbulos rojos', 'ejemplo_de' => 'eritro'], $b)[0], 200);
+    api('proponer', ['palabra' => 'zzzprueba', 'ejemplo_de' => '<x>'], $b);
+    $f = fila('SELECT * FROM propuestas WHERE palabra=?', ['eritropoyesis']); eq($f['ejemplo_de'], 'eritro'); eq($f['nota'], 'glóbulos rojos');
+    eq(fila('SELECT ejemplo_de FROM propuestas WHERE palabra=?', ['zzzprueba'])['ejemplo_de'], '');   // valor raro: se ignora
+    nuevo_ip('10.6.0.2'); [$s, $r] = api('admin_propuestas', ['clave' => ADM]); ok(in_array('eritro', array_column($r['propuestas'], 'ejemplo_de'), true), 'el panel debe ver de qué pieza es');
+    $pid = (int)$f['id']; $esc = [];
+    $GLOBALS['ETYMOS_HOJA_FALSA'] = function ($m, $ruta, $cuerpo) use (&$esc) {
+        $r = rawurldecode($ruta);
+        if ($m === 'GET' && strpos($r, 'Palabras!A1:B2000') !== false) return ['values' => [['Id', 'Palabra'], ['5', 'biosfera']]];
+        if ($m === 'GET' && strpos($r, 'Prefijos y sufijos') !== false) return ['values' => [['Clave'], ['eritro']]];
+        if ($m === 'POST') { $esc[] = $cuerpo['values']; }
+        return [];
+    };
+    $GLOBALS['ETYMOS_IA_FALSA'] = fn($s, $u) => (strpos($u, 'eritro') !== false ? '{"palabra":"eritropoyesis","parte1":"eritro","significado1":"rojo","idioma1":"griego","parte2":"poyesis","significado2":"producción","idioma2":"griego","literal":"producción de rojo","uso":"Formación de glóbulos rojos."}' : '{}');
+    nuevo_ip('10.6.0.1');
+    [$s, $r] = api('admin_ia_anadir', ['clave' => ADM, 'propuesta_id' => $pid]); eq($s, 200, json_encode($r));
+    eq($esc[0][0][14], 'sí'); ok(strpos($esc[0][0][13], 'eritro') !== false); eq($r['piezas_nuevas'], ['poyesis']);   // «eritro» ya existía
+    unset($GLOBALS['ETYMOS_HOJA_FALSA'], $GLOBALS['ETYMOS_IA_FALSA']);
+});
+
 T('borrar clase: pide el nombre exacto y lo borra todo', function () use ($tok) {
     eq(api('clase_borrar', ['token' => $tok, 'clase_id' => $GLOBALS['cid'], 'confirmo' => 'otra'])[0], 400);
     eq(api('clase_borrar', ['token' => $tok, 'clase_id' => $GLOBALS['cid'], 'confirmo' => '1º ESO A'])[0], 200);
@@ -200,7 +223,6 @@ T('rutas: método y acción desconocida', function () { eq(api('clase_crear', []
 T('config incompleta no filtra detalles', function () { [$s, $r] = api('salud', [], null, 'GET'); ok(!isset($r['bd_clave'])); });
 
 /* ---------- panel de administración y datos publicados ---------- */
-const ADM = 'Ab3Ab3Ab3Ab3Ab3Ab3Ab3Ab3';
 T('datos: sin publicar → 404 y el juego usa la copia incluida', function () { eq(api('datos', [], null, 'GET')[0], 404); ok(count(datos_juego()['alias']) >= 100); });
 T('admin: clave incorrecta 401, correcta 200', function () {
     nuevo_ip('10.1.0.1');

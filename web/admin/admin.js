@@ -149,7 +149,7 @@
       if (!r.propuestas.length) { c.appendChild(el('p', { class: 'ad-card', text: 'No hay propuestas nuevas.' })); return; }
       var tb = el('tbody');
       r.propuestas.forEach(function (p) {
-        var tr = el('tr', {}, [el('td', { text: p.fecha }), el('td', { text: p.palabra }), el('td', { text: p.nota }), el('td', {}, [
+        var tr = el('tr', {}, [el('td', { text: p.fecha }), el('td', { text: p.palabra }), el('td', { text: (p.ejemplo_de ? 'ejemplo de «' + p.ejemplo_de + '». ' : '') + p.nota }), el('td', {}, [
           el('button', { class: 'btn', text: 'completar con IA', onclick: function () { anadirIA({ propuesta_id: p.id }, document.getElementById('adMsg'), tr); } }),
           el('button', { class: 'btn', text: 'al Buzón de la hoja', onclick: function () { act(p, 'buzon', tr); } }),
           el('button', { class: 'btn', text: 'descartar', onclick: function () { act(p, 'descartar', tr); } })])]);

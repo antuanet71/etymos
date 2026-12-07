@@ -96,7 +96,8 @@ function ia_interpreta($datos): array {
     }
     return $out;
 }
-function ia_propuesta_palabra(string $palabra): array {
+function ia_propuesta_palabra(string $palabra, string $pieza = ''): array {
     if (!ia_palabra_ok($palabra)) throw new RuntimeException('La palabra no es válida para enviarla a la IA');
-    return ia_interpreta(ia_llamar_herramienta(IA_SISTEMA, 'Palabra: ' . $palabra, IA_ESQUEMA));
+    $pista = preg_match('/^[a-z0-9]{1,16}$/', $pieza) ? ' (se propone como ejemplo de la pieza «' . $pieza . '»; si es una de sus partes, usa esa pieza)' : '';
+    return ia_interpreta(ia_llamar_herramienta(IA_SISTEMA, 'Palabra: ' . $palabra . $pista, IA_ESQUEMA));
 }

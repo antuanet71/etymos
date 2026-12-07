@@ -173,7 +173,7 @@ const Store={
   async posponer(id){Clase.activa()?Clase.mete({t:'v',k:id,h:Local.manana()}):await Local.posponer(id)},
   evento(t,k,x){if(Clase.activa())Clase.mete(Object.assign({t,k},x||{}))},
   async enviar(o){
-    if(Clase.activa())return Clase.api('proponer',{palabra:o.palabra,nota:(o.ejemploDe?'ejemplo de «'+o.ejemploDe+'». ':'')+(o.nota||'')});
+    if(Clase.activa())return Clase.api('proponer',{palabra:o.palabra,nota:o.nota||'',ejemplo_de:o.ejemploDe||''});
     return Local.enviar(o);
   },
   enviadas(){return Local.enviadas()},
