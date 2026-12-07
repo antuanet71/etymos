@@ -1,5 +1,5 @@
 # Solo index.php es accesible desde fuera. El resto (núcleo, limpieza, configuración) queda bloqueado.
-<FilesMatch "^(nucleo|limpiar|config\.local|config\.ejemplo)\.php$">
+<FilesMatch "^(nucleo|google|limpiar|config\.local|config\.ejemplo)\.php$">
   Require all denied
 </FilesMatch>
 <FilesMatch "\.(sql|json|log|bak|md)$">

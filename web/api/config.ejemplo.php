@@ -20,4 +20,8 @@ return [
     'pepper'     => 'PEGA_AQUI_UN_TEXTO_LARGO_ALEATORIO_DE_MAS_DE_32_CARACTERES',
 
     'zona'       => 'Europe/Madrid',
+
+    // Hoja de cálculo del banco de palabras y clave de la cuenta de servicio de Google (JSON guardado FUERA de public)
+    'hoja_id'       => 'ID_DE_LA_HOJA',
+    'google_cuenta' => '/var/www/acercate.pro/etymos-google.json',
 ];
