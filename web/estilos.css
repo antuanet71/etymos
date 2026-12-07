@@ -136,6 +136,7 @@ meter{width:min(18rem,100%);height:1rem;flex:1 1 10rem}
 .opt .est svg{width:1.2rem;height:1.2rem}
 .opt.bien{border-color:var(--ok);color:var(--ok);background:var(--card)}
 .opt.mal{border-color:var(--mal);color:var(--mal);text-decoration:line-through;text-decoration-thickness:1px;background:var(--card)}
+.opt{line-height:calc(var(--lh)*.76)}.btn,.chip{line-height:calc(var(--lh)*.76)}
 .opt:disabled{cursor:default}
 .opt:disabled:not(.bien):not(.mal){opacity:.6}
 .fb{margin-top:1rem;padding:1rem;border-radius:12px;background:var(--card2);border-left:.4rem solid var(--borde)}
@@ -285,7 +286,7 @@ dialog#dlgPalabra .pz-t{font-size:2.2rem;margin:0 0 .6rem}dialog#dlgPalabra .acc
 .raices.peq .rz-barra{margin:-.3rem .25rem}
 @media (max-width:719px){.rz-barra{margin:-.3rem .2rem}}
 .expl{margin:1rem auto 0;max-width:42rem;text-align:left}
-.expl p{margin:.35rem 0;font-family:var(--f-body);font-size:1.15rem;font-weight:400;font-style:normal;line-height:1.5}
+.expl p{margin:.8rem 0;font-family:var(--f-body);font-size:1.15rem;font-weight:400;font-style:normal;line-height:calc(var(--lh)*.78)}
 .rz-barra{margin:-.5rem .6rem}
 .raices:not(.peq) .raiz.izq{padding-right:1.8rem}
 .raices:not(.peq) .raiz:not(.izq){padding-left:1.8rem}
