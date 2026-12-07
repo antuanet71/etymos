@@ -278,6 +278,34 @@ T('datos: las piezas en «revisar» no se publican', function () {
     eq(array_column($d['elementos'], 'clave'), ['bio']);
 });
 
+T('IA: completa en su propia fila una palabra «por completar» (sin tocar otras ni sobrescribir)', function () {
+    $esc = []; $filaHoja = ['', 'Bisexual', '', '', '', '', '', '', '', '', 'Propuesta', '', 'por completar', '', ''];
+    $GLOBALS['ETYMOS_HOJA_FALSA'] = function ($m, $ruta, $cuerpo) use (&$esc, &$filaHoja) {
+        $r = rawurldecode($ruta);
+        if ($m === 'GET' && strpos($r, 'Palabras!A339:O339') !== false) return ['values' => [$filaHoja]];
+        if ($m === 'GET' && strpos($r, 'Prefijos y sufijos') !== false) return ['values' => [['Clave'], ['sexo']]];
+        if ($m === 'PUT') { $esc[] = [$r, $cuerpo['values'][0]]; return []; }
+        if ($m === 'POST') { $esc[] = [$r, $cuerpo['values']]; return []; }
+        return [];
+    };
+    $GLOBALS['ETYMOS_IA_FALSA'] = fn($s, $u) => '{"palabra":"bisexual","parte1":"bi","significado1":"dos","idioma1":"latín","forma1":"bi-","tipo1":"prefijo","parte2":"sexual","significado2":"del sexo","idioma2":"latín","forma2":"sexual","tipo2":"raíz","literal":"de dos sexos","uso":"Que se siente atraído por dos géneros."}';
+    nuevo_ip('10.4.0.1');
+    eq(api('admin_ia_completar', ['clave' => ADM, 'fila' => 339, 'palabra' => 'Otra'])[0], 409);          // la hoja no coincide
+    [$s, $r] = api('admin_ia_completar', ['clave' => ADM, 'fila' => 339, 'palabra' => 'Bisexual']); eq($s, 200);
+    eq($r['piezas_nuevas'], ['bi', 'sexual']);
+    eq($esc[0][1][0], 'bi'); eq($esc[0][1][6], 'de dos sexos'); eq($esc[1][1], ['revisar', 'Completada por la IA, sin verificar']);
+    $filaHoja[2] = 'ya hay datos'; $filaHoja[12] = 'revisar';
+    eq(api('admin_ia_completar', ['clave' => ADM, 'fila' => 339, 'palabra' => 'Bisexual'])[0], 409);        // no sobrescribe una fila con datos
+    eq(api('admin_ia_completar', ['clave' => ADM, 'fila' => 1, 'palabra' => 'x'])[0], 400);
+    eq(api('admin_ia_completar', ['fila' => 339, 'palabra' => 'Bisexual'])[0], 401);
+    unset($GLOBALS['ETYMOS_HOJA_FALSA'], $GLOBALS['ETYMOS_IA_FALSA']);
+});
+T('IA: un objeto ya estructurado (herramienta) se valida igual que el texto', function () {
+    $o = ['no_seguro' => false, 'palabra' => 'a', 'parte1' => 'a', 'significado1' => 'b', 'idioma1' => 'griego', 'forma1' => 'a-', 'tipo1' => 'prefijo', 'parte2' => 'b', 'significado2' => 'c', 'idioma2' => 'latín', 'forma2' => 'b', 'tipo2' => 'raíz', 'literal' => 'l', 'uso' => 'u'];
+    $p = ia_interpreta($o); eq($p['tipo1'], 'prefijo'); eq($p['idioma2'], 'latín');
+    $o['no_seguro'] = true; try { ia_interpreta($o); eq(1, 2); } catch (RuntimeException $e) { ok(strpos($e->getMessage(), 'no está segura') !== false); }
+});
+
 echo "\n$pasan pasan, $fallos fallan\n";
 @unlink($bd); @unlink($cfgf); @unlink(sys_get_temp_dir() . '/etymos_datos_' . getmypid() . '/palabras-publicadas.json'); @rmdir(sys_get_temp_dir() . '/etymos_datos_' . getmypid());
 exit($fallos ? 1 : 0);

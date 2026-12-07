@@ -101,8 +101,13 @@
     var estados = ['todas', 'pendiente', 'ok', 'revisar', 'por completar', 'descartada'];
     var sel = el('select', { 'aria-label': 'Filtrar por estado', onchange: function (ev) { estado.filtro = ev.target.value; pintaPalabras(lista); } }, estados.map(function (e) { var o = el('option', { value: e, text: e }); if (e === estado.filtro) o.selected = true; return o; }));
     var q = el('input', { class: 'ad-input', type: 'search', placeholder: 'buscar palabra', value: estado.q, 'aria-label': 'Buscar palabra', oninput: function (ev) { estado.q = ev.target.value; fila(); } });
-    c.appendChild(el('div', { class: 'ad-fila' }, [sel, q]));
-    var tb = el('tbody'); c.appendChild(el('div', { class: 'ad-card' }, [el('table', { class: 'ad-tabla' }, [el('thead', {}, [el('tr', {}, ['Palabra', 'Partes', 'Curso', 'Estado', 'Solo ejemplo'].map(function (h) { return el('th', { text: h }); }))]), tb])]));
+    var porCompletar = lista.filter(function (w) { return w.estado === 'por completar'; });
+    var todas = porCompletar.length ? el('button', { class: 'btn', text: 'completar con IA las «por completar» (' + Math.min(porCompletar.length, 10) + ' de ' + porCompletar.length + ')', onclick: function (ev) {
+      ev.target.disabled = true; var cola = porCompletar.slice(0, 10), i = 0;
+      (function sigue() { if (i >= cola.length) { return pintaPalabras(lista); } completa(cola[i++], ev.target).then(sigue); })();
+    } }) : null;
+    c.appendChild(el('div', { class: 'ad-fila' }, [sel, q, todas]));
+    var tb = el('tbody'); c.appendChild(el('div', { class: 'ad-card' }, [el('table', { class: 'ad-tabla' }, [el('thead', {}, [el('tr', {}, ['Palabra', 'Partes', 'Curso', 'Estado', 'Solo ejemplo', ''].map(function (h) { return el('th', { text: h }); }))]), tb])]));
     var cuenta = el('p', { class: 'ad-peq' }); c.appendChild(cuenta);
     function fila() {
       tb.textContent = ''; var n = 0, qq = estado.q.trim().toLowerCase();
@@ -113,11 +118,20 @@
         var es = el('select', { 'aria-label': 'Estado de ' + w.palabra, onchange: function (ev) { guarda(w, { estado: ev.target.value }, ev.target); } },
           ['pendiente', 'ok', 'revisar', 'por completar', 'descartada'].map(function (e) { var o = el('option', { value: e, text: e }); if (e === w.estado) o.selected = true; return o; }));
         var ej = el('input', { type: 'checkbox', 'aria-label': 'Solo ejemplo: ' + w.palabra, onchange: function (ev) { guarda(w, { ejemplo: ev.target.checked }, ev.target); } }); ej.checked = !!w.ejemplo;
-        tb.appendChild(el('tr', {}, [el('td', { text: w.palabra }), el('td', { text: w.partes }), el('td', { text: w.curso }), el('td', {}, [es]), el('td', {}, [ej])]));
+        var ia = w.estado === 'por completar' ? el('button', { class: 'btn', text: 'completar con IA', onclick: function (ev) { completa(w, ev.target).then(function () { pintaPalabras(lista); }); } }) : null;
+        tb.appendChild(el('tr', {}, [el('td', { text: w.palabra }), el('td', { text: w.partes }), el('td', { text: w.curso }), el('td', {}, [es]), el('td', {}, [ej]), el('td', {}, [ia])]));
       });
       cuenta.textContent = n > 150 ? 'Se muestran 150 de ' + n + ': afina la búsqueda.' : n + ' palabras.';
     }
     fila();
+  }
+  /* Completa con la IA una fila «por completar» en la propia hoja; queda en «revisar». Devuelve siempre una promesa que se resuelve. */
+  function completa(w, btn) {
+    btn.disabled = true; msg('La IA está completando «' + w.palabra + '»…');
+    return api('admin_ia_completar', { fila: w.fila, palabra: w.palabra }).then(function (r) {
+      var p = r.propuesta; w.estado = 'revisar'; w.partes = p.parte1 + ' + ' + p.parte2; w.lit = p.literal;
+      msg('«' + w.palabra + '»: ' + p.parte1 + ' (' + p.significado1 + ') + ' + p.parte2 + ' (' + p.significado2 + ') = ' + p.literal + '. Queda en «revisar»' + (r.piezas_nuevas.length ? ', con las piezas nuevas ' + r.piezas_nuevas.join(', ') : '') + '.');
+    }).catch(function (e) { fallo(e); btn.disabled = false; });
   }
   function guarda(w, cambio, ctl) {
     ctl.disabled = true; msg('Guardando en la hoja y publicando…');

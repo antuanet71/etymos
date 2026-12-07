@@ -542,6 +542,7 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
                 case 'admin_propuesta': return [200, a_admin_propuesta($in)];
                 case 'admin_ia_probar': return [200, a_admin_ia_probar($in)];
                 case 'admin_ia_anadir': return [200, a_admin_ia_anadir($in)];
+                case 'admin_ia_completar': return [200, a_admin_ia_completar($in)];
             }
             throw new ApiError(404, 'No existe');
         }
