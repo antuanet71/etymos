@@ -216,9 +216,9 @@ footer{max-width:960px;margin:0 auto;padding:0 1rem 2rem;color:var(--tinta2);fon
 .pista{background:var(--card);border:1px dashed var(--borde);border-radius:12px;padding:.6rem .9rem;margin:.5rem 0}
 .rz-t{margin:0;color:var(--suave);font-size:.95rem}
 .rz-ej{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
-.rz-ej li{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;position:relative;padding-right:1.2rem}
+.rz-ej li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .7rem;position:relative;padding-right:1.2rem}
 .rz-w{font-family:var(--f-display);font-size:1.5rem;line-height:1.2}
-.rz-g{color:var(--tinta2);font-size:1rem}
+.rz-g{color:var(--tinta2);font-size:1rem;line-height:1.2;flex:1 1 100%}
 .rz-def{position:absolute;top:-.35rem;right:-1rem;display:inline-grid;place-items:center;width:2.75rem;height:2.75rem;border:0;background:none;color:var(--lacre);font:700 1.9rem/1 var(--f-body);cursor:pointer;border-radius:50%}
 .rz-def:hover{filter:brightness(1.15)}
 #fichasR .rz-w{font-size:1.35rem}.rz-def:focus-visible{outline:3px solid var(--lacre);outline-offset:-3px}
