@@ -526,9 +526,17 @@ function a_proponer(?string $bearer, array $in): array {
     if (isset(datos_juego()['palabras'][$pal])) return ['duplicada' => true, 'motivo' => 'ya está entre las palabras de étymos.'];
     if (!limite_ok('proponer', 10, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
     limite_sumar('proponer', 3600);
-    q('INSERT INTO propuestas (fecha, palabra, nota, clase_id, ejemplo_de) VALUES (?,?,?,?,?)', [hoy(), $pal, $nota, $a['clase_id'], $de]);
+    insertar_propuesta($pal, $nota, $a['clase_id'], $de);
     avisar_propuesta($pal, $de);
     return ['duplicada' => false];
+}
+
+/** Guarda la propuesta; si la base es anterior y le falta la columna ejemplo_de (MySQL o SQLite), la crea y reintenta. */
+function insertar_propuesta(string $pal, string $nota, $clase, string $de): void {
+    $sql = 'INSERT INTO propuestas (fecha, palabra, nota, clase_id, ejemplo_de) VALUES (?,?,?,?,?)'; $p = [hoy(), $pal, $nota, $clase, $de];
+    try { q($sql, $p); return; } catch (PDOException $e) { error_log('etymos propuesta: ' . $e->getMessage()); }
+    try { bd()->exec("ALTER TABLE propuestas ADD COLUMN ejemplo_de VARCHAR(20) NOT NULL DEFAULT ''"); } catch (Throwable $e) { error_log('etymos alter: ' . $e->getMessage()); }
+    q($sql, $p);
 }
 
 /** Avisa al móvil del profe (ntfy y/o correo, según la configuración) de que hay una propuesta nueva. Nunca rompe el envío. */
@@ -564,7 +572,7 @@ function a_proponer_libre(array $in): array {
     if (!limite_ok('proponer_libre', 5, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');
     if ((int)(fila("SELECT COUNT(*) AS n FROM propuestas WHERE estado='nueva' AND clase_id IS NULL")['n'] ?? 0) >= 300) throw new ApiError(429, 'Ahora mismo hay demasiadas propuestas pendientes. Inténtalo más adelante.');
     limite_sumar('proponer_libre', 3600);
-    q('INSERT INTO propuestas (fecha, palabra, nota, clase_id, ejemplo_de) VALUES (?,?,?,?,?)', [hoy(), $pal, $nota, null, $de]);
+    insertar_propuesta($pal, $nota, null, $de);
     avisar_propuesta($pal, $de);
     return ['duplicada' => false];
 }
