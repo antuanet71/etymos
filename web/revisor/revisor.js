@@ -13,6 +13,7 @@
   var forzada = null;                   // tarjeta que vuelve tras «deshacer»: sale la primera
   var saltadas = [];                    // filas que se han saltado en esta sesión
   var deshacer = [];                    // pila de decisiones para volver atrás
+  var fallosIA = {};                    // palabra -> motivo por el que la IA no pudo completarla (se ve hasta que se complete)
   var cola = [], enMarcha = false, errores = 0, temporizador = null, hayCambios = false;
   var CURSOS_ETQ = { '1º ESO': '1', '2º ESO': '2', '3º ESO': '3', '4º ESO': '4', '1º Bach': '1B', '2º Bach': '2B' };
 
@@ -325,12 +326,14 @@
     btn.addEventListener('click', function () {
       btn.disabled = true; var i = 0, mal = 0;
       (function sig() {
-        if (i >= ps.length) { return cargar().then(function () { pestana = 'pendientes'; pintar(); aviso(mal ? 'Hecho; ' + mal + ' no se han podido completar.' : 'Listas: están en Pendientes.', !!mal); }); }
+        if (i >= ps.length) { return cargar().then(function () { pestana = 'pendientes'; pintar(); aviso(mal ? 'Hecho; ' + mal + ' no se han podido completar (el motivo está en el aviso de abajo).' : 'Listas: están en Pendientes.', !!mal); }); }
         var p = ps[i++]; aviso('Pidiendo la etimología de «' + p.palabra + '» (' + i + ' de ' + ps.length + ')…');
-        api('admin_ia_anadir', { propuesta_id: p.id }).then(sig, function (e) { mal++; aviso('«' + p.palabra + '»: ' + (e.message || 'no se ha podido'), true); setTimeout(sig, 1200); });
+        api('admin_ia_anadir', { propuesta_id: p.id }).then(function () { delete fallosIA[p.palabra]; sig(); }, function (e) { mal++; fallosIA[p.palabra] = e.message || 'no se ha podido completar'; aviso('«' + p.palabra + '»: ' + fallosIA[p.palabra], true); setTimeout(sig, 600); });
       })();
     });
-    return el('div', { class: 'rv-buzon' }, [txt, btn]);
+    var caja = el('div', { class: 'rv-buzon' }, [txt, btn]);
+    ps.forEach(function (p) { if (fallosIA[p.palabra]) caja.appendChild(el('p', { class: 'rv-aviso mal', style: 'flex-basis:100%;margin:.2rem 0', text: '«' + p.palabra + '»: ' + fallosIA[p.palabra] })); });
+    return caja;
   }
   function pie() {
     var p = el('div', { class: 'rv-pie' }, [D.palabras.length + ' palabras en la hoja']);
