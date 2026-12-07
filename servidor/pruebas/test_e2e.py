@@ -78,11 +78,20 @@ try:
         pn.click('.pf-chip:has-text("Todas")'); pn.wait_for_function("document.querySelectorAll('table.pf-tabla tbody tr').length===6")
         ok(len(pn.locator('table.pf-tabla tbody tr').all()) == 6, 'Todas muestra 3 + 3 alumnos: ' + str(len(pn.locator('table.pf-tabla tbody tr').all())))
         pn.click('.pf-chip:has-text("2º ESO B")'); pn.wait_for_function("document.querySelectorAll('table.pf-tabla tbody tr').length===3")
-        ok('Escolapias' in pn.inner_text('.pf-caja h2') and '2º ESO B' in pn.inner_text('.pf-caja h2'), 'cabecera con centro y clase')
+        ok('Escolapias' in pn.inner_text('.pf-caja') and '2º ESO B' in pn.inner_text('.pf-caja h2'), 'cabecera con centro y clase')
         # entrar tecleando el código de profe en minúsculas
         c3 = nav.new_context(); q4 = c3.new_page(); q4.goto(B + 'profe/'); q4.type('#pCod', token.replace('-', '').lower())
         ok(q4.input_value('#pCod') == token, 'el campo de código de profe pone mayúsculas y guiones solo')
         q4.press('#pCod', 'Enter'); q4.wait_for_selector('table.pf-tabla', timeout=8000); ok(True, 'entra al panel con el código')
+        # pantalla de inicio de un usuario nuevo: tres caminos
+        nu = nav.new_context(); ni = nu.new_page(); ni.goto(B); ni.wait_for_selector('#dlgInicio[open]', timeout=8000)
+        ok(ni.locator('#dlgInicio button').count() == 3, 'la pantalla de inicio ofrece tres caminos')
+        ni.click('#iniLibre'); ni.wait_for_selector('#dlgIntro[open]'); ni.click('#introOk'); ok(True, 'jugar libre sigue al «cómo funciona»')
+        ni.reload(); ni.wait_for_selector('.ladrillo[data-i]'); ni.wait_for_timeout(900); ok(ni.locator('#dlgInicio[open]').count() == 0, 'la pantalla de inicio no vuelve a salir')
+        nu2 = nav.new_context(); n2 = nu2.new_page(); n2.goto(B); n2.wait_for_selector('#dlgInicio[open]'); n2.click('#iniCodigo'); n2.wait_for_selector('#clCod')
+        n2.type('#clCod', token.replace('-', '').lower()); ok(n2.input_value('#clCod') == token, 'el campo de código acepta también los 9 del profe')
+        n2.press('#clCod', 'Enter'); n2.wait_for_url('**/profe/#' + token, timeout=8000); n2.wait_for_selector('table.pf-tabla', timeout=8000); ok(True, 'un código de 9 lleva al panel del profe')
+        nu3 = nav.new_context(); n3 = nu3.new_page(); n3.goto(B); n3.wait_for_selector('#dlgInicio[open]'); n3.click('#iniProfe'); n3.wait_for_selector('#cNom', timeout=8000); ok(True, 'soy profe lleva a crear la clase')
         # el service worker no toca el API
         ok('/api/' in open(RAIZ + '/web/sw.js').read(), 'el service worker deja pasar /api/')
         ok(not errores, 'sin errores de JavaScript: ' + '; '.join(errores)[:200])

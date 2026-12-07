@@ -222,7 +222,8 @@
         .concat([h('button', { type: 'button', class: 'pf-chip nueva', onclick: vistaNuevaClase }, '+ Nueva clase')]));
     var unica = actual || (panel.clases.length === 1 ? panel.clases[0] : null);
     APP.appendChild(h('section', { class: 'pf-caja' }, [
-      h('h2', null, (lugar ? lugar + ' · ' : '') + (actual ? etqClase(actual) : varias ? 'Todas mis clases' : etqClase(panel.clases[0]))),
+      h('h2', null, actual ? etqClase(actual) : varias ? 'Todas mis clases' : etqClase(panel.clases[0])),
+      lugar ? h('p', { class: 'pf-nota', style: 'margin-top:-.4rem' }, lugar) : null,
       filtro,
       h('div', { class: 'pf-res' }, [
         h('div', null, [h('b', null, al.length), 'alumnos']),

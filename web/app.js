@@ -249,17 +249,20 @@ function abreClase(){
     d.innerHTML=`<h2 id="t-clase">Mi clase</h2>
     <p class="sub">Si tu profe te ha dado una ficha con un código personal, escríbelo aquí para guardar tu progreso y sumar puntos. Sin código, étymos funciona igual y todo se queda en este dispositivo.</p>
     <form id="frmClase" novalidate>
-      <label for="clCod">Tu código (6 letras y números)</label>
-      <input id="clCod" class="cl-cod" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" maxlength="7" placeholder="K7M-2PQ" required>
+      <label for="clCod">Tu código</label>
+      <input id="clCod" class="cl-cod" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" maxlength="11" placeholder="K7M-2PQ" required>
+      <p class="cl-pista">Si eres alumno, tu ficha trae 6 letras y números. Si eres profe, tu código tiene 9.</p>
       <p class="dlg-msg" id="clMsg" aria-live="polite"></p>
       <div class="acciones"><button class="btn prim" type="submit">Entrar</button><button class="btn" type="button" id="clCerrar">Cerrar</button></div>
     </form>
     <p class="sub"><a href="profe/">Soy profe: crear una clase</a></p>`;
     $('#clCerrar').onclick=()=>d.close();
-    const cc=$('#clCod');cc.oninput=ev=>{const borra=ev&&ev.inputType&&ev.inputType.indexOf('delete')===0;const l=cc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);cc.value=l.length>3?l.slice(0,3)+'-'+l.slice(3):(l.length===3&&!borra?l+'-':l)};
+    const cc=$('#clCod');cc.oninput=ev=>{const borra=ev&&ev.inputType&&ev.inputType.indexOf('delete')===0;const l=cc.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,9);cc.value=l.replace(/(.{3})(?=.)/g,'$1-')+(l.length===3&&!borra?'-':'')};
     $('#frmClase').onsubmit=async ev=>{
       ev.preventDefault();const m=$('#clMsg'),v=$('#clCod').value.trim();
       if(!v){m.className='dlg-msg mal';m.textContent='Escribe tu código.';return}
+      const solo=v.replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+      if(solo.length===9){location.href='profe/#'+solo.replace(/(.{3})(?=.)/g,'$1-');return}
       m.className='dlg-msg';m.textContent='Comprobando…';
       try{await Clase.entrar(v);try{localStorage.setItem('etymos-elegir','1')}catch(e){}location.reload()}
       catch(er){m.className='dlg-msg mal';m.textContent=er.red?'No hay conexión. Inténtalo cuando tengas internet.':(er.message||'No se ha podido entrar.')}
@@ -768,9 +771,13 @@ try{if(localStorage.getItem('etymos-elegir')==='1'&&Clase.activa()){localStorage
 function introVisto(){try{return localStorage.getItem('etymos-intro')==='1'}catch(e){return true}}
 function muestraIntro(){
   if(introVisto()||(location.hash&&location.hash!=='#mazo'))return;
-  const d=$('#dlgIntro');if(!d||!d.showModal)return;
-  d.showModal();$('#introOk').focus();
-  $('#introOk').onclick=()=>{try{localStorage.setItem('etymos-intro','1')}catch(e){}d.close()};
+  const ini=$('#dlgInicio');if(!ini||!ini.showModal)return;
+  const marca=()=>{try{localStorage.setItem('etymos-intro','1')}catch(e){}};
+  ini.showModal();$('#iniLibre').focus();
+  $('#iniLibre').onclick=()=>{ini.close();const d=$('#dlgIntro');d.showModal();$('#introOk').focus();$('#introOk').onclick=()=>{marca();d.close()}};
+  $('#iniCodigo').onclick=()=>{marca();ini.close();abreClase()};
+  $('#iniProfe').onclick=()=>{marca();location.href='profe/'};
+  ini.addEventListener('cancel',ev=>ev.preventDefault());
 }
 if(location.hash!==''&&location.hash!=='#mazo'){try{history.replaceState(null,'',location.pathname+location.search+'#mazo')}catch(e){location.hash='#mazo'}}
 Store.cargar().then(e=>{M.gua=e.guardadas;M.pos=e.pospuestas;M.curso=e.perfil.curso;ir();setTimeout(muestraIntro,400)}).catch(()=>{ir();setTimeout(muestraIntro,400)}).finally(()=>{LISTO=true;ALIAS_VISTO=aliasAct()});

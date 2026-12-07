@@ -408,6 +408,7 @@ dialog.dlg textarea{min-height:5rem}
 .cl-piezas{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem .5rem;margin:.8rem 0;padding:.2rem}
 .cl-pz{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;white-space:normal;min-width:5.2rem}
 .cl-pz b{font-weight:400;font-size:1.15rem}.cl-pz small{display:block;font-family:var(--f-body);font-style:normal;font-size:.72rem;opacity:.75;max-width:8rem;line-height:1.15;margin-top:.1rem}
+.ini-op{display:grid;gap:.6rem;margin-top:.5rem}.ini-op .btn{display:block;text-align:left;width:100%}.ini-op .btn strong{display:block}.ini-op .btn small{display:block;font-weight:400;font-size:.82rem;opacity:.85;margin-top:.15rem}
 .cl-pista{font-size:.82rem;opacity:.75;text-align:center;margin:.2rem 0}
 
 body:not(.clase) #btnEnv{display:none!important}
