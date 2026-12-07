@@ -61,6 +61,13 @@ function bd(): PDO {
         // Primera vez: crea las tablas solo si faltan
         $hay = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='clases'")->fetch();
         if (!$hay) foreach (esquema('sqlite') as $sql) $pdo->exec($sql);
+        else { // bases creadas antes de los espacios de profe
+            $esp = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='espacios'")->fetch();
+            if (!$esp) {
+                $pdo->exec("CREATE TABLE IF NOT EXISTS espacios (id INTEGER PRIMARY KEY AUTOINCREMENT, codigo_hash CHAR(64) NOT NULL UNIQUE, centro VARCHAR(60) NOT NULL DEFAULT '', localidad VARCHAR(60) NOT NULL DEFAULT '', creada CHAR(10) NOT NULL, caduca CHAR(10) NOT NULL)");
+                try { $pdo->exec('ALTER TABLE clases ADD COLUMN espacio_id INTEGER NULL'); } catch (Throwable $e) {}
+            }
+        }
     }
     return $pdo;
 }
@@ -77,7 +84,8 @@ function esquema(string $motor): array {
     $u = $my ? 'INT UNSIGNED' : 'INTEGER';
     $fin = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin' : '';
     return [
-        "CREATE TABLE IF NOT EXISTS clases (id $pk, nombre VARCHAR(60) NOT NULL, curso TINYINT NOT NULL DEFAULT 0, token_hash CHAR(64) NOT NULL UNIQUE, creada CHAR(10) NOT NULL, caduca CHAR(10) NOT NULL)$fin",
+        "CREATE TABLE IF NOT EXISTS espacios (id $pk, codigo_hash CHAR(64) NOT NULL UNIQUE, centro VARCHAR(60) NOT NULL DEFAULT '', localidad VARCHAR(60) NOT NULL DEFAULT '', creada CHAR(10) NOT NULL, caduca CHAR(10) NOT NULL)$fin",
+        "CREATE TABLE IF NOT EXISTS clases (id $pk, nombre VARCHAR(60) NOT NULL, curso TINYINT NOT NULL DEFAULT 0, token_hash CHAR(64) NOT NULL UNIQUE, creada CHAR(10) NOT NULL, caduca CHAR(10) NOT NULL, espacio_id $u NULL)$fin",
         "CREATE TABLE IF NOT EXISTS alumnos (id $pk, clase_id $u NOT NULL, alias VARCHAR(20) NOT NULL, codigo_hash CHAR(64) NOT NULL UNIQUE, puntos INT NOT NULL DEFAULT 0, racha INT NOT NULL DEFAULT 0, mejor INT NOT NULL DEFAULT 0, ultimo CHAR(10) NOT NULL DEFAULT '', hoy_pts INT NOT NULL DEFAULT 0, hoy_dia CHAR(10) NOT NULL DEFAULT '', creado CHAR(10) NOT NULL, UNIQUE (clase_id, alias), FOREIGN KEY (clase_id) REFERENCES clases(id) ON DELETE CASCADE)$fin",
         "CREATE TABLE IF NOT EXISTS sesiones (token_hash CHAR(64) NOT NULL PRIMARY KEY, alumno_id $u NOT NULL, creada CHAR(10) NOT NULL, FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE)$fin",
         "CREATE TABLE IF NOT EXISTS guardadas (alumno_id $u NOT NULL, palabra VARCHAR(60) NOT NULL, dia CHAR(10) NOT NULL, PRIMARY KEY (alumno_id, palabra), FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE)$fin",
@@ -138,6 +146,11 @@ function normaliza_codigo(string $c): ?string {
     return preg_match('/^[A-HJ-NP-Z2-9]{6}$/', $c) ? $c : null;
 }
 
+function normaliza_profe(string $c): ?string {
+    $c = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $c));
+    return preg_match('/^[A-HJ-NP-Z2-9]{9}$/', $c) ? $c : null;
+}
+
 function crear_alumnos(int $clase_id, int $n): array {
     $pool = datos_juego()['alias'];
     if (count($pool) < 30) throw new ApiError(500, 'alias');
@@ -166,12 +179,22 @@ function caducidad(): string {
 }
 
 /* ---------- autenticación ---------- */
-function clase_auth(?string $tok): array {
-    if (!$tok || strlen($tok) < 20 || strlen($tok) > 80) throw new ApiError(401, 'clave');
+function espacio_auth(?string $cod): array {
     if (!limite_ok('profe', 20, 600)) throw new ApiError(429, 'Demasiados intentos. Espera unos minutos.');
-    $c = fila('SELECT * FROM clases WHERE token_hash=?', [hmac('p|' . $tok)]);
-    if (!$c) { limite_sumar('profe', 600); throw new ApiError(401, 'clave'); }
+    $c = is_string($cod) ? normaliza_profe($cod) : null;
+    $e = $c ? fila('SELECT * FROM espacios WHERE codigo_hash=?', [hmac('p|' . $c)]) : null;
+    if (!$e) { limite_sumar('profe', 600); throw new ApiError(401, 'clave'); }
+    return $e;
+}
+function clase_de(array $esp, $cid): array {
+    $c = fila('SELECT * FROM clases WHERE id=? AND espacio_id=?', [(int)$cid, $esp['id']]);
+    if (!$c) throw new ApiError(404, 'No existe esa clase en tu espacio');
     return $c;
+}
+function alumno_de(array $esp, $aid): array {
+    $a = fila('SELECT a.id, a.alias, a.clase_id FROM alumnos a JOIN clases c ON c.id=a.clase_id WHERE a.id=? AND c.espacio_id=?', [(int)$aid, $esp['id']]);
+    if (!$a) throw new ApiError(404, 'No existe ese alumno en tu espacio');
+    return $a;
 }
 function jugador_auth(?string $tok): array {
     if (!$tok || strlen($tok) < 20 || strlen($tok) > 80) throw new ApiError(401, 'sesion');
@@ -231,21 +254,41 @@ function a_salud(): array {
     return $r;
 }
 
+function texto_corto(array $in, string $k, int $max, bool $obligatorio, string $etq): string {
+    $v = trim((string)($in[$k] ?? ''));
+    if ($obligatorio && $v === '') throw new ApiError(400, "$etq: escribe algo");
+    if (mb_strlen($v) > $max) throw new ApiError(400, "$etq: máximo $max caracteres");
+    if (preg_match('/[<>]/', $v)) throw new ApiError(400, "$etq tiene caracteres no válidos");
+    return $v;
+}
+/* Sin código de profe: crea un espacio nuevo y su primera clase. Con código: añade otra clase al espacio. */
 function a_clase_crear(array $in): array {
     if (!limite_ok('crear', 10, 3600)) throw new ApiError(429, 'Has creado muchas clases seguidas. Inténtalo más tarde.');
-    $nombre = trim((string)($in['nombre'] ?? ''));
+    $nombre = texto_corto($in, 'nombre', 40, true, 'El nombre de la clase');
     $curso = (int)($in['curso'] ?? 0);
     $n = (int)($in['n'] ?? 0);
-    if ($nombre === '' || mb_strlen($nombre) > 40) throw new ApiError(400, 'El nombre de la clase debe tener entre 1 y 40 caracteres');
-    if (preg_match('/[<>]/', $nombre)) throw new ApiError(400, 'El nombre tiene caracteres no válidos');
     if ($curso < 0 || $curso > 6) throw new ApiError(400, 'Curso no válido');
     if ($n < 1 || $n > 80) throw new ApiError(400, 'El número de alumnos debe estar entre 1 y 80');
+    $nuevo = empty($in['token']); $centro = ''; $loc = ''; $esp = null;
+    if ($nuevo) { $centro = texto_corto($in, 'centro', 60, false, 'El centro'); $loc = texto_corto($in, 'localidad', 60, false, 'La localidad'); }
+    else {
+        $esp = espacio_auth($in['token']);
+        if ((int)fila('SELECT COUNT(*) n FROM clases WHERE espacio_id=?', [$esp['id']])['n'] >= 15) throw new ApiError(400, 'Un espacio admite como máximo 15 clases');
+    }
     limite_sumar('crear', 3600);
-    $tok = token(24);
-    return con_transaccion(function () use ($nombre, $curso, $n, $tok) {
-        q('INSERT INTO clases (nombre, curso, token_hash, creada, caduca) VALUES (?,?,?,?,?)', [$nombre, $curso, hmac('p|' . $tok), hoy(), caducidad()]);
+    return con_transaccion(function () use ($nuevo, $nombre, $curso, $n, &$esp, $in, $centro, $loc) {
+        $cod = null;
+        if ($nuevo) {
+            for ($i = 0; $i < 8 && !$cod; $i++) {
+                $c = sufijo(9);
+                try { q('INSERT INTO espacios (codigo_hash, centro, localidad, creada, caduca) VALUES (?,?,?,?,?)', [hmac('p|' . $c), $centro, $loc, hoy(), caducidad()]); $cod = $c; }
+                catch (PDOException $e) { if ($i === 7) throw $e; }
+            }
+            $esp = fila('SELECT * FROM espacios WHERE id=?', [(int)bd()->lastInsertId()]);
+        }
+        q('INSERT INTO clases (nombre, curso, token_hash, creada, caduca, espacio_id) VALUES (?,?,?,?,?,?)', [$nombre, $curso, hmac('k|' . token(24)), hoy(), $esp['caduca'], $esp['id']]);
         $id = (int)bd()->lastInsertId();
-        return ['token' => $tok, 'caduca' => caducidad(), 'tarjetas' => crear_alumnos($id, $n)];
+        return ['token' => $cod ?? normaliza_profe((string)$in['token']), 'caduca' => $esp['caduca'], 'clase' => ['id' => $id, 'nombre' => $nombre, 'curso' => $curso], 'tarjetas' => crear_alumnos($id, $n)];
     });
 }
 
@@ -347,12 +390,17 @@ function a_lote(?string $bearer, array $in): array {
 
 /* ---------- panel de la clase (solo alias, nunca nombres) ---------- */
 function a_panel(array $in): array {
-    $c = clase_auth($in['token'] ?? null);
-    $cid = (int)$c['id'];
+    $esp = espacio_auth($in['token'] ?? null);
     $hoy = hoy();
-    $al = filas('SELECT id, alias, puntos, racha, mejor, ultimo FROM alumnos WHERE clase_id=? ORDER BY alias', [$cid]);
+    $clases = filas('SELECT c.id, c.nombre, c.curso, (SELECT COUNT(*) FROM alumnos a WHERE a.clase_id=c.id) AS alumnos FROM clases c WHERE c.espacio_id=? ORDER BY c.curso, c.nombre, c.id', [$esp['id']]);
+    $sel = (int)($in['clase_id'] ?? 0);                       // 0 = todas las clases del espacio
+    if ($sel) clase_de($esp, $sel);
+    $al = $sel
+        ? filas('SELECT id, clase_id, alias, puntos, racha, mejor, ultimo FROM alumnos WHERE clase_id=? ORDER BY alias', [$sel])
+        : filas('SELECT a.id, a.clase_id, a.alias, a.puntos, a.racha, a.mejor, a.ultimo FROM alumnos a JOIN clases c ON c.id=a.clase_id WHERE c.espacio_id=? ORDER BY c.curso, c.nombre, a.alias', [$esp['id']]);
     $ids = array_map(fn($x) => (int)$x['id'], $al);
-    $res = ['clase' => ['nombre' => $c['nombre'], 'curso' => (int)$c['curso'], 'caduca' => $c['caduca'], 'creada' => $c['creada']], 'hoy' => $hoy,
+    $res = ['espacio' => ['centro' => $esp['centro'], 'localidad' => $esp['localidad'], 'caduca' => $esp['caduca'], 'creada' => $esp['creada']],
+            'clases' => array_map(fn($c) => ['id' => (int)$c['id'], 'nombre' => $c['nombre'], 'curso' => (int)$c['curso'], 'alumnos' => (int)$c['alumnos']], $clases), 'sel' => $sel, 'hoy' => $hoy,
             'alumnos' => [], 'fallos' => [], 'actividad' => [], 'masGuardadas' => []];
     if (!$ids) return $res;
     $m = marcas($ids);
@@ -370,7 +418,7 @@ function a_panel(array $in): array {
     foreach ($al as $a) {
         $i = (int)$a['id']; $s = $stat[$i] ?? null;
         $estado = $a['ultimo'] === '' ? 'sinentrar' : (function ($x) { return $x <= 2 ? 'activo' : ($x <= 7 ? 'flojo' : 'inactivo'); })(dif_dias($a['ultimo'], $hoy));
-        $res['alumnos'][] = ['id' => $i, 'alias' => $a['alias'], 'puntos' => (int)$a['puntos'], 'racha' => (int)$a['racha'], 'mejor' => (int)$a['mejor'], 'ultimo' => $a['ultimo'],
+        $res['alumnos'][] = ['id' => $i, 'clase_id' => (int)$a['clase_id'], 'alias' => $a['alias'], 'puntos' => (int)$a['puntos'], 'racha' => (int)$a['racha'], 'mejor' => (int)$a['mejor'], 'ultimo' => $a['ultimo'],
             'guardadas' => $gu[$i] ?? 0, 'quizN' => (int)($s['qn'] ?? 0), 'quizOk' => (int)($s['qo'] ?? 0), 'cortaN' => (int)($s['cn'] ?? 0), 'cortaL' => (int)($s['cl'] ?? 0),
             'dias7' => $d7[$i] ?? 0, 'hoy' => isset($hoyAct[$i]) ? 1 : 0, 'estado' => $estado];
     }
@@ -394,7 +442,8 @@ function a_panel(array $in): array {
 }
 
 function a_mas_tarjetas(array $in): array {
-    $c = clase_auth($in['token'] ?? null);
+    $esp = espacio_auth($in['token'] ?? null);
+    $c = clase_de($esp, $in['clase_id'] ?? 0);
     $n = (int)($in['n'] ?? 0);
     if ($n < 1 || $n > 80) throw new ApiError(400, 'Número no válido');
     $total = (int)fila('SELECT COUNT(*) AS n FROM alumnos WHERE clase_id=?', [$c['id']])['n'];
@@ -403,10 +452,8 @@ function a_mas_tarjetas(array $in): array {
 }
 
 function a_nuevo_codigo(array $in): array {
-    $c = clase_auth($in['token'] ?? null);
-    $alias = (string)($in['alias'] ?? '');
-    $a = fila('SELECT id, alias FROM alumnos WHERE clase_id=? AND alias=?', [$c['id'], $alias]);
-    if (!$a) throw new ApiError(404, 'No existe ese alias en tu clase');
+    $esp = espacio_auth($in['token'] ?? null);
+    $a = alumno_de($esp, $in['id'] ?? 0);
     return con_transaccion(function () use ($a) {
         $codigo = sufijo();
         q('UPDATE alumnos SET codigo_hash=? WHERE id=?', [hmac('c|' . $codigo), $a['id']]);
@@ -416,16 +463,19 @@ function a_nuevo_codigo(array $in): array {
 }
 
 function a_quitar(array $in): array {
-    $c = clase_auth($in['token'] ?? null);
-    $s = q('DELETE FROM alumnos WHERE clase_id=? AND alias=?', [$c['id'], (string)($in['alias'] ?? '')]);
-    return ['quitados' => $s->rowCount()];
+    $esp = espacio_auth($in['token'] ?? null);
+    $a = alumno_de($esp, $in['id'] ?? 0);
+    return ['quitados' => q('DELETE FROM alumnos WHERE id=?', [$a['id']])->rowCount()];
 }
 
 function a_clase_borrar(array $in): array {
-    $c = clase_auth($in['token'] ?? null);
+    $esp = espacio_auth($in['token'] ?? null);
+    $c = clase_de($esp, $in['clase_id'] ?? 0);
     if (($in['confirmo'] ?? '') !== $c['nombre']) throw new ApiError(400, 'Para borrar la clase escribe su nombre exacto');
     borrar_clase((int)$c['id']);
-    return ['ok' => true];
+    $queda = (int)fila('SELECT COUNT(*) n FROM clases WHERE espacio_id=?', [$esp['id']])['n'];
+    if (!$queda) q('DELETE FROM espacios WHERE id=?', [$esp['id']]);
+    return ['ok' => true, 'quedan' => $queda];
 }
 function borrar_clase(int $id): void {
     con_transaccion(function () use ($id) {

@@ -56,3 +56,10 @@ table.pf-tabla{border-collapse:collapse;width:100%;font-size:.92rem}
   .pf-res{grid-template-columns:repeat(2,1fr)}
   .pf-tabla td.pf-al{min-width:7.5rem}
 }
+
+.pf-cod-profe{font-size:2rem;font-weight:700;letter-spacing:.08em;text-align:center;word-break:normal}
+.pf-clases{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 .6rem}
+.pf-chip{font:inherit;font-size:.85rem;font-weight:700;padding:.25rem .75rem;border:2px solid var(--borde,#8a6a3c);border-radius:999px;background:#fffaf0;color:inherit;cursor:pointer}
+.pf-chip[aria-pressed=true]{background:var(--lacre,#a23c24);border-color:var(--lacre,#a23c24);color:#fff}
+.pf-chip.nueva{border-style:dashed}
+.pf-chip::before,.pf-chip::after{content:none!important}
