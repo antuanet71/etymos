@@ -516,7 +516,7 @@ function a_elegir_alias(?string $bearer, array $in): array {
 
 function a_proponer(?string $bearer, array $in): array {
     $a = jugador_auth($bearer);
-    $pal = trim((string)($in['palabra'] ?? '')); $nota = trim((string)($in['nota'] ?? ''));
+    $pal = mb_strtolower(trim((string)($in['palabra'] ?? '')), 'UTF-8'); $nota = trim((string)($in['nota'] ?? ''));
     if ($pal === '' || mb_strlen($pal) > 60 || mb_strlen($nota) > 300) throw new ApiError(400, 'Texto no válido');
     if (isset(datos_juego()['palabras'][$pal])) return ['duplicada' => true, 'motivo' => 'ya está entre las palabras de étymos.'];
     if (!limite_ok('proponer', 10, 3600)) throw new ApiError(429, 'Has enviado muchas propuestas. Inténtalo más tarde.');

@@ -174,6 +174,13 @@ T('proponer palabra: duplicada y nueva', function () use ($P) {
     eq((int)fila('SELECT COUNT(*) n FROM propuestas')['n'], 1);
     eq(api('proponer', ['palabra' => str_repeat('a', 80)], $cod)[0], 400);
 });
+T('proponer: la palabra se guarda siempre en minúsculas', function () {
+    nuevo_ip('10.0.0.3'); $x = fila('SELECT id FROM alumnos LIMIT 1'); $b = token(); q('INSERT INTO sesiones (token_hash, alumno_id, creada) VALUES (?,?,?)', [hmac('s|' . $b), $x['id'], hoy()]);
+    [$s, $r] = api('proponer', ['palabra' => 'EUFEMISMO', 'nota' => 'Algo'], $b); eq($s, 200); eq($r['duplicada'], false);
+    eq(fila('SELECT palabra FROM propuestas ORDER BY id DESC LIMIT 1')['palabra'], 'eufemismo');
+    [$s, $r] = api('proponer', ['palabra' => 'BIOSFERA'], $b); eq($r['duplicada'], true);   // también detecta duplicados escritos en mayúsculas
+});
+
 T('borrar clase: pide el nombre exacto y lo borra todo', function () use ($tok) {
     eq(api('clase_borrar', ['token' => $tok, 'clase_id' => $GLOBALS['cid'], 'confirmo' => 'otra'])[0], 400);
     eq(api('clase_borrar', ['token' => $tok, 'clase_id' => $GLOBALS['cid'], 'confirmo' => '1º ESO A'])[0], 200);

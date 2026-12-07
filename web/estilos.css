@@ -114,6 +114,7 @@ meter{width:min(18rem,100%);height:1rem;flex:1 1 10rem}
 .f-lit{color:var(--tinta2);font-size:1.2rem;line-height:1.2;word-spacing:normal}
 .ficha summary .origen{margin-left:auto}
 .ficha summary::after{margin-left:.3rem!important;align-self:flex-start;margin-top:.15rem}
+#envPal{text-transform:lowercase}
 .ficha-fb{margin-top:.7rem}.ficha-fb .ficha-sum{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;padding:.75rem 1rem;min-height:3.4rem}.ficha-fb .ficha-sum .origen{margin-left:auto}.ficha-fb .f-main{flex:1 1 11rem}
 .ficha-fb .ficha-cuerpo{padding-top:0}.ficha-fb .expl{margin:0}.fb-tb{margin:.7rem 0 .2rem;color:var(--tinta2)}
 .f-main{display:grid;gap:0;min-width:0}

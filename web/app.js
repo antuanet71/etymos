@@ -387,10 +387,10 @@ function abreEnviar(k){
   </form>`;
   const msg=$('#envMsg'),pal=$('#envPal');
   const mira=()=>{const m=yaExiste(pal.value);msg.className='dlg-msg'+(m?' mal':'');msg.textContent=m?`«${pal.value.trim()}» ${m}`:'';return m};
-  pal.oninput=mira;
+  pal.oninput=()=>{const l=pal.value.toLowerCase();if(l!==pal.value){const a=pal.selectionStart,b=pal.selectionEnd;pal.value=l;try{pal.setSelectionRange(a,b)}catch(_){}}mira()};   // siempre en minúsculas, aunque se escriba en mayúsculas
   $('#envCerrar').onclick=()=>d.close();
   $('#frmEnv').onsubmit=async ev=>{
-    ev.preventDefault();const v=pal.value.trim();
+    ev.preventDefault();const v=pal.value.trim().toLowerCase();
     if(!v){msg.className='dlg-msg mal';msg.textContent='Escribe la palabra.';pal.focus();return}
     if(mira())return;
     let r;
