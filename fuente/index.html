@@ -1186,7 +1186,7 @@ function cajaHtml(){
   return `<div class="card pergamino caja" id="cajaCard"><span class="mz-ind ok" id="indOk">me la guardo</span><span class="mz-ind no" id="indNo">no me suena</span>
     
     <h3 class="sr" id="cajaTit" tabindex="-1">${w.palabra}: ${w.p.map(x=>x.t).join(' y ')}</h3>
-    ${raicesHtml(w)}
+    ${raicesHtml(w,false,true)}
     <div class="expl"><p>Literalmente: ${w.lit}</p><p>Hoy: ${w.uso}</p></div>
     <div class="acciones"><button class="btn" id="mzNo">no me suena</button><button class="btn prim" id="mzSi">me la guardo</button></div></div>`;
 }
@@ -1218,7 +1218,7 @@ async function resuelve(guardar){
 }
 function gestos(){
   const c=$('#cajaCard');if(!c)return;let ini=null,ult=0;
-  c.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;ini={x:e.clientX,dx:0};c.style.transition='none';try{c.setPointerCapture(e.pointerId)}catch(_){}});
+  c.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,[data-pz]'))return;ini={x:e.clientX,dx:0};c.style.transition='none';try{c.setPointerCapture(e.pointerId)}catch(_){}});
   c.addEventListener('pointermove',e=>{if(!ini)return;ini.dx=e.clientX-ini.x;if(Math.abs(ini.dx)<8)return;c.style.transform=`translateX(${ini.dx}px) rotate(${ini.dx/40}deg)`;
     $('#indOk').style.opacity=ini.dx>0?Math.min(1,ini.dx/90):0;$('#indNo').style.opacity=ini.dx<0?Math.min(1,-ini.dx/90):0});
   const fin=()=>{if(!ini)return;const dx=ini.dx;ini=null;c.style.transition='';
@@ -1226,6 +1226,7 @@ function gestos(){
     c.style.transform='';$('#indOk').style.opacity=0;$('#indNo').style.opacity=0;
     if(Math.abs(dx)<10){const t=Date.now();if(t-ult<350){ult=0;resuelve(true)}else ult=t}};
   c.addEventListener('pointerup',fin);c.addEventListener('pointercancel',()=>{ini=null;c.style.transform=''});
+  $$('[data-pz]',c).forEach(b=>{b.onclick=()=>abrePieza(b.dataset.pz,true);b.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();abrePieza(b.dataset.pz,true)}}});
 }
 
 /* aprendidas */
