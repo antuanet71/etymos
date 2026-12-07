@@ -56,8 +56,8 @@
     var res = el('div', { class: 'ad-peq', id: 'adIA' });
     c.appendChild(el('div', { class: 'ad-fila' }, [pal, el('button', { class: 'btn', text: 'probar la IA', onclick: function () { probarIA(pal.value, res); } }), el('button', { class: 'btn', text: 'añadir a la hoja', onclick: function () { anadirIA({ palabra: pal.value }, res); } })]));
     c.appendChild(res);
-    if (e.revisor && e.revisor.indexOf('https://') === 0) c.appendChild(el('div', { class: 'ad-fila' }, [el('a', { class: 'btn prim', href: e.revisor, target: '_blank', rel: 'noopener noreferrer', text: 'abrir el revisor' }), el('span', { class: 'ad-peq', text: 'Las palabras se revisan allí; aquí solo se publican.' })]));
-    else c.appendChild(el('p', { class: 'ad-peq', text: 'Falta revisor_url en la configuración del servidor para poner aquí el enlace al revisor.' }));
+    c.appendChild(el('div', { class: 'ad-fila' }, [el('a', { class: 'btn prim', href: '../revisor/', text: 'abrir el revisor' }), el('span', { class: 'ad-peq', text: 'Las palabras se revisan allí como tarjetas; aquí solo se publican.' }),
+      e.revisor && e.revisor.indexOf('https://') === 0 ? el('a', { class: 'ad-peq', href: e.revisor, target: '_blank', rel: 'noopener noreferrer', text: 'revisor antiguo (Apps Script)' }) : null]));
     c.appendChild(el('div', { class: 'ad-fila' }, [el('button', { class: 'btn prim', text: 'publicar desde la hoja', onclick: publicar }), el('span', { class: 'ad-peq', text: 'Lee la hoja, comprueba y actualiza el juego al instante.' })]));
   }
   function probarIA(palabra, caja) {

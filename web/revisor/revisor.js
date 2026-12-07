@@ -1,0 +1,266 @@
+/* étymos · revisor. Valorar las palabras de la hoja como tarjetas: arriba = bien, izquierda = eliminar, derecha = a corregir, abajo = deshacer.
+   Todo lo que viene de la hoja se pinta con textContent. Cada gesto se guarda en la hoja y las palabras aprobadas se publican solas. */
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var indic = document.getElementById('rvGuardado');
+  var clave = '';
+  try { clave = sessionStorage.getItem('etymos-admin') || ''; } catch (e) {}
+  var D = null;                         // { palabras, cursos, hoja }
+  var pestana = 'pendientes';
+  var sel = {};                         // fila -> { curso, ejemplo } elegidos en la tarjeta antes de decidir
+  var forzada = null;                   // tarjeta que vuelve tras «deshacer»: sale la primera
+  var saltadas = [];                    // filas que se han saltado en esta sesión
+  var deshacer = [];                    // pila de decisiones para volver atrás
+  var cola = [], enMarcha = false, errores = 0, temporizador = null, hayCambios = false;
+  var CURSOS_ETQ = { '1º ESO': '1', '2º ESO': '2', '3º ESO': '3', '4º ESO': '4', '1º Bach': '1B', '2º Bach': '2B' };
+
+  function el(tag, attrs, hijos) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') n.textContent = attrs[k]; else if (k === 'class') n.className = attrs[k];
+      else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), attrs[k]); else n.setAttribute(k, attrs[k]);
+    });
+    (hijos || []).forEach(function (h) { if (h) n.appendChild(typeof h === 'string' ? document.createTextNode(h) : h); });
+    return n;
+  }
+  function api(accion, datos, opciones) {
+    var cuerpo = Object.assign({ clave: clave }, datos || {});
+    return fetch('../api/?a=' + accion, Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Etymos': '1' }, body: JSON.stringify(cuerpo) }, opciones || {}))
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Error'); e.estado = r.status; throw e; } return j; }); });
+  }
+  function aviso(t, mal) { var a = document.getElementById('rvAviso'); if (a) { a.textContent = t || ''; a.className = 'rv-aviso' + (mal ? ' mal' : ''); } }
+  function estadoGuardado(t, mal) { indic.textContent = t || ''; indic.className = 'rv-guardado' + (mal ? ' mal' : ''); }
+
+  /* ---------- entrar ---------- */
+  function entrada(texto) {
+    app.textContent = '';
+    var inp = el('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Clave de administración', placeholder: 'Clave de administración' });
+    var ir = function () { clave = inp.value; if (!clave) return; try { sessionStorage.setItem('etymos-admin', clave); } catch (e) {} cargar(); };
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ir(); });
+    app.appendChild(el('div', { class: 'rv-clave' }, [el('h2', { text: 'Entrar' }), el('div', {}, [inp, el('button', { class: 'btn prim', type: 'button', text: 'entrar', onclick: ir })]), el('p', { class: 'rv-aviso' + (texto ? ' mal' : ''), text: texto || '' })]));
+    inp.focus();
+  }
+  function fallo(e) {
+    if (e.estado === 401) { clave = ''; try { sessionStorage.removeItem('etymos-admin'); } catch (x) {} return entrada('Clave incorrecta.'); }
+    if (e.estado === 503) return entrada('El revisor está apagado: falta admin_clave en la configuración del servidor.');
+    app.textContent = '';
+    app.appendChild(el('p', { class: 'rv-aviso mal', text: (e.message || 'No se ha podido cargar') + '. ' }));
+    app.appendChild(el('button', { class: 'btn', type: 'button', text: 'reintentar', onclick: cargar }));
+  }
+
+  function cargar() {
+    app.textContent = ''; app.appendChild(el('p', { class: 'rv-aviso', text: 'Cargando la hoja…' }));
+    return api('admin_rev_cargar').then(function (j) { D = j; sel = {}; saltadas = []; deshacer = []; pintar(); }).catch(fallo);
+  }
+
+  /* ---------- qué tarjetas hay en cada pestaña ---------- */
+  function conDatos(w) { return !!(w.p1 && w.p2); }
+  var FILTROS = {
+    pendientes: function (w) { return w.estado === 'pendiente' && conDatos(w); },
+    corregir: function (w) { return w.estado === 'revisar'; },
+    sincurso: function (w) { return w.estado === 'ok' && !w.curso && !w.ejemplo; }
+  };
+  function lista(p) {
+    var l = D.palabras.filter(FILTROS[p]);
+    var s = l.filter(function (w) { return saltadas.indexOf(w.fila) >= 0; });
+    var r = l.filter(function (w) { return saltadas.indexOf(w.fila) < 0; }).concat(s);
+    var f = r.filter(function (w) { return w.fila === forzada; })[0];
+    return f ? [f].concat(r.filter(function (w) { return w !== f; })) : r;
+  }
+  function cuenta(p) { return D.palabras.filter(FILTROS[p]).length; }
+  function porFila(f) { return D.palabras.filter(function (w) { return w.fila === f; })[0]; }
+
+  /* ---------- pantalla ---------- */
+  function pintar() {
+    app.textContent = '';
+    var nombres = { pendientes: 'Pendientes', corregir: 'Corregir', sincurso: 'Sin curso' };
+    var tabs = el('div', { class: 'rv-tabs', role: 'group', 'aria-label': 'Qué revisar' }, Object.keys(nombres).map(function (k) {
+      return el('button', { class: 'btn', type: 'button', 'aria-pressed': k === pestana ? 'true' : 'false', text: nombres[k] + ' ' + cuenta(k), onclick: function () { pestana = k; pintar(); } });
+    }));
+    app.appendChild(tabs);
+    app.appendChild(el('p', { id: 'rvAviso', class: 'rv-aviso' }));
+    var l = lista(pestana), w = l[0];
+    var pila = el('div', { class: 'rv-pila' });
+    app.appendChild(pila);
+    if (!w) {
+      pila.appendChild(el('p', { class: 'rv-vacio', text: pestana === 'pendientes' ? 'No quedan palabras pendientes.' : pestana === 'corregir' ? 'Nada por corregir.' : 'Todas las palabras aprobadas tienen curso o son solo ejemplo.' }));
+    } else {
+      pila.appendChild(carta(w));
+    }
+    app.appendChild(acciones(w));
+    app.appendChild(nueva());
+    app.appendChild(pie());
+  }
+
+  function parte(clv, sig, idioma) {
+    return el('div', { class: 'rv-parte' }, [el('b', { text: clv }), el('span', {}, [el('small', { text: (idioma === 'latín' ? 'lat. ' : idioma === 'griego' ? 'gr. ' : '') }), sig])]);
+  }
+  function carta(w) {
+    var c = el('div', { class: 'rv-carta', tabindex: '0', 'aria-label': 'Tarjeta de ' + w.palabra });
+    c.appendChild(el('div', { class: 'rv-pal', text: w.palabra }));
+    c.appendChild(el('div', { class: 'rv-partes' }, [parte(w.p1, w.s1, w.o1), el('div', { class: 'rv-barra' }), parte(w.p2, w.s2, w.o2)]));
+    if (w.lit) c.appendChild(el('p', { class: 'rv-t' }, [el('em', { text: 'Literalmente: ' }), w.lit]));
+    if (w.uso) c.appendChild(el('p', { class: 'rv-t' }, [el('em', { text: 'Hoy: ' }), w.uso]));
+    if (w.nota) c.appendChild(el('p', { class: 'rv-nota', text: w.nota }));
+    var s = sel[w.fila] || { curso: w.curso, ejemplo: w.ejemplo };
+    c.appendChild(chips(w, s, c));
+    ['bien', 'eliminar', 'revisar', 'deshacer'].forEach(function (k) { c.appendChild(el('div', { class: 'rv-sello ' + k, 'aria-hidden': 'true', text: k === 'revisar' ? 'corregir' : k })); });
+    gestos(c, w);
+    return c;
+  }
+  function chips(w, s) {
+    var fila = el('div', { class: 'rv-cursos', role: 'group', 'aria-label': 'Curso' });
+    D.cursos.forEach(function (cu) {
+      fila.appendChild(el('button', { class: 'btn', type: 'button', 'aria-pressed': s.curso === cu ? 'true' : 'false', text: CURSOS_ETQ[cu] || cu, 'aria-label': cu,
+        onclick: function (ev) { ev.stopPropagation(); elegir(w, s.curso === cu ? { curso: '', ejemplo: false } : { curso: cu, ejemplo: false }); } }));
+    });
+    fila.appendChild(el('button', { class: 'btn solo', type: 'button', 'aria-pressed': s.ejemplo ? 'true' : 'false', text: 'solo ejemplo',
+      onclick: function (ev) { ev.stopPropagation(); elegir(w, s.ejemplo ? { curso: '', ejemplo: false } : { curso: '', ejemplo: true }); } }));
+    return fila;
+  }
+  function elegir(w, s) { sel[w.fila] = s; pintar(); }
+
+  function acciones(w) {
+    var b = function (cls, simbolo, etq, f) { var x = el('button', { class: 'btn ' + cls, type: 'button', 'aria-label': etq, title: etq, text: simbolo, onclick: f }); if (!w && cls !== 'atras') x.disabled = true; return x; };
+    var barra = el('div', { class: 'rv-acciones' }, [
+      b('eliminar', '✕', 'eliminar', function () { decidir(w, 'eliminar'); }),
+      b('atras', '↶', 'deshacer', function () { volver(); }),
+      b('revisar', '⚑', 'a corregir', function () { decidir(w, 'revisar'); }),
+      b('bien', '✓', 'bien', function () { decidir(w, 'bien'); })]);
+    barra.querySelector('.atras').disabled = !deshacer.length;
+    return barra;
+  }
+
+  /* ---------- gestos: arrastrar, mantener pulsado = solo ejemplo ---------- */
+  function gestos(c, w) {
+    var x0 = 0, y0 = 0, dx = 0, dy = 0, activo = false, largo = null, movido = false;
+    var sellos = { bien: c.querySelector('.bien'), eliminar: c.querySelector('.eliminar'), revisar: c.querySelector('.revisar'), deshacer: c.querySelector('.deshacer') };
+    function sellar() {
+      var ax = Math.abs(dx), ay = Math.abs(dy), f = Math.min(1, Math.max(ax, ay) / 90);
+      Object.keys(sellos).forEach(function (k) { sellos[k].style.opacity = 0; });
+      var k = ax > ay ? (dx > 0 ? 'revisar' : 'eliminar') : (dy < 0 ? 'bien' : 'deshacer');
+      if (Math.max(ax, ay) > 15) sellos[k].style.opacity = f;
+    }
+    c.addEventListener('pointerdown', function (ev) {
+      if (ev.target.closest('button')) return;
+      activo = true; movido = false; x0 = ev.clientX; y0 = ev.clientY; dx = dy = 0; c.classList.remove('vuelta');
+      try { c.setPointerCapture(ev.pointerId); } catch (e) {}
+      largo = setTimeout(function () { if (!movido) { largo = null; activo = false; elegir(w, ((sel[w.fila] || { ejemplo: w.ejemplo }).ejemplo) ? { curso: '', ejemplo: false } : { curso: '', ejemplo: true }); } }, 650);
+    });
+    c.addEventListener('pointermove', function (ev) {
+      if (!activo) return;
+      dx = ev.clientX - x0; dy = ev.clientY - y0;
+      if (Math.abs(dx) + Math.abs(dy) > 8) { movido = true; if (largo) { clearTimeout(largo); largo = null; } }
+      c.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + dx / 25 + 'deg)'; sellar();
+    });
+    function soltar() {
+      if (!activo) return; activo = false; if (largo) { clearTimeout(largo); largo = null; }
+      var ax = Math.abs(dx), ay = Math.abs(dy), U = 90;
+      if (Math.max(ax, ay) >= U) {
+        var k = ax > ay ? (dx > 0 ? 'revisar' : 'eliminar') : (dy < 0 ? 'bien' : 'deshacer');
+        if (k === 'deshacer') { vuelta(); volver(); return; }
+        decidir(w, k, c, dx, dy);
+      } else vuelta();
+    }
+    function vuelta() { c.classList.add('vuelta'); c.style.transform = ''; Object.keys(sellos).forEach(function (k) { sellos[k].style.opacity = 0; }); }
+    c.addEventListener('pointerup', soltar); c.addEventListener('pointercancel', soltar);
+    c.addEventListener('keydown', function (ev) {
+      var m = { ArrowUp: 'bien', ArrowLeft: 'eliminar', ArrowRight: 'revisar' }[ev.key];
+      if (m) { ev.preventDefault(); decidir(w, m); } else if (ev.key === 'ArrowDown') { ev.preventDefault(); volver(); }
+    });
+  }
+
+  /* ---------- decidir ---------- */
+  function decidir(w, que, carta, dx, dy) {
+    if (!w) return;
+    var s = sel[w.fila] || { curso: w.curso, ejemplo: w.ejemplo };
+    var cambios = null;
+    if (que === 'eliminar') cambios = { estado: 'descartada' };
+    else if (que === 'revisar') {
+      if (pestana === 'corregir') { saltadas.push(w.fila); return fuera(carta, dx, dy); }          // en «Corregir», a la derecha = saltar
+      cambios = { estado: 'revisar' };
+    } else if (que === 'bien') {
+      if (pestana === 'sincurso' && !s.curso && !s.ejemplo) { aviso('Elige un curso o «solo ejemplo» antes de aprobar.', true); vuelta0(carta); return; }
+      cambios = { estado: 'ok', curso: s.curso || '', ejemplo: !!s.ejemplo };
+    }
+    if (forzada === w.fila) forzada = null;
+    var previo = { estado: w.estado, curso: w.curso || '', ejemplo: !!w.ejemplo };
+    deshacer.push({ fila: w.fila, palabra: w.palabra, previo: previo });
+    Object.assign(w, cambios); delete sel[w.fila];
+    guardar(w.fila, w.palabra, cambios);
+    fuera(carta, dx, dy);
+  }
+  function vuelta0(c) { if (c) { c.classList.add('vuelta'); c.style.transform = ''; Array.prototype.forEach.call(c.querySelectorAll('.rv-sello'), function (s) { s.style.opacity = 0; }); } }
+  function fuera(c, dx, dy) {
+    if (!c) return pintar();
+    var ax = Math.abs(dx || 0), ay = Math.abs(dy || 0), mx = ax >= ay ? (dx > 0 ? 1 : -1) * 500 : 0, my = ax >= ay ? 0 : (dy < 0 ? -1 : 1) * 500;
+    c.classList.add('vuela'); c.style.transform = 'translate(' + mx + 'px,' + my + 'px)';
+    setTimeout(pintar, 200);
+  }
+  function volver() {
+    var u = deshacer.pop(); if (!u) return;
+    var w = porFila(u.fila); if (!w) return;
+    Object.assign(w, u.previo);
+    var i = saltadas.indexOf(u.fila); if (i >= 0) saltadas.splice(i, 1);
+    guardar(u.fila, u.palabra, { estado: u.previo.estado, curso: u.previo.curso, ejemplo: u.previo.ejemplo });
+    // vuelve a la pestaña donde estaba la tarjeta
+    pestana = FILTROS.pendientes(w) ? 'pendientes' : FILTROS.corregir(w) ? 'corregir' : FILTROS.sincurso(w) ? 'sincurso' : pestana;
+    forzada = w.fila; pintar();
+  }
+
+  /* ---------- guardar en la hoja (de una en una) y publicar al terminar ---------- */
+  function guardar(fila, palabra, cambios) {
+    cola.push(Object.assign({ fila: fila, palabra: palabra }, cambios));
+    hayCambios = true; estadoGuardado('guardando…'); procesar();
+  }
+  function procesar() {
+    if (enMarcha) return;
+    var t = cola.shift();
+    if (!t) { estadoGuardado(errores ? 'hay errores' : 'guardado', !!errores); programaPublicar(); return; }
+    enMarcha = true;
+    api('admin_rev_guardar', t).then(function () { enMarcha = false; procesar(); }).catch(function (e) {
+      enMarcha = false; errores++;
+      if (e.estado === 401) return fallo(e);
+      var msg = e.estado === 409 ? 'La hoja ha cambiado mientras revisabas. Recargo las tarjetas.' : 'No se ha podido guardar «' + t.palabra + '»: ' + (e.message || '');
+      estadoGuardado('error', true); aviso(msg, true);
+      if (e.estado === 409) { cola = []; errores = 0; setTimeout(cargar, 1500); } else { procesar(); }
+    });
+  }
+  function programaPublicar() {
+    if (!hayCambios || errores) return;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(publicar, 6000);
+  }
+  function publicar(salida) {
+    if (!hayCambios || enMarcha || cola.length) return;
+    hayCambios = false; clearTimeout(temporizador);
+    estadoGuardado('publicando…');
+    api('admin_publicar', {}, salida ? { keepalive: true } : {}).then(function (r) { estadoGuardado('publicado' + (r && r.palabras ? ' · ' + r.palabras : '')); })
+      .catch(function (e) { hayCambios = true; estadoGuardado('sin publicar', true); aviso('No se ha podido publicar: ' + (e.message || ''), true); });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') publicar(true); });
+  window.addEventListener('pagehide', function () { publicar(true); });
+
+  /* ---------- enviar palabra nueva: la IA la completa y llega como pendiente ---------- */
+  function nueva() {
+    var inp = el('input', { type: 'text', placeholder: 'enviar palabra nueva', 'aria-label': 'Palabra nueva', autocapitalize: 'none', autocomplete: 'off' });
+    inp.addEventListener('input', function () { var p = inp.selectionStart; inp.value = inp.value.toLowerCase(); try { inp.setSelectionRange(p, p); } catch (e) {} });
+    var ir = function () {
+      var v = inp.value.trim(); if (!v) return;
+      aviso('Pidiendo la etimología a la IA…'); btn.disabled = true;
+      api('admin_ia_anadir', { palabra: v }).then(function () { inp.value = ''; return cargar().then(function () { pestana = 'pendientes'; pintar(); aviso('«' + v + '» añadida como pendiente.'); }); })
+        .catch(function (e) { btn.disabled = false; aviso(e.message || 'No se ha podido', true); });
+    };
+    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ir(); });
+    var btn = el('button', { class: 'btn', type: 'button', 'aria-label': 'añadir palabra', text: '➕', onclick: ir });
+    return el('div', { class: 'rv-nueva' }, [inp, btn]);
+  }
+  function pie() {
+    var p = el('div', { class: 'rv-pie' }, [D.palabras.length + ' palabras en la hoja']);
+    if (D.hoja) p.appendChild(el('a', { href: D.hoja, target: '_blank', rel: 'noopener noreferrer', text: 'abrir la hoja' }));
+    return p;
+  }
+
+  if (clave) cargar(); else entrada();
+})();

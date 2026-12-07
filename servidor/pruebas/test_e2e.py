@@ -98,6 +98,26 @@ try:
         zp.fill('#qR', 'cito'); zp.locator('#fichasR details summary').first.click(); zp.locator('#fichasR details[open] .rz-def').first.click(); zp.wait_for_selector('#dlgPalabra[open]')
         ok('Hoy:' in zp.inner_text('#dlgPalabra') and 'Literalmente:' in zp.inner_text('#dlgPalabra'), 'la flecha de un ejemplo enseña a qué se refiere')
         zp.click('#plCerrar'); ok(zp.locator('#fichasR details[open]').count() == 1, 'al cerrar sigues en la ficha de la pieza')
+        # revisor: tarjetas pendientes, aprobar con curso, eliminar arrastrando, deshacer y publicación automática
+        import json as _j
+        P = [dict(fila=2, palabra='eritropoyesis', p1='eritro', s1='rojo', o1='griego', p2='poyesis', s2='formación', o2='griego', lit='formación de lo rojo', uso='Glóbulos rojos.', curso='', estado='pendiente', nota='', ejemplo=False),
+             dict(fila=3, palabra='bisexual', p1='bi', s1='dos', o1='latín', p2='sexual', s2='sexo', o2='latín', lit='de dos sexos', uso='x', curso='', estado='pendiente', nota='', ejemplo=False),
+             dict(fila=4, palabra='binomial', p1='bi', s1='dos', o1='latín', p2='nomial', s2='nombre', o2='latín', lit='', uso='', curso='', estado='ok', nota='', ejemplo=False)]
+        llam = []
+        def simula(r):
+            a = r.request.url.split('a=')[1]; llam.append((a, _j.loads(r.request.post_data or '{}')))
+            out = dict(palabras=P, cursos=['1º ESO', '2º ESO', '3º ESO', '4º ESO', '1º Bach', '2º Bach'], hoja='') if a == 'admin_rev_cargar' else (dict(palabras=3) if a == 'admin_publicar' else {})
+            r.fulfill(status=200, content_type='application/json', body=_j.dumps(out))
+        rv = nav.new_context().new_page(); rv.on('pageerror', lambda e: errores.append(str(e))); rv.route('**/api/?a=*', simula)
+        rv.goto(B + 'revisor/'); rv.fill('input[type=password]', 'x' * 20); rv.keyboard.press('Enter'); rv.wait_for_selector('.rv-carta')
+        ok(rv.inner_text('.rv-pal') == 'eritropoyesis' and 'Pendientes 2' in rv.inner_text('.rv-tabs'), 'el revisor enseña las pendientes como tarjetas')
+        rv.click('.rv-cursos .btn:nth-child(1)'); rv.click('.rv-acciones .bien'); rv.wait_for_timeout(450)
+        g = [b for a, b in llam if a == 'admin_rev_guardar']; ok(g and g[0]['estado'] == 'ok' and g[0]['curso'] == '1º ESO', 'aprobar guarda estado y curso en la hoja')
+        bx = rv.locator('.rv-carta').bounding_box(); rv.mouse.move(bx['x'] + bx['width'] / 2, bx['y'] + 60); rv.mouse.down(); rv.mouse.move(bx['x'] + bx['width'] / 2 - 160, bx['y'] + 65, steps=6); rv.mouse.up(); rv.wait_for_timeout(500)
+        ok([b for a, b in llam if a == 'admin_rev_guardar'][-1]['estado'] == 'descartada', 'arrastrar a la izquierda elimina')
+        rv.click('.rv-acciones .atras'); rv.wait_for_timeout(300); ok(rv.inner_text('.rv-pal') == 'bisexual', 'deshacer devuelve la tarjeta')
+        rv.click('text=Sin curso'); rv.wait_for_selector('.rv-carta'); rv.click('.rv-acciones .bien'); ok('curso' in rv.inner_text('#rvAviso'), 'sin curso no se aprueba a ciegas')
+        rv.wait_for_timeout(6800); ok(any(a == 'admin_publicar' for a, b in llam), 'tras revisar se publica solo')
         # el service worker no toca el API
         ok('/api/' in open(RAIZ + '/web/sw.js').read(), 'el service worker deja pasar /api/')
         ok(not errores, 'sin errores de JavaScript: ' + '; '.join(errores)[:200])

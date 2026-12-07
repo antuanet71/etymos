@@ -599,6 +599,8 @@ function manejar(string $accion, string $metodo, array $in, ?string $bearer): ar
                 case 'admin_estado': return [200, a_admin_estado($in)];
                 case 'admin_publicar': return [200, a_admin_publicar($in)];
                 case 'admin_palabras': return [200, a_admin_palabras($in)];
+                case 'admin_rev_cargar': return [200, a_admin_rev_cargar($in)];
+                case 'admin_rev_guardar': return [200, a_admin_rev_guardar($in)];
                 case 'admin_propuestas': return [200, a_admin_propuestas($in)];
                 case 'admin_propuesta': return [200, a_admin_propuesta($in)];
                 case 'admin_ia_probar': return [200, a_admin_ia_probar($in)];

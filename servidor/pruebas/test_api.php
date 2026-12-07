@@ -282,6 +282,32 @@ T('IA: no se envía a la IA texto que no sea una palabra, y sin clave del panel 
     eq($llamadas, 0); unset($GLOBALS['ETYMOS_IA_FALSA']);
 });
 
+T('revisor: cargar tarjetas y guardar estado, curso y solo ejemplo con sus reglas', function () {
+    $fila = ['3', 'biosfera', 'bio', 'vida', 'griego', 'sfera', 'esfera', 'griego', 'esfera de vida', 'Zona con vida.', 'Tema', '', 'pendiente', 'nota IA', ''];
+    $esc = [];
+    $GLOBALS['ETYMOS_HOJA_FALSA'] = function ($m, $ruta, $cuerpo) use (&$esc, &$fila) {
+        $r = rawurldecode($ruta);
+        if ($m === 'GET' && strpos($r, 'Palabras!A1:O2000') !== false) return ['values' => [['Id'], $fila, [], ['4', 'otra']]];
+        if ($m === 'GET' && strpos($r, 'Palabras!A2:O2') !== false) return ['values' => [$fila]];
+        if ($m === 'PUT') { $esc[] = [$r, $cuerpo['values'][0]]; }
+        return [];
+    };
+    eq(api('admin_rev_cargar', ['clave' => 'mala'])[0], 401);
+    nuevo_ip('10.7.0.1'); [$s, $r] = api('admin_rev_cargar', ['clave' => ADM]); eq($s, 200);
+    eq(count($r['palabras']), 2); eq($r['palabras'][0]['fila'], 2); eq($r['palabras'][0]['estado'], 'pendiente'); eq($r['palabras'][1]['fila'], 4); ok($r['palabras'][0]['ejemplo'] === false);
+    nuevo_ip('10.7.0.2');
+    [$s, $r] = api('admin_rev_guardar', ['clave' => ADM, 'fila' => 2, 'palabra' => 'biosfera', 'estado' => 'ok', 'curso' => '1º ESO']); eq($s, 200, json_encode($r));
+    eq($esc[0][1], ['1º ESO', 'ok', 'nota IA', '']); ok(strpos($esc[0][0], 'Palabras!L2:O2') !== false);
+    $fila[11] = '1º ESO'; $fila[12] = 'ok';
+    api('admin_rev_guardar', ['clave' => ADM, 'fila' => 2, 'palabra' => 'biosfera', 'ejemplo' => true]); eq($esc[1][1], ['', 'ok', 'nota IA', 'sí']);   // solo ejemplo quita el curso
+    $fila[11] = ''; $fila[14] = 'sí';
+    api('admin_rev_guardar', ['clave' => ADM, 'fila' => 2, 'palabra' => 'biosfera', 'curso' => '2º ESO']); eq($esc[2][1], ['2º ESO', 'ok', 'nota IA', '']);   // un curso quita solo ejemplo
+    eq(api('admin_rev_guardar', ['clave' => ADM, 'fila' => 2, 'palabra' => 'otra', 'estado' => 'ok'])[0], 409, 'la fila ya no es esa palabra');
+    eq(api('admin_rev_guardar', ['clave' => ADM, 'fila' => 2, 'palabra' => 'biosfera', 'estado' => 'por completar'])[0], 400);
+    eq(api('admin_rev_guardar', ['clave' => ADM, 'fila' => 2, 'palabra' => 'biosfera', 'curso' => '9º'])[0], 400);
+    eq(api('admin_rev_guardar', ['clave' => ADM, 'fila' => 1, 'palabra' => 'biosfera'])[0], 400);
+    unset($GLOBALS['ETYMOS_HOJA_FALSA']);
+});
 T('IA: completar una propuesta la añade a la hoja como «revisar» con sus piezas nuevas, y no repite', function () {
     $filas = []; $sal = [];
     $GLOBALS['ETYMOS_HOJA_FALSA'] = function ($m, $ruta, $cuerpo) use (&$sal) {

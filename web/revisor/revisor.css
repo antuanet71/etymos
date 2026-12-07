@@ -1,0 +1,47 @@
+/* étymos · revisor. Tarjetas de palabras con gestos; todo el texto de la hoja se pinta con textContent. */
+body.pagina-rev{margin:0;overscroll-behavior:none}
+.rv-cab{display:flex;align-items:center;gap:.8rem;padding:.6rem 1rem;border-bottom:var(--bw) solid var(--borde2)}
+.rv-cab h1{margin:0;font-size:1.3rem;flex:1;font-family:var(--f-display);font-weight:600}
+.rv-volver{color:var(--tinta2);text-decoration:none;font-size:.95rem}
+.rv-guardado{font-size:.85rem;color:var(--suave);min-width:5rem;text-align:right}
+.rv-guardado.mal{color:var(--mal);font-weight:700}
+#app{max-width:34rem;margin:0 auto;padding:.6rem 1rem calc(1rem + env(safe-area-inset-bottom))}
+.rv-tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:.4rem 0 .8rem}
+.rv-tabs .btn{min-height:2.4rem;padding:.3rem 1.1rem;font-size:.95rem}
+.rv-tabs .btn[aria-pressed="true"]{--fi:var(--sel);--fib:var(--sel);color:var(--on)}
+.rv-aviso{margin:.4rem 0;min-height:1.3rem;font-size:.9rem;color:var(--tinta2)}
+.rv-aviso.mal{color:var(--mal);font-weight:700}
+.rv-pila{position:relative;min-height:19rem;touch-action:none;user-select:none;-webkit-user-select:none}
+.rv-carta{background:var(--card);border:calc(var(--bw)*2) solid var(--borde);border-radius:18px;padding:1.1rem 1.2rem 1rem;box-shadow:0 .4rem 1.2rem var(--quemado);cursor:grab;will-change:transform;position:relative;touch-action:none}
+.rv-carta.vuelta{transition:transform .22s ease}
+.rv-carta.vuela{transition:transform .22s ease,opacity .22s ease;opacity:0}
+.rv-pal{font-family:var(--f-display);font-style:italic;font-size:clamp(2rem,9vw,2.8rem);line-height:1.1;margin:.1rem 0 .6rem;word-break:break-word}
+.rv-partes{display:flex;gap:.5rem;align-items:stretch;margin:.2rem 0 .8rem}
+.rv-barra{flex:none;width:.5rem;background:var(--lacre);transform:skewX(-19deg);align-self:stretch;margin:0 .15rem}
+.rv-parte{flex:1;position:relative;isolation:isolate;padding:.5rem .8rem;min-width:0}
+.rv-parte::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--card2);border:var(--bw) solid var(--borde2);border-radius:.8rem .3rem .8rem .3rem;transform:skewX(-12deg)}
+.rv-parte b{display:block;font-family:var(--f-display);font-style:italic;font-weight:400;font-size:1.5rem;line-height:1.1;word-break:break-word}
+.rv-parte span{display:block;color:var(--tinta2);font-size:1rem;line-height:1.2}
+.rv-parte small{color:var(--suave)}
+.rv-t{margin:.5rem 0;font-size:1.05rem;line-height:1.3}
+.rv-t em{color:var(--tinta2);font-style:normal}
+.rv-nota{margin:.5rem 0 0;font-size:.85rem;color:var(--suave);line-height:1.25}
+.rv-sello{position:absolute;top:1rem;font-weight:700;font-size:1.1rem;letter-spacing:.04em;text-transform:uppercase;padding:.2rem .7rem;border:3px solid;border-radius:.5rem;opacity:0;transform:rotate(-8deg);pointer-events:none}
+.rv-sello.bien{left:1rem;color:var(--ok)}.rv-sello.revisar{right:1rem;color:var(--sel);transform:rotate(8deg)}.rv-sello.eliminar{right:1rem;top:auto;bottom:1rem;color:var(--mal)}.rv-sello.deshacer{left:1rem;top:auto;bottom:1rem;color:var(--tinta2)}
+.rv-cursos{display:flex;gap:.4rem;flex-wrap:wrap;margin:.7rem 0 .2rem}
+.rv-cursos .btn{min-height:2.3rem;min-width:2.6rem;padding:.2rem .9rem;font-size:1rem;font-weight:700}
+.rv-cursos .btn[aria-pressed="true"]{--fi:var(--sel);--fib:var(--sel);color:var(--on)}
+.rv-cursos .solo{font-weight:400;font-size:.9rem}
+.rv-acciones{display:flex;justify-content:space-between;gap:.5rem;margin:1rem 0 .4rem}
+.rv-acciones .btn{flex:1;min-height:3.2rem;font-size:1.5rem;padding-inline:.6rem}
+.rv-acciones .eliminar{--fi:var(--card);--fib:var(--mal);color:var(--mal)}
+.rv-acciones .bien{--fi:var(--ok);--fib:var(--ok);color:#fff}
+.rv-acciones .revisar{--fi:var(--card);--fib:var(--sel);color:var(--sel)}
+.rv-acciones .btn:disabled{opacity:.4}
+.rv-vacio{text-align:center;padding:2.5rem 1rem;color:var(--tinta2)}
+.rv-pie{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.8rem;font-size:.9rem;color:var(--tinta2)}
+.rv-pie a{color:var(--lacre)}
+.rv-nueva{display:flex;gap:.5rem;margin:.8rem 0}
+.rv-nueva input,.rv-clave input{flex:1;font:inherit;padding:.5rem .7rem;border:var(--bw) solid var(--borde2);border-radius:8px;background:#fff;color:#2a1a0c;min-width:0}
+.rv-clave{margin-top:1.5rem;background:var(--card);border:var(--bw) solid var(--borde);border-radius:12px;padding:1rem}
+.rv-clave div{display:flex;gap:.5rem}

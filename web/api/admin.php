@@ -50,6 +50,47 @@ function a_admin_palabras(array $in): array {
     }
     return ['palabras' => $out];
 }
+/* ---------- revisor: tarjetas de palabras sobre la propia hoja ---------- */
+const REV_CURSOS = ['1º ESO', '2º ESO', '3º ESO', '4º ESO', '1º Bach', '2º Bach'];
+/** Todas las palabras de la hoja con lo que el revisor necesita para valorarlas. */
+function a_admin_rev_cargar(array $in): array {
+    admin_auth($in);
+    $filas = g_seguro(fn() => hoja_leer(g_cfg(), 'Palabras!A1:O2000'));
+    $out = [];
+    foreach (array_slice($filas, 1) as $i => $f) {
+        $f = array_pad($f, 15, '');
+        if (trim((string)$f[1]) === '') continue;
+        $out[] = ['fila' => $i + 2, 'palabra' => $f[1], 'p1' => $f[2], 's1' => $f[3], 'o1' => $f[4], 'p2' => $f[5], 's2' => $f[6], 'o2' => $f[7],
+            'lit' => $f[8], 'uso' => $f[9], 'curso' => $f[11], 'estado' => d_norm((string)$f[12]), 'nota' => $f[13], 'ejemplo' => d_norm((string)$f[14]) === 'si'];
+    }
+    $id = (string)cfg('hoja_id', ''); $gid = preg_replace('/\D/', '', (string)cfg('hoja_gid', '204957940'));
+    return ['palabras' => $out, 'cursos' => REV_CURSOS, 'hoja' => preg_match('/^[A-Za-z0-9_-]{20,}$/', $id) ? "https://docs.google.com/spreadsheets/d/$id/edit#gid=$gid" : ''];
+}
+/** Cambia estado, curso y/o «solo ejemplo» de una fila. Comprueba que la fila sigue siendo esa palabra. */
+function a_admin_rev_guardar(array $in): array {
+    admin_auth($in);
+    $fila = (int)($in['fila'] ?? 0); $palabra = (string)($in['palabra'] ?? '');
+    if ($fila < 2 || $fila > 5000 || $palabra === '') throw new ApiError(400, 'Fila no válida');
+    $g = g_cfg();
+    return g_seguro(function () use ($in, $fila, $palabra, $g) {
+        $act = array_pad(hoja_leer($g, "Palabras!A$fila:O$fila")[0] ?? [], 15, '');
+        if (d_norm((string)$act[1]) !== d_norm($palabra)) throw new ApiError(409, 'La hoja ha cambiado: recarga las tarjetas');
+        $curso = (string)$act[11]; $estado = (string)$act[12]; $ej = (string)$act[14];
+        if (array_key_exists('estado', $in)) {
+            $e = (string)$in['estado'];
+            if (!in_array($e, ['pendiente', 'ok', 'revisar', 'descartada'], true)) throw new ApiError(400, 'Estado no válido');
+            $estado = $e;
+        }
+        if (array_key_exists('curso', $in)) {
+            $c = (string)$in['curso'];
+            if ($c !== '' && !in_array($c, REV_CURSOS, true)) throw new ApiError(400, 'Curso no válido');
+            $curso = $c; if ($c !== '') $ej = '';                // elegir curso desactiva «solo ejemplo»
+        }
+        if (array_key_exists('ejemplo', $in)) { $ej = $in['ejemplo'] ? 'sí' : ''; if ($ej !== '') $curso = ''; }   // marcarlo quita el curso
+        hoja_escribir($g, "Palabras!L$fila:O$fila", [[$curso, $estado, (string)$act[13], $ej]]);
+        return ['fila' => $fila, 'curso' => $curso, 'estado' => d_norm($estado), 'ejemplo' => $ej !== ''];
+    });
+}
 function a_admin_propuestas(array $in): array {
     admin_auth($in);
     return ['propuestas' => filas('SELECT p.id, p.fecha, p.palabra, p.nota, p.estado, p.ejemplo_de FROM propuestas p WHERE p.estado=? ORDER BY p.id DESC LIMIT 200', ['nueva'])];
