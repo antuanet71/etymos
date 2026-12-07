@@ -549,6 +549,7 @@ function a_proponer(?string $bearer, array $in): array {
 
 /** Guarda la propuesta; si la base es anterior y le falta la columna ejemplo_de (MySQL o SQLite), la crea y reintenta. */
 function insertar_propuesta(string $pal, string $nota, $clase, string $de): void {
+    q('UPDATE propuestas SET estado=? WHERE palabra=? AND estado=?', ['descartada', $pal, 'buzon']);   // si la reenvían (p. ej. porque la borraron de la hoja), la nueva sustituye a la copia anterior
     $sql = 'INSERT INTO propuestas (fecha, palabra, nota, clase_id, ejemplo_de) VALUES (?,?,?,?,?)'; $p = [hoy(), $pal, $nota, $clase, $de];
     try { q($sql, $p); return; } catch (PDOException $e) { error_log('etymos propuesta: ' . $e->getMessage()); }
     try { bd()->exec("ALTER TABLE propuestas ADD COLUMN ejemplo_de VARCHAR(20) NOT NULL DEFAULT ''"); } catch (Throwable $e) { error_log('etymos alter: ' . $e->getMessage()); }
